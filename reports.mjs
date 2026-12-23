@@ -18,7 +18,11 @@ export async function generate(f,key,send=fetch){
  const order=topics.slice();if(!f.practice)order[15]='A single evening reflection'
  const instructions=`Write a personal Vespera palmistry book in English. Address the reader as you. Output exactly ${sections} chapters in this order: ${order.join('; ')}. Each body 60-85 words, max 590 characters, then one fresh, practical question under 125 characters. Plain text, no headings. Make each section specific to the supplied features. Describe geometric differences, then a symbolic reading, then a concrete possible situation. Do not invent biographical facts. Arc excess means path length over chord minus one, percent. An indistinct line is uncertain, not absent. Never infer character as fact, health, lifespan, fertility, number of children, wealth, or future dates. No medical, legal or investment advice. Never claim access to a photo, planets beyond the provided signs, or exact time when unknown. No repetitive imagery. Honor the selected goals. End with a personal letter that connects two line observations and one goal.`
  const response=await send('https://api.openai.com/v1/responses',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},signal:AbortSignal.timeout(145000),body:JSON.stringify({model,store:false,instructions,input:JSON.stringify(input),reasoning:{effort:'none'},max_output_tokens:8000,text:{format:{type:'json_schema',name:'vespera',schema,strict:true}}})})
- if(!response.ok)throw Error('provider '+response.status)
+ if(!response.ok){
+ const detail=await response.json().catch(()=>null)
+ console.warn('OpenAI status',response.status,detail?.error?.code,detail?.error?.param)
+ throw Error('provider '+response.status)
+ }
  const data=await response.json()
  const usage=data.usage
  if(usage)console.log(JSON.stringify({model,input:usage.input_tokens,output:usage.output_tokens,estimatedUSD:(usage.input_tokens*.75+usage.output_tokens*4.5)/1e6}))
@@ -29,47 +33,56 @@ export async function generate(f,key,send=fetch){
 }
 export function service(env=process.env,run=generate){
  const secret=env.ORDER_SECRET||'',key=env.OPENAI_API_KEY,dir=env.DATA_DIR
- const enabled=Boolean(key&&secret.length>=32&&dir)
+ const billing=Boolean(key&&secret.length>=32&&dir)
+ const owner=env.OWNER_REPORT_CODE||''
+ const personal=Boolean(key&&/^[a-f0-9]{48}$/.test(owner)&&owner!==secret)
+ const enabled=billing||personal
+ const ownerId=personal?'personal:'+createHash('sha256').update(owner).digest('hex'):null
  let db
  if(enabled){
- mkdirSync(dir,{recursive:true})
- db=new DatabaseSync(join(dir,'readings.sqlite'))
+ if(dir)mkdirSync(dir,{recursive:true})
+ db=new DatabaseSync(dir?join(dir,'readings.sqlite'):':memory:')
  db.exec('PRAGMA busy_timeout=3000; CREATE TABLE IF NOT EXISTS reports (orderId TEXT PRIMARY KEY, code TEXT UNIQUE, fingerprint TEXT, body TEXT, busy INTEGER DEFAULT 0, expires INTEGER);')
  const clean=()=>db.prepare('UPDATE reports SET body=NULL,code=NULL,fingerprint=NULL WHERE expires<? AND code IS NOT NULL').run(Date.now())
  clean();setInterval(clean,3600000).unref()
  }
- const plans=['3','7','14'].map(day=>{try{let u=new URL(env['CHECKOUT_'+day]);return enabled&&u.protocol==='https:'&&!u.username&&!u.password?u.href:null}catch{return null}})
+ const plans=['3','7','14'].map(day=>{try{let u=new URL(env['CHECKOUT_'+day]);return billing&&u.protocol==='https:'&&!u.username&&!u.password?u.href:null}catch{return null}})
  return async(req,res,path)=>{
  const respond=(status,value)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(value))}
  if(path==='/api/config'&&req.method==='GET')return respond(200,{enabled,plans})
  if(!enabled)return respond(503,{error:'Membership access is unavailable.'})
  if(req.method!=='POST'||req.headers['content-type']?.split(';')[0]!=='application/json')return respond(400,{error:'Invalid request'})
  const auth=String(req.headers.authorization||'').replace(/^Bearer /,'')
+ if(path==='/api/orders'&&!billing)return respond(403,{error:'Orders disabled'})
  const admin=Buffer.from(secret),given=Buffer.from(auth)
  if(path==='/api/orders'&&(admin.length!==given.length||!timingSafeEqual(admin,given)))return respond(403,{error:'Not authorized'})
  let payload
  try{let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>4096)throw Error()}payload=JSON.parse(raw)}catch{return respond(400,{error:'Bad request'})}
  if(path==='/api/orders'){
  const id=payload?.orderId
- if(typeof id!=='string'||!/^[a-zA-Z0-9._:-]{3,120}$/.test(id))return respond(400,{error:'Invalid invoice ID'})
+ if(typeof id!=='string'||id.startsWith('personal:')||!/^[a-zA-Z0-9._:-]{3,120}$/.test(id))return respond(400,{error:'Invalid invoice ID'})
  db.prepare('INSERT OR IGNORE INTO reports(orderId,code,expires) VALUES (?,?,?)').run(id,randomBytes(24).toString('hex'),Date.now()+30*86400000)
  const row=db.prepare('SELECT code,expires FROM reports WHERE orderId=?').get(id)
  return row.expires>Date.now()?respond(200,row):respond(410,{error:'Access expired'})
  }
  if(path!=='/api/report')return respond(404,{})
- const row=db.prepare('SELECT * FROM reports WHERE code=? AND expires>?').get(auth,Date.now())
+ const own=personal&&given.length===48&&timingSafeEqual(Buffer.from(owner),given)
+ if(!own&&(!billing||!/^[a-f0-9]{48}$/.test(auth)))return respond(403,{error:'Check your access code.'})
+ const code=own?ownerId:auth
+ if(own&&validFacts(payload))db.prepare('INSERT OR IGNORE INTO reports(orderId,code,expires) VALUES (?,?,?)').run(ownerId,code,Date.now()+30*86400000)
+ const row=db.prepare('SELECT * FROM reports WHERE code=? AND expires>?').get(code,Date.now())
  if(!row)return respond(403,{error:'Check your access code or request a new one.'})
  if(!validFacts(payload))return respond(400,{error:'Check the scan and birth chart.'})
  const fingerprint=createHash('sha256').update(JSON.stringify(payload,Object.keys(payload).sort())).digest('hex')
  if(row.fingerprint&&row.fingerprint!==fingerprint)return respond(409,{error:'This code belongs to a different reading.'})
  if(row.body)return respond(200,{chapters:JSON.parse(row.body)})
- if(!db.prepare('UPDATE reports SET busy=?,fingerprint=? WHERE code=? AND busy<? AND body IS NULL').run(Date.now()+180000,fingerprint,auth,Date.now()).changes)return respond(202,{pending:true})
+ if(!db.prepare('UPDATE reports SET busy=?,fingerprint=? WHERE code=? AND busy<? AND body IS NULL').run(Date.now()+180000,fingerprint,code,Date.now()).changes)return respond(202,{pending:true})
  try{
  const chapters=await run(payload,key)
- db.prepare('UPDATE reports SET body=?,busy=0 WHERE code=?').run(JSON.stringify(chapters),auth)
+ db.prepare('UPDATE reports SET body=?,busy=0 WHERE code=?').run(JSON.stringify(chapters),code)
  return respond(200,{chapters})
  }catch{
- db.prepare('UPDATE reports SET busy=? WHERE code=?').run(Date.now()+30000,auth)
+ db.prepare('UPDATE reports SET busy=? WHERE code=?').run(Date.now()+30000,code)
  return respond(502,{error:'Your reading could not be completed. Try again in a minute.'})
  }
  }

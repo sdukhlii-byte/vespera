@@ -6,7 +6,9 @@ The English quiz derives line geometry from the uploaded photo locally. Review u
 
 ## Member configuration
 
-Use one replica with a persistent Railway volume mounted at /data. Set DATA_DIR=/data, OPENAI_API_KEY and ORDER_SECRET (random private secret of at least 32 characters). Never put secrets in public files or checkout URLs. Without all three settings the service disables paid generation.
+Use one replica with a persistent Railway volume mounted at /data. Set DATA_DIR=/data, OPENAI_API_KEY and ORDER_SECRET (random private secret of at least 32 characters). Never put secrets in public files or checkout URLs. Without all three settings the service disables billing.
+
+For a private run set OPENAI_API_KEY and OWNER_REPORT_CODE (48 lowercase hex characters, generate locally with openssl rand -hex 24). Leave ORDER_SECRET and checkout URLs unset. Enter the owner code only in Member edition. One code binds to one set of inputs. Use one replica. With no DATA_DIR the cache is in memory and resets on process restart. Download the PDF before leaving and remove OWNER_REPORT_CODE after testing.
 
 The payment provider, recurring billing, cancellations, refunds, customer accounts and transactional email are not included. Do not enable checkout links until fulfillment is in place.
 
