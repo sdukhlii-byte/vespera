@@ -40,8 +40,8 @@ const later = (fn, ms) => timers.push(setTimeout(fn, ms)),
 function menu() {
   $("dialog").innerHTML =
     title(
-      "About this prototype",
-      "English • Personal reading demo. Photos and answers stay in this tab. No subscription or payment.",
+      "About Vespera",
+      "Your palm photo stays on this device. Your birth chart is calculated in your browser. Readings are intended for reflection and entertainment.",
     ) +
     link("Restart", "this.closest('dialog').close();reset()") +
     cont("this.closest('dialog').close()", "Close");
@@ -662,12 +662,12 @@ reset();
 function mailing() {
   main.innerHTML = `<article class="mail">
 <div class="envelope"><svg viewBox="0 0 80 80" fill="none" stroke="#44ebea" stroke-width="2"><rect x="19" y="26" width="42" height="28" rx="3"/><path d="M20 28L40 43L60 28"/></svg></div>
-<h2>Want personalized predictions and astrology insights?</h2>
-<h5>YOU’LL RECEIVE EMAILS WITH</h5>
-<ul><li>Personalized astrology tips</li><li>Guidance for love, career &amp; life</li><li>Exclusive offers &amp; bonuses</li></ul>
-${cont("next()", "Yes, I am in")}
-<button class="skip" onclick="next()">Not now</button>
-<small>Demo only. No emails will be sent.</small>
+<h2>Add a seven-day practice to your member edition?</h2>
+<h5>YOUR WEEK INCLUDES</h5>
+<ul><li>A daily reflection</li><li>Questions about your selected goals</li><li>A closing exercise</li></ul>
+${cont("s.practice=true;next()", "Include the practice")}
+<button class="skip" onclick="s.practice=false;next()">One reflection instead</button>
+
 </article>`;
 }
 function analyzing() {
@@ -681,7 +681,7 @@ function analyzing() {
       .replace(/<path stroke-width="4.5".*?\/>/, "")
       .replace('stroke-width="1.8"', 'stroke-width="2.3"');
     $(".night").innerHTML =
-      "<h1>Setting up our Palm<br>Reading chat…</h1>" +
+      "<h1>Mapping your<br>palm lines…</h1>" +
       hand +
       '<path class="draw" pathLength="1" style="animation-delay:1.55s" d="M134 134Q152 149 140 175" stroke="#c892ff" stroke-width="2.6" fill="none"/></svg></div>';
   }, 3600);
@@ -696,31 +696,33 @@ const plans = [
   ["2-Week Trial", "12.09", "72.59", "3 months", 14],
 ];
 function offer() {
+ const live=membership.plans.some(Boolean);
   main.innerHTML = `<article class="sale">
 <div class="hero night"><b>${sigil} Vespera</b><h1>Your Palm Reading<br><em>Is Ready!</em></h1>
 <div class="planet"><div class="scanFrame"></div>
-${["Children", "Marriage", "Big change at", "Money success at"].map((l, i) => `<div class="tag t${i}" style="animation-delay:${i * 0.6 + 0.45}s"><i>${art[3][i]}</i>${l}<small><span>Personal reading</span> ${art[5][0]}</small></div>`).join("")}</div>
-${cont("jumpPlans()", "Get My Prediction")}</div>
-<div id="plans"><h1>Choose a Plan to Get Your<br><em>Palmistry Report</em></h1>
+${["Family", "Relationships", "Change", "Money habits"].map((l, i) => `<div class="tag t${i}" style="animation-delay:${i * 0.6 + 0.45}s"><i>${art[3][i]}</i>${l}<small><span>Personal reading</span> ${art[5][0]}</small></div>`).join("")}</div>
+${cont("jumpPlans()", "Explore my reading")}</div>
+<div id="plans"><h1>Vespera <em>Membership</em></h1><p>22 illustrated pages with your palm map, birth chart and personal reflections.</p>
+${live?'':'<p class="small">Memberships open soon. Your personal summary is available now.</p>'}
 ${plans.map(([l, price, amount, period], i) => `<button class="tariff" onclick="setPlan(${i})">${i === 1 ? "<strong>RECOMMENDED</strong>" : ""}<i></i><div>${l}<small>Then €${amount} every ${period}</small></div><b>€${price}</b></button>`).join("")}
 <label class="consent"><input type="checkbox" id="accept"><span></span></label>
+${link("Review palm lines","render(17)")}
 </div>
 <article class="panel"><h2>Your Palmistry Report is Ready!</h2><div class="scanFrame"></div><h2>Your Prediction</h2><p>Explore your palm lines and the themes that matter to you.</p>
-<h2>What you’ll find in the Vespera app</h2>
-${["🖐️ Palm Reading", "✨ Zodiac Matches", "🪐 Your Birth Chart", "💬 Anytime Advisor Access", "🃏 Tarot Readings", "🔮 Personal Horoscopes", "📅 Daily Tips"].map((x, i) => '<div class="feature">' + art[4][i] + x.slice(x.indexOf(" ")) + "</div>").join("")}
-${cont("jumpPlans()", "Try Vespera")}</article>
-<article class="panel"><h2>Your palm reading</h2>${["Love", "Health", "Wisdom", "Career"].map((v, i) => `<div class="feature">${v} · ${[95, 90, 81, 91][i]}%<div class="metric"><div style="width:${[95, 90, 81, 91][i]}%;background:${lineColors[[0, 2, 1, 3][i]]}"></div></div></div>`).join("")}
-<h2>Your compatibility profile</h2>${trio()}${cont("jumpPlans()", "More data in the full report")}</article>
-<article class="panel"><h2>Your Free 2027 Astrology Forecast</h2>${["Full Year Overview", "Major Cosmic Events", "Moon Calendar 2027", "Retrogrades Explained", "Made Just for You"].map((v) => '<div class="feature">✧　' + v + "</div>").join("")}${cont("jumpPlans()", "Get My Prediction")}</article>
-<small>Prototype • For entertainment only</small>${link("Review palm lines", "render(17)")}${link("Restart", "reset()")}
-<div class="purchase" hidden>${cont("simulate()", "Start Trial and Continue")}<small>Demo only • No subscription or charge</small></div></article>`;
+<h2>Inside your personal edition</h2>
+${["Your annotated palm","Four line readings","Sun, Moon and rising sign","Relationships and family","Career and money habits","Personal reflection journal"].map((x,i)=>'<div class="feature">'+art[4][i]+' '+x+'</div>').join("")}
+${cont('render(17)','Check my palm map')}</article>
+<article class="panel"><h2>Your palm lines</h2>${statsHTML()}<h2>Your birth chart</h2>${trio()}</article>
+<article class="panel"><h2>Your reading</h2><p>${s.goals.join(" · ")}</p>${cont('render(18)','Get my summary')}</article>
+<small>For reflection and entertainment</small>${link("Restart","reset()")}
+<div class="purchase" hidden>${cont("openPlan()", "Continue")}<small></small></div></article>`;
   mountPhoto($(".hero .scanFrame"), false)(1);
   let thumb = $(".panel .scanFrame"),
     copy = photo.canvas.cloneNode();
   copy.getContext("2d").drawImage(photo.canvas, 0, 0);
   thumb.append(copy);
   thumb.insertAdjacentHTML("beforeend", $(".hero .scanFrame svg").outerHTML);
-  setPlan(1);
+  setPlan(s.plan??1);
   window.onscroll = () => {
     if (step !== 16) {
       window.onscroll = null;
@@ -741,24 +743,18 @@ function setPlan(i) {
   let [l, price, amount, period, days] = plans[i],
     start = new Date();
   start.setDate(start.getDate() + days);
-  $("#accept").checked = false;
-  $(".consent span").innerHTML =
-    `I understand the example billing terms. The ${days}-day trial costs <b>€${price}</b>. It renews at <b>€${amount} every ${period}</b> starting ${start.toLocaleDateString("en-US", { month: "long", day: "numeric" })} until canceled. The offer mentions a waiver of the 14-day withdrawal right, no refunds for partial periods and storage of payment details. Cancel via account settings or support. This demo collects no payment information.`;
-  $(".consent").classList.remove("warn");
+  const active=Boolean(membership.plans[i])
+  $("#accept").checked=false
+  $(".consent").classList.remove("warn")
+  $("#accept").hidden=!active
+  $(".consent span").textContent=`${active?'I agree to the following subscription terms. ':''}€${price} for ${days} days, then €${amount} every ${period} until cancelled.`
+  $(".purchase .primary").textContent=active?'Continue to checkout':membership.enabled?'Open my reading':'Get my free summary'
+  $(".purchase small").textContent=active?`€${price} today · Renews at €${amount} every ${period}`:'Review your lines and save your PDF'
 }
-function simulate() {
-  if (!$("#accept").checked) {
-    $(".consent").classList.add("warn");
-    jumpPlans();
-    return;
-  }
-  let dlg = $("dialog");
-  dlg.innerHTML =
-    title(
-      "End of preview",
-      plans[s.plan][0] + " selected. No payment or subscription was created.",
-    ) +
-    cont("this.closest('dialog').close();render(17)", "Review palm lines") +
-    link("Close", "this.closest('dialog').close()");
-  dlg.showModal();
+function openPlan(){
+ const url=membership.plans[s.plan]
+ if(!url)return render(17)
+ if(!$("#accept").checked){$(".consent").classList.add("warn");jumpPlans();return}
+ window.open(url,"_blank","noopener,noreferrer")
+ render(17)
 }

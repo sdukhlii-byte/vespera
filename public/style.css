@@ -1844,3 +1844,18 @@ section:has(#matches button) .geo {
 [data-step="18"] details {
   margin-top: 8px;
 }
+.scanCard .scanFrame > :not(.laser), .scanFrame > :not(.laser) {
+ transform:none;object-fit:contain;object-position:center center;
+}
+.scanFrame{background:#1b1520}
+.scanFrame canvas,.scanFrame svg {object-fit:contain;object-position:center}
+.access {margin-top:22px}
+.access p, #bookStatus{font-size:14px;line-height:1.55}
+.access #pdfLink{color:var(--mint)}
+#member input{margin-top:16px}
+#plans p{margin:0 auto 24px}
+#plans .consent{font-size:14px}
+#accept[hidden]{display:none}
+.emailSheet input{font-size:16px}
+.emailSheet{padding-bottom:max(18px,env(safe-area-inset-bottom))}
+.metrics .feature{font-size:13px;padding:8px 0}

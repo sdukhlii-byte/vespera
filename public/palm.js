@@ -81,107 +81,63 @@ const sub = (a, b) => a.map((v, i) => v - b[i]),
   mix = (a, b, t) => a.map((v, i) => v * (1 - t) + b[i] * t),
   len = (a) => Math.hypot(...a);
 function findCreases(ctx, points) {
-  const { width: w, height: h } = ctx.canvas,
-    data = ctx.getImageData(0, 0, w, h).data;
-  const left = points[5],
-    right = points[17],
-    axis = sub(right, left),
-    down = sub(points[0], mix(left, right, 0.5)),
-    W = len(axis);
-  function map([x, y]) {
-    return left.map((v, i) => v + x * axis[i] + y * down[i]);
+  const {width:w,height:h}=ctx.canvas,data=ctx.getImageData(0,0,w,h).data
+  const left=points[5],right=points[17],axis=sub(right,left),down=sub(points[0],mix(left,right,.5)),W=len(axis)
+  const map=([x,y])=>left.map((v,i)=>v+x*axis[i]+y*down[i])
+  const luminance=(i)=>data[4*i]*.25+data[4*i+1]*.6+data[4*i+2]*.15
+  function sample(x,y){
+    x=Math.min(w-1.001,Math.max(0,x)); y=Math.min(h-1.001,Math.max(0,y))
+    const j=Math.floor(y)*w+Math.floor(x),u=x%1,v=y%1
+    return (luminance(j)*(1-u)+luminance(j+1)*u)*(1-v)+(luminance(j+w)*(1-u)+luminance(j+w+1)*u)*v
   }
-  function gray([x, y]) {
-    let j =
-      4 *
-      (Math.max(0, Math.min(w - 1, Math.round(x))) +
-        w * Math.max(0, Math.min(h - 1, Math.round(y))));
-    return data[j] * 0.25 + data[j + 1] * 0.6 + data[j + 2] * 0.15;
-  }
-  const priors = [
-    [
-      [0.31, 0.12],
-      [0.57, 0.26],
-      [0.86, 0.36],
-      [1.14, 0.29],
-    ],
-    [
-      [-0.18, 0.37],
-      [0.18, 0.29],
-      [0.64, 0.42],
-      [0.94, 0.57],
-    ],
-    [
-      [0.03, 0.32],
-      [0.41, 0.4],
-      [0.59, 0.66],
-      [0.51, 0.94],
-    ],
-    [
-      [0.57, 0.33],
-      [0.56, 0.41],
-      [0.62, 0.49],
-      [0.67, 0.54],
-    ],
-  ];
-  // Minimize a path cost across a strip normal to each anatomical prior.
-  return priors.map((prior, index) => {
-    let knots = prior.map(map),
-      N = 76,
-      R = 18,
-      u = W * 0.006,
-      positions = [],
-      scores = [],
-      back = [];
-    function bez(t) {
-      let q = knots;
-      while (q.length > 1) q = q.slice(1).map((v, i) => mix(q[i], v, t));
-      return q[0];
-    }
-    for (let i = 0; i <= N; i++) {
-      let t = i / N,
-        p = bez(t),
-        [x, y] = sub(bez(t + 0.01), bez(t - 0.01)),
-        k = u / Math.hypot(x, y),
-        at = (d) => [p[0] - y * k * d, p[1] + x * k * d];
-      let band = range(2 * R + 9).map((j) => gray(at(j - R - 4)));
-      positions[i] = [];
-      scores[i] = [];
-      back[i] = [];
-      for (let j = 0; j <= 2 * R; j++) {
-        let d = j - R,
-          a = j + 4,
-          contrast = Math.min(
-            28,
-            (band[a - 3] + band[a + 3] + band[a - 2] + band[a + 2]) / 4 -
-              (band[a] * 2 + band[a - 1] + band[a + 1]) / 4,
-          );
-        positions[i][j] = at(d);
-        let best = i ? Infinity : 0;
-        if (i)
-          for (let l = Math.max(0, j - 3); l <= Math.min(2 * R, j + 3); l++) {
-            let cost = scores[i - 1][l] + 1.45 * (j - l) ** 2;
-            if (cost < best) {
-              best = cost;
-              back[i][j] = l;
-            }
-          }
-        scores[i][j] =
-          best + (index === 3 ? 0.18 : 0.068) * d * d - Math.max(-4, contrast);
+  // Coordinates use the index-to-pinky axis and the wrist, never the screen.
+  const guides=[
+   [[.24,.045],[.5,.15],[.86,.19],[1.105,.14]],
+   [[-.125,.226],[.21,.16],[.60,.305],[.92,.49]],
+   [[-.08,.235],[.35,.20],[.68,.64],[.36,.91]],
+   [[.565,.32],[.56,.405],[.58,.5],[.595,.612]]
+  ]
+  return guides.map((guide,index)=>{
+    const knots=guide.map(map),N=76,R=index===3?14:28,unit=W*.0048, count=2*R+1
+    const curve=t=>{let q=knots;while(q.length>1)q=q.slice(1).map((v,i)=>mix(q[i],v,t));return q[0]}
+    const grid=[],evidence=[],parent=[]
+    let previous=new Float64Array(count)
+    for(let i=0;i<=N;i++){
+      const t=i/N,p=curve(t),[dx,dy]=sub(curve(t+.008),curve(t-.008)),k=unit/Math.hypot(dx,dy)
+      const at=d=>[p[0]-dy*k*d,p[1]+dx*k*d]
+      // Test both shoulders at several distances. An edge alone is not a crease.
+      const strip=range(count+20).map(j=>{
+        const [x,y]=at(j-R-10)
+        return (2*sample(x,y)+sample(x+dx*k*1.6,y+dy*k*1.6)+sample(x-dx*k*1.6,y-dy*k*1.6))/4
+      })
+      const score=new Float64Array(count)
+      grid.push([]);evidence.push([]);parent.push([])
+      for(let j=0;j<count;j++){
+        const d=j-R,a=j+10
+        const base=(strip[a-1]+2*strip[a]+strip[a+1])/4
+        const ridge=r=>{
+          const l=(strip[a-r]+strip[a-r-1])/2-base, b=(strip[a+r]+strip[a+r+1])/2-base
+          return Math.min(l,b)*.72+(l+b)*.14
+        }
+        let strength=Math.max(0,Math.min(15,Math.max(ridge(2),ridge(4)*.93,ridge(7)*.68)))
+        evidence[i][j]=strength
+        grid[i][j]=at(d)
+        let cost=Infinity
+        for(let l=Math.max(0,j-3);l<=Math.min(count-1,j+3);l++){
+           let candidate=previous[l]+1.32*(j-l)**2
+           if(candidate<cost){cost=candidate;parent[i][j]=l}
+        }
+        score[j]=cost+(index===3?.023:.0075)*d*d-1.4*strength
       }
+      previous=score
     }
-    let j = scores[N].indexOf(Math.min(...scores[N])),
-      line = [];
-    for (let i = N; i >= 0; i--) {
-      line[i] = positions[i][j];
-      j = back[i][j];
-    }
-    for (let n = 0; n < 10; n++)
-      line = line.map((v, i) =>
-        i && i < N ? mix(v, mix(line[i - 1], line[i + 1], 0.5), 0.65) : v,
-      );
-    return line.filter((_, i) => i % 4 === 0);
-  });
+    let j=previous.indexOf(Math.min(...previous)),line=[],quality=0
+    for(let i=N;i>=0;i--){quality+=Math.min(1,evidence[i][j]/5);line[i]=grid[i][j];j=parent[i][j]}
+    for(let pass=0;pass<22;pass++)line=line.map((v,i)=>i&&i<N?mix(v,mix(line[i-1],line[i+1],.5),.72):v)
+    const result=line.filter((_,i)=>!(i%4))
+    result.weak=quality/(N+1)<.27
+    return result
+  })
 }
 const lineColors = ["#ff777f", "#ffcf69", "#21f8da", "#c49aff"],
   names = ["Heart", "Head", "Life", "Fate"];
@@ -246,7 +202,7 @@ function showPhoto(box) {
                   '" cy="' +
                   line[j][1] +
                   '" r="' +
-                  unit * 3.1 +
+                  Math.max(unit*3.1,10*w/svg.getBoundingClientRect().width) +
                   '" fill="' +
                   lineColors[i] +
                   '" stroke="white" stroke-width="' +
@@ -285,7 +241,7 @@ function showPhoto(box) {
         ),
       ),
     );
-    paint();
+    curves[i].adjusted=true;paint();
   };
   svg.onlostpointercapture = svg.onpointerup = () => (drag = null);
 }
@@ -301,7 +257,7 @@ function report(box) {
         '">' +
         names[i] +
         " line</summary><p>" +
-        (ratio > 1.045
+        (a.weak ? "This trace is too faint for a confident reading. You can refine it on your palm map." : ratio > 1.045
           ? [
               "Your heart line arcs across the palm. In palmistry this suggests open affection.",
               "A curved head line is associated with imagination and intuitive decisions.",
@@ -325,8 +281,9 @@ function report(box) {
     ) +
     trio() +
     lines +
-    '<p class="small">For entertainment only. Nothing has been saved or sent.</p>' +
-    cont("reset()", "Start again");
+    '<p class="small">Symbolic readings for reflection and entertainment.</p>' +
+    '<div id="save"></div>'+link("Start again","reset()");
+  addAccess($('#save'));
 }
 function guide() {
   let d = $("dialog");
@@ -347,14 +304,14 @@ function mountPhoto(el, live) {
     w = c.width,
     h = c.height,
     scale = Math.max(w / 392, h / 460),
-    stroke = scale * 4;
+    stroke = Math.max(scale * 1.65, Math.min(scale * 2.8, len(sub(pts[5],pts[17]))*.012));
   const start = [0.32, 0.57, 0.45, 0.82];
   el.innerHTML =
     '<svg viewBox="0 0 ' +
     w +
     " " +
     h +
-    '" preserveAspectRatio="xMidYMin slice">' +
+    '" preserveAspectRatio="xMidYMid meet">' +
     (live
       ? [8, 12, 16, 20, 4]
           .map(
@@ -392,6 +349,7 @@ function mountPhoto(el, live) {
     "</svg>" +
     (live ? '<div class="laser"></div>' : "");
   el.prepend(c);
+  el.querySelectorAll('.solid').forEach((path,i)=>{if(curves[i].weak) path.setAttribute('opacity','.62')})
   return (fraction) =>
     el.querySelectorAll(".solid").forEach((path, i) => {
       let t = Math.max(0, Math.min(1, (fraction - start[i]) / 0.16));
@@ -442,33 +400,15 @@ function scanPalm() {
   }
   frame();
 }
-function gate() {
-  main.innerHTML =
-    '<div class="teaser">' +
-    title("Your palm reading report is ready") +
-    '<div class="overview"><h2>OVERVIEW</h2><div class="metrics"><div class="scanFrame"></div><div>' +
-    ["Love", "Health", "Wisdom", "Career"]
-      .map(
-        (v, i) =>
-          "<div>" +
-          v +
-          '<b style="float:right">' +
-          [95, 90, 81, 91][i] +
-          '%</b><div class="metric"><div style="width:' +
-          [95, 90, 81, 91][i] +
-          "%;background:" +
-          lineColors[[0, 2, 1, 3][i]] +
-          '"></div></div></div>',
-      )
-      .join("") +
-    '</div></div><p>Your Heart Line suggests that you express your feelings openly.</p><p>Your Life Line curves around the base of your thumb.</p><p>Your Head Line reflects a direct way of thinking.</p><p>Your Fate Line points to changes in your career.</p></div></div><div class="emailSheet">' +
-    title("Sign up to understand yourself better with Vespera") +
-    '<input type="email" placeholder="Enter your email" autocomplete="off" required><small>Demo only. No account is created. Your email stays on this device and is discarded when you continue.</small>' +
-    cont("next()") +
-    link("Preview without email", "next()") +
-    "</div>";
-  mountPhoto($(".scanFrame"), false)(1);
-  $(".primary").disabled = true;
-  $("input").oninput = (e) =>
-    ($(".primary").disabled = !e.target.validity.valid);
+function gate(){
+ main.innerHTML=`<div class="teaser">${title("Your palm map is ready")}<div class="overview"><div class="metrics"><div class="scanFrame"></div><div>${statsHTML()}</div></div></div></div><div class="emailSheet">
+ ${title("Personalize your edition")}
+ <input type="email" placeholder="Email on your cover" autocomplete="email" maxlength="96">
+ <small>Optional. Your address appears on your PDF cover and stays in this tab.</small>
+ ${cont("s.email=$('input').value.trim();next()")}
+ ${link("Keep my cover private","s.email='';next()")}
+ </div>`
+ mountPhoto($(".scanFrame"),false)(1)
+ $(".primary").disabled=true
+ $("input").oninput=e=>$(".primary").disabled=!e.target.value.trim()||!e.target.validity.valid
 }

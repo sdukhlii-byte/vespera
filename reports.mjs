@@ -1,0 +1,76 @@
+import {DatabaseSync} from 'node:sqlite'
+import {randomBytes,timingSafeEqual,createHash} from 'node:crypto'
+import {mkdirSync} from 'node:fs'
+import {join} from 'node:path'
+
+const topics=['Heart line','Head line','Life line','Fate line','Sun sign','Moon sign','Rising sign or birth time uncertainty','Heart and head together','Life and fate together','Relationships','Home and family','Career direction','Money habits','A turning point','One realistic dilemma','A seven-day practice','Personal letter']
+const model='gpt-5.4-mini'
+export const sections=topics.length
+const part={type:'object',additionalProperties:false,required:['body','question'],properties:{body:{type:'string'},question:{type:'string'}}}
+const schema={type:'object',additionalProperties:false,properties:{chapters:{type:'array',minItems:sections,maxItems:sections,items:part}},required:['chapters']}
+export function validFacts(f){
+ const nums=(a,n,m)=>Array.isArray(a)&&a.length===n&&a.every(v=>Number.isInteger(v)&&v>=0&&v<=m)
+ return f&&typeof f==='object'&&Object.keys(f).sort().join()==='chart,goals,lines,practice,unknown'&&nums(f.chart,3,12)&&typeof f.unknown==='boolean'&&typeof f.practice==='boolean'&&Array.isArray(f.goals)&&f.goals.length<=8&&nums(f.goals,f.goals.length,7)&&Array.isArray(f.lines)&&f.lines.length===4&&f.lines.every(l=>nums(l,3,500)&&l[2]<=2)
+}
+export async function generate(f,key,send=fetch){
+ const signs='Aries Taurus Gemini Cancer Leo Virgo Libra Scorpio Sagittarius Capricorn Aquarius Pisces Unknown'.split(' ')
+ const input={moon:signs[f.chart[0]],sun:signs[f.chart[1]],ascendant:f.unknown?'Unknown':signs[f.chart[2]],approximateTime:f.unknown,goals:f.goals.map(j=>['family harmony','career','wellbeing','marriage','travel','education','friends','children'][j]),lines:f.lines.map(([span,arc,quality],i)=>({line:topics[i],spanPercentOfKnuckleWidth:span,arcExcessPercent:arc/10,source:['estimated','indistinct','adjusted by reader'][quality]}))}
+ const order=topics.slice();if(!f.practice)order[15]='A single evening reflection'
+ const instructions=`Write a personal Vespera palmistry book in English. Address the reader as you. Output exactly ${sections} chapters in this order: ${order.join('; ')}. Each body 60-85 words, max 590 characters, then one fresh, practical question under 125 characters. Plain text, no headings. Make each section specific to the supplied features. Describe geometric differences, then a symbolic reading, then a concrete possible situation. Do not invent biographical facts. Arc excess means path length over chord minus one, percent. An indistinct line is uncertain, not absent. Never infer character as fact, health, lifespan, fertility, number of children, wealth, or future dates. No medical, legal or investment advice. Never claim access to a photo, planets beyond the provided signs, or exact time when unknown. No repetitive imagery. Honor the selected goals. End with a personal letter that connects two line observations and one goal.`
+ const response=await send('https://api.openai.com/v1/responses',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},signal:AbortSignal.timeout(145000),body:JSON.stringify({model,store:false,instructions,input:JSON.stringify(input),reasoning:{effort:'none'},max_output_tokens:8000,text:{format:{type:'json_schema',name:'vespera',schema,strict:true}}})})
+ if(!response.ok)throw Error('provider '+response.status)
+ const data=await response.json()
+ const usage=data.usage
+ if(usage)console.log(JSON.stringify({model,input:usage.input_tokens,output:usage.output_tokens,estimatedUSD:(usage.input_tokens*.75+usage.output_tokens*4.5)/1e6}))
+ if(data.status!=='completed')throw Error('incomplete')
+ const result=JSON.parse(data.output.flatMap(x=>x.content||[]).find(x=>x.type==='output_text').text)
+ if(!Array.isArray(result.chapters)||result.chapters.length!==sections||!result.chapters.every(c=>typeof c.body==='string'&&c.body.length>=30&&c.body.length<=590&&typeof c.question==='string'&&c.question.length>0&&c.question.length<=125))throw Error('invalid structure')
+ return result.chapters
+}
+export function service(env=process.env,run=generate){
+ const secret=env.ORDER_SECRET||'',key=env.OPENAI_API_KEY,dir=env.DATA_DIR
+ const enabled=Boolean(key&&secret.length>=32&&dir)
+ let db
+ if(enabled){
+ mkdirSync(dir,{recursive:true})
+ db=new DatabaseSync(join(dir,'readings.sqlite'))
+ db.exec('PRAGMA busy_timeout=3000; CREATE TABLE IF NOT EXISTS reports (orderId TEXT PRIMARY KEY, code TEXT UNIQUE, fingerprint TEXT, body TEXT, busy INTEGER DEFAULT 0, expires INTEGER);')
+ const clean=()=>db.prepare('UPDATE reports SET body=NULL,code=NULL,fingerprint=NULL WHERE expires<? AND code IS NOT NULL').run(Date.now())
+ clean();setInterval(clean,3600000).unref()
+ }
+ const plans=['3','7','14'].map(day=>{try{let u=new URL(env['CHECKOUT_'+day]);return enabled&&u.protocol==='https:'&&!u.username&&!u.password?u.href:null}catch{return null}})
+ return async(req,res,path)=>{
+ const respond=(status,value)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(value))}
+ if(path==='/api/config'&&req.method==='GET')return respond(200,{enabled,plans})
+ if(!enabled)return respond(503,{error:'Membership access is unavailable.'})
+ if(req.method!=='POST'||req.headers['content-type']?.split(';')[0]!=='application/json')return respond(400,{error:'Invalid request'})
+ const auth=String(req.headers.authorization||'').replace(/^Bearer /,'')
+ const admin=Buffer.from(secret),given=Buffer.from(auth)
+ if(path==='/api/orders'&&(admin.length!==given.length||!timingSafeEqual(admin,given)))return respond(403,{error:'Not authorized'})
+ let payload
+ try{let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>4096)throw Error()}payload=JSON.parse(raw)}catch{return respond(400,{error:'Bad request'})}
+ if(path==='/api/orders'){
+ const id=payload?.orderId
+ if(typeof id!=='string'||!/^[a-zA-Z0-9._:-]{3,120}$/.test(id))return respond(400,{error:'Invalid invoice ID'})
+ db.prepare('INSERT OR IGNORE INTO reports(orderId,code,expires) VALUES (?,?,?)').run(id,randomBytes(24).toString('hex'),Date.now()+30*86400000)
+ const row=db.prepare('SELECT code,expires FROM reports WHERE orderId=?').get(id)
+ return row.expires>Date.now()?respond(200,row):respond(410,{error:'Access expired'})
+ }
+ if(path!=='/api/report')return respond(404,{})
+ const row=db.prepare('SELECT * FROM reports WHERE code=? AND expires>?').get(auth,Date.now())
+ if(!row)return respond(403,{error:'Check your access code or request a new one.'})
+ if(!validFacts(payload))return respond(400,{error:'Check the scan and birth chart.'})
+ const fingerprint=createHash('sha256').update(JSON.stringify(payload,Object.keys(payload).sort())).digest('hex')
+ if(row.fingerprint&&row.fingerprint!==fingerprint)return respond(409,{error:'This code belongs to a different reading.'})
+ if(row.body)return respond(200,{chapters:JSON.parse(row.body)})
+ if(!db.prepare('UPDATE reports SET busy=?,fingerprint=? WHERE code=? AND busy<? AND body IS NULL').run(Date.now()+180000,fingerprint,auth,Date.now()).changes)return respond(202,{pending:true})
+ try{
+ const chapters=await run(payload,key)
+ db.prepare('UPDATE reports SET body=?,busy=0 WHERE code=?').run(JSON.stringify(chapters),auth)
+ return respond(200,{chapters})
+ }catch{
+ db.prepare('UPDATE reports SET busy=? WHERE code=?').run(Date.now()+30000,auth)
+ return respond(502,{error:'Your reading could not be completed. Try again in a minute.'})
+ }
+ }
+}
