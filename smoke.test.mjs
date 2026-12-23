@@ -102,7 +102,7 @@ test('Whop price, period, cancellation and private member library',async t=>{
  const dir=mkdtempSync(join(tmpdir(),'vespera-'))
  const env={DATA_DIR:dir,WHOP_API_KEY:'fake',WHOP_PRODUCT_ID:'prod_1',WHOP_VARIANT_ID:'plan_1',OPENAI_API_KEY:'fake',WHOP_SALES:'enabled'}
  const key='WHOP-TEST-TEST-TEST', m={id:'mem_1',product_id:'prod_1',variant_id:'plan_1',status:'trialing',license_key:key,current_period_start:new Date(Date.now()-10000),current_period_end:new Date(Date.now()+604800000)}
- const v={product:{id:'prod_1'},id:'plan_1',billing_period:30,billing_type:'renewal',trial_period_days:7,initial_price:4.99,renewal_price:19.99,currency:'usd',release_method:'buy_now',purchase_url:'https://whop.com/checkout/plan_1'}
+ const v={unlimited_stock:false,stock:0,product:{id:'prod_1'},id:'plan_1',billing_period:30,billing_type:'renewal',trial_period_days:7,initial_price:4.99,renewal_price:19.99,currency:'usd',release_method:'buy_now',purchase_url:'https://whop.com/checkout/plan_1'}
  let calls=0
  const api=service(env,async()=>{calls++;return [{body:'private book'}]},async url=>Response.json(url.includes('/variants/')?v:m))
  const server=createServer((req,res)=>api(req,res,req.url)).listen(0,'127.0.0.1')
@@ -111,6 +111,11 @@ test('Whop price, period, cancellation and private member library',async t=>{
  const url='http://127.0.0.1:'+server.address().port+'/api/'
  const post=(route,data={},token=key)=>fetch(url+route,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(data)})
  const facts={chart:[7,9,5],unknown:false,goals:[1],lines:Array(4).fill([90,23,0]),practice:false}
+ assert.equal((await post('checkout')).status,503)
+ v.stock=1
+ assert.equal((await post('checkout')).status,200)
+ v.unlimited_stock=true
+ v.stock=0
  assert.equal((await post('checkout')).status,200)
  v.renewal_price=20
  assert.equal((await post('checkout')).status,503)

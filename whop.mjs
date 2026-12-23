@@ -2,7 +2,7 @@ import {createHash} from 'node:crypto'
 export const offer={initial:4.99,days:7,renewal:19.99,period:30,currency:'usd'}
 export const hash=s=>createHash('sha256').update(s).digest('hex')
 export function gateway(env,send=fetch){
- const {WHOP_API_KEY:key,WHOP_PRODUCT_ID:product,WHOP_VARIANT_ID:variant}=env
+ const {WHOP_API_KEY:key,WHOP_PRODUCT_ID:product='prod_5TsW2MNjC6rWw',WHOP_VARIANT_ID:variant='plan_O5zfII7ZBQbyW'}=env
  const ready=!!(key&&env.DATA_DIR&&env.OPENAI_API_KEY&&/^prod_[a-zA-Z0-9]+$/.test(product)&&/^plan_[a-zA-Z0-9]+$/.test(variant))
  const live=ready&&env.WHOP_SALES==='enabled'
  async function get(path){
@@ -14,6 +14,7 @@ export function gateway(env,send=fetch){
   if(!live)return null
   const p=await get('variants/'+variant)
   if(p.id!==variant||p.product?.id!==product||p.currency!==offer.currency||p.billing_type!=='renewal'||Number(p.initial_price)!==offer.initial||Number(p.renewal_price)!==offer.renewal||p.billing_period!==offer.period||p.trial_period_days!==offer.days||p.release_method!=='buy_now'||p.split_pay_required_payments||p.visibility==='archived')return null
+  if(p.unlimited_stock!==true&&!(Number.isInteger(p.stock)&&p.stock>0))return null
   const url=new URL(p.purchase_url)
   return url.origin==='https://whop.com'&&url.pathname==='/checkout/'+variant&&!url.username&&!url.password?url.origin+url.pathname:null
  }

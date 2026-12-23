@@ -12,7 +12,7 @@ For a private run set OPENAI_API_KEY and OWNER_REPORT_CODE (48 lowercase hex cha
 
 ## Whop setup and release checks
 
-Create a private Vespera Membership product and one USD recurring variant. Initial charge 4.99, trial period 7 days, renewal 19.99, billing period 30 days, buy_now. No quantity selection or split payments. Use the Software app to issue licenses. Point its link to /member.html and explain that the quiz tab must stay open. Check the first charge, first renewal date, subsequent dates and returning customer treatment in the hosted checkout. Do not call the first week free.
+The private Vespera Membership product and one hidden USD recurring variant are configured under Vespera (Ukraine), with zero stock. Keep inventory closed until launch checks pass. Initial charge 4.99, trial period 7 days, renewal 19.99, billing period 30 days, buy_now. No quantity selection or split payments. Use the Software app to issue licenses. Point its link to /member.html and explain that the quiz tab must stay open. Check the first charge, first renewal date, subsequent dates and returning customer treatment in the hosted checkout. Do not call the first week free.
 
 Suggested listing copy
 
@@ -20,7 +20,7 @@ Suggested listing copy
 
 1. Before listing, confirm Whop and its payment partners accept this category and the seller account can receive payouts. Review US state and local eligibility, seller obligations and the public policies. Restrict checkout at the provider to approved US locations, excluding Pennsylvania pending legal review. The eligibility checkbox alone cannot enforce geography. Confirm no unexpected currency conversion.
 2. Link /terms.html, /terms.html#refunds, /terms.html#cancel and /privacy.html. Configure checkout consent records, durable acknowledgement, billing notices, annual reminders and support. Check access, cancellation and revocation after refund. No mail is sent by this app.
-3. Set WHOP_API_KEY (server-only account key with read access to variants and memberships), WHOP_PRODUCT_ID (prod_...) and WHOP_VARIANT_ID (plan_...). Leave WHOP_SALES unset until checks pass. Use a persistent volume and one replica. Verify a test order from purchase through the Software key, PDF, library and cancellation. The app checks license status against Whop at every library login and book request, with no background webhook dependency.
+3. Set WHOP_API_KEY (server-only Vespera account key with read access to variants and memberships). The Vespera product and variant IDs are built in. WHOP_PRODUCT_ID and WHOP_VARIANT_ID are optional overrides. Leave WHOP_SALES unset until checks pass. Use a persistent volume and one replica. Verify a test order from purchase through the Software key, PDF, library and cancellation. The app checks license status against Whop at every library login and book request, with no background webhook dependency.
 4. Set WHOP_SALES=enabled only when ready. The checkout link must match the configured product and variant and pricing. Remove this flag to stop new checkout links here, then pause direct sales in Whop too. Preserve read credentials for existing customers.
 
 Chapter text and derived numeric facts expire in 90 days for Whop and 30 days for private readings. Data deletion requests require operator action on the SQLite volume and any backups. Never log license keys. No photos, journal text or exact birth dates are stored by this service. The weekly practice recombines editorial prompts with questions from the user's latest book. It does not generate a fresh AI forecast each week.
