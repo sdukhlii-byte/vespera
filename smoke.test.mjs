@@ -206,3 +206,15 @@ test('Whop checks the seller and plan without enabling sales or exposing credent
  const denied=gateway(env,async()=>new Response('',{status:401}))
  assert.equal((await denied.verifyConnection()).memberships,401)
 })
+
+import {createHash as pixelHash} from 'node:crypto'
+test('Pinned Whop Pixel fires once per funnel document with credentials stripped first',()=>{
+ for(const page of ['index','member']){
+  const html=readFileSync(new URL('./public/'+page+'.html',import.meta.url),'utf8')
+  const head=html.split('</head>')[0]
+  assert.equal(html.split('https://t.whop.tw').length,2)
+  const tag=head.match(/<script>!function.*?<\/script>/)[0]
+  assert.equal(pixelHash('sha256').update(tag).digest('hex'),'8b9297a4a6ad5c8969ce993d038e53f1e8b61c92ec8a74ad5585400acf2c438f')
+  if(page==='index')assert.ok(head.includes('history.replaceState')&&head.indexOf('history.replaceState')<head.indexOf(tag))
+ }
+})

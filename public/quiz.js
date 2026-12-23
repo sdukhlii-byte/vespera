@@ -763,7 +763,7 @@ function paymentNotice(message){
   scrollTo(0,0)
 }
 async function recoverCheckout(){
-  const query=new URLSearchParams(location.search)
+  const query=checkoutReturn
   const id=query.get('vespera_return')
   if(!id){ clearPayCopy(); return }
   history.replaceState(null,'',location.pathname)
