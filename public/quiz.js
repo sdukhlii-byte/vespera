@@ -18,7 +18,15 @@ let step = 1,
   s,
   chart,
   photo;
+let stopBar
+const funnelEvents=new Set()
+function measure(name){
+ if(funnelEvents.has(name))return
+ funnelEvents.add(name)
+ try{window.whop?.track(name)}catch{}
+}
 function reset() {
+  funnelEvents.clear()
   s = {
     gender: 0,
     date: [0, 0, 0],
@@ -433,6 +441,11 @@ function render(n) {
   if (typeof closeVesperaPay === "function") closeVesperaPay();
   timers.forEach(clearTimeout);
   timers = [];
+  stopBar?.()
+  stopBar=null
+  if(step===1&&n===2)measure('quiz_started')
+  if(step===15&&n===16)measure('quiz_completed')
+  if(n===16&&!checkoutReturn.has('vespera_return'))measure('paywall_viewed')
   step = n;
   document.body.dataset.step = n;
   if (n === 3) loadPlaces().catch(() => {});
@@ -693,37 +706,62 @@ function analyzing() {
   later(next, 7950);
 }
 function offer() {
- const live=membership.available;
-  main.innerHTML = `<article class="sale">
-<div class="hero night"><b>${sigil} Vespera</b><h1>Your palm map<br><em>is ready</em></h1>
-<div class="planet"><div class="scanFrame"></div>
-${["Family", "Relationships", "Change", "Money habits"].map((l, i) => `<div class="tag t${i}" style="animation-delay:${i * 0.6 + 0.45}s"><i>${art[3][i]}</i>${l}<small><span>Personal reading</span> ${art[5][0]}</small></div>`).join("")}</div>
-${cont("jumpPlans()", "Explore my reading")}</div>
-<div id="plans">
-<div class="club planCard">
-<small>VESPERA MEMBERSHIP</small>
-<h2>Your personal reading</h2>
-<ul><li>22-page PDF with your palm &amp; birth chart</li><li>Daily Moon &amp; ${s.practice?'seven guided exercises':'an evening reflection'}</li><li>Weekly practice &amp; a new PDF each renewal</li></ul>
-${live?`<strong>$4.99 <span>for the first 7 days</span></strong>
-<p>Then $19.99 every 30 days until canceled. Tax may apply. Cancel in Whop Orders.</p>`:'<p>New subscriptions are closed. Your free summary is available.</p>'}
-${cont("openPlan()",live?"Continue to checkout":"Open my reading")}
-<p id="saleError" role="alert"></p></div>
-${link("Review palm lines","render(17)")}
-</div>
-<article class="panel"><h2>Inside your palm reading</h2><div class="scanFrame"></div><h2>Your personal map</h2><p>Explore your palm lines and the themes that matter to you.</p>
-<h2>Inside your personal edition</h2>
-${["Your annotated palm","Four line readings","Sun, Moon and rising sign","Relationships and family","Career and money habits","Personal reflection prompts"].map((x,i)=>'<div class="feature">'+art[4][i]+' '+x+'</div>').join("")}
-${cont('render(17)','Check my palm map')}</article>
-<article class="panel"><h2>Your palm lines</h2>${statsHTML()}<h2>Your birth chart</h2>${trio()}</article>
-<article class="panel"><h2>Your reading</h2><p>${s.goals.join(" · ")}</p>${cont('render(18)','Get my summary')}</article>
-<small>For reflection and entertainment</small>${link("Restart","reset()")}
-${live?cont("jumpPlans()", "View membership"):""}${policies}</article>`;
-  mountPhoto($(".hero .scanFrame"), false)(1);
-  let thumb = $(".panel .scanFrame"),
-    copy = photo.canvas.cloneNode();
-  copy.getContext("2d").drawImage(photo.canvas, 0, 0);
-  thumb.append(copy);
-  thumb.insertAdjacentHTML("beforeend", $(".hero .scanFrame svg").outerHTML);
+ const live=membership.available, sun=signs[chart.trio[1]],moon=signs[chart.trio[0]]
+ const focus=s.goals.filter(x=>goals.includes(x))[0]||'Personal growth'
+ const chapters=[
+ ['Your heart line','How do you show someone you care?'],
+ ['Your head line','When do you trust your first instinct?'],
+ ['Your life line','Which routines leave you feeling restored?'],
+ ['Your fate line','What would you choose to change next?']
+ ]
+ const label=live?'Unlock my reading · $4.99':'Open my reading'
+ const renewal='Then $19.99 every 30 days until canceled. Tax may apply.'
+ main.innerHTML=`<article class="sale edition">
+ <div class="hero night"><b>${sigil} Vespera</b>
+ <h1>Your palm reading<br><em>is ready</em></h1>
+ <div class="planet"><div class="scanFrame"></div>
+ ${['Love & bonds','Your direction','Turning points','Money habits'].map((l,i)=>`<div class="tag t${i}" style="animation-delay:${i*.22+.15}s"><i>${art[3][i]}</i>${l}<small><span>Personal reading</span> ${art[5][0]}</small></div>`).join('')}</div>
+ <div class="editionNote"><span>${sym(chart.trio[1])}</span> ${sun} Sun <i>✦</i> <span>${sym(chart.trio[0])}</span> ${moon} Moon</div>
+ ${cont('jumpPlans()','See my full reading')}</div>
+ <div id="plans">
+ <small class="folio">YOUR PERSONAL EDITION</small>
+ <h2>Unlock your <em>22-page</em><br>palm &amp; birth chart report</h2>
+ <div class="club planCard">
+ ${live?`<div class="ticket"><div><b>7-day membership</b><small>First 7 days</small></div><strong>$4.99</strong></div>`:''}
+ <ul><li>Your palm photo with four traced lines</li><li>${sun} Sun, ${moon} Moon &amp; your birth chart</li><li>${s.practice?'Seven guided exercises':'An evening reflection'} for you</li><li>Daily Moon, weekly practice &amp; a new PDF at each renewal</li></ul>
+ <p>${live?renewal+' Cancel in Whop Orders.':'New subscriptions are closed. Your free summary is available.'}</p>
+ ${cont('openPlan()',label)}<p id="saleError" role="alert"></p></div>
+ </div>
+ <article class="panel"><small class="folio">01　/　YOUR PALM</small><h2>Four lines, four stories</h2>
+ <div class="scanFrame"></div>
+ ${lineStats().map((row,i)=>`<div class="lineRow" style="--ink:${lineColors[i]}"><b>${chapters[i][0]}</b><small>${description(row)}</small><p>${chapters[i][1]}</p></div>`).join('')}
+ ${link('Review palm lines','render(17)')}</article>
+ <article class="panel"><small class="folio">02　/　YOUR SKY</small><h2>Your birth chart</h2>${trio()}
+ <p>What happens when your ${sun} Sun and ${moon} Moon pull you in different directions? Explore both perspectives in your reading.</p>
+ ${cont('jumpPlans()','Explore my chart')}</article>
+ <article class="panel"><small class="folio">03　/　MY VESPERA</small>
+ <h2>Inside your membership</h2>
+ <div class="booklet"><div><small>✧　VESPERA</small><b>${sun}</b><i>${sym(chart.trio[1])}</i><small>PALM &amp; SKY　 /　22 PAGES</small></div></div>
+ ${[['Your first reading','Review your lines and save the illustrated PDF. Your focus is '+focus.toLowerCase()+'.'],['In your library',s.practice?'Follow seven exercises and mark each day complete.':'Start with one quiet evening reflection.'],['Every week','Return for a guided practice and check the Moon each day.'],['At each renewal','Create a new reading and revisit your last 90 days of chapters while subscribed.']].map(([title,copy],i)=>`<div class="benefit">${art[4][i]}<div><b>${title}</b><p>${copy}</p></div></div>`).join('')}</article>
+ <div class="answers"><h2>Before you begin</h2>
+ <details><summary>How do I get my report?</summary>After payment, get your license key from Whop Orders. Review your lines, enter the key and save your PDF. Use the same key to sign in to My Vespera.</details>
+ <details><summary>Can I cancel online?</summary>Yes. Open Whop Orders and cancel before your next renewal. You keep access through your paid period.</details>
+ <details><summary>Where does my photo go?</summary>Your photo stays on this device. Your PDF is assembled here using your photo and the lines you review.</details></div>
+ ${link('Get my free summary','render(18)')}${link('Restart','reset()')}
+ <small>For reflection and entertainment</small>${policies}
+ ${live?`<div class="purchase" hidden>${cont('openPlan()',label)}<small>7 days, then $19.99 every 30 days until canceled.</small></div>`:''}</article>`
+ mountPhoto($('.hero .scanFrame'),false)(1)
+ const thumb=$('.panel .scanFrame'), copy=photo.canvas.cloneNode()
+ copy.getContext('2d').drawImage(photo.canvas,0,0)
+ thumb.append(copy,$('.hero .scanFrame svg').cloneNode(true))
+ if(live){
+  const button=$('#plans .primary'),bar=$('.purchase')
+  const sync=()=>{bar.hidden=button.getBoundingClientRect().bottom>0}
+  window.addEventListener('scroll',sync,{passive:true})
+  window.addEventListener('resize',sync)
+  stopBar=()=>{window.removeEventListener('scroll',sync);window.removeEventListener('resize',sync)}
+  sync()
+ }
 }
 function jumpPlans() {
   $("#plans").scrollIntoView({ behavior: "smooth" });

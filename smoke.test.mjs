@@ -274,3 +274,19 @@ test('Practice access, progress, confirmation, revocation and unsubscribe',async
  db.prepare('UPDATE library SET facts=?').run('{"practice":false}')
  assert.equal((await update(step)).status,409)
 })
+
+import {brevoReady} from './practice.mjs'
+test('Brevo requires the exact Vespera sender, verified domain and active sender',async()=>{
+ const env={BREVO_API_KEY:'local',REMINDER_FROM:'support@vesperalines.com'}
+ let active=false, authenticated=false
+ const fake=async url=>Response.json(url.endsWith('/domains')?
+ {domains:[{domain_name:'vesperalines.com',verified:true,authenticated}]}:
+ {senders:[{email:env.REMINDER_FROM,active}]})
+ assert.equal(await brevoReady(env,fake),false)
+ authenticated=true
+ assert.equal(await brevoReady(env,fake),false)
+ active=true
+ assert.equal(await brevoReady(env,fake),true)
+ assert.equal(await brevoReady({...env,REMINDER_FROM:'other@example.org'},fake),false)
+ assert.equal(await brevoReady(env,async()=>new Response(null,{status:401})),false)
+})

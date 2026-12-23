@@ -53,3 +53,44 @@
 .room .remind input[type=checkbox]{appearance:auto;flex:0 0 20px;width:20px;height:20px;accent-color:#ffc899;margin:0;padding:0}
 .room .remind summary{font:16px O;color:#ffd2ae}
 .room .daily [role=status]:empty{display:none}
+.sale.edition{padding:0 4px calc(135px + env(safe-area-inset-bottom))}
+.edition .hero{justify-content:space-evenly;gap:12px;padding:24px 0;min-height:min(100svh,880px)}
+.edition .hero h1{font:clamp(36px,10vw,46px)/1.01 P;margin:0}
+.edition .planet{width:min(99%,47svh,415px)}
+.edition .tag{font-size:clamp(10px,2.85vw,13px)}
+.edition .tag small{display:block;color:#41293a}
+.edition .tag span{filter:blur(3px)}
+.edition .editionNote{font:15px O;color:#ffe0bb}
+.editionNote i{font:11px O;margin:0 8px}
+.edition .primary{margin:8px auto;width:100%}
+.edition .hero .primary{width:93%}
+.edition h2,.edition #plans h2{font:clamp(28px,7.8vw,36px)/1.08 P;margin:12px auto 23px}
+.edition .folio{display:block;font:600 11px O;letter-spacing:2px;color:#edbe9c}
+.edition #plans{padding:28px 0 0}
+.edition #plans .planCard{border:1px solid #e6b28c;border-radius:22px;background:linear-gradient(145deg,#412b38,#261d2c);margin:0 auto}
+.edition .ticket{display:flex;justify-content:space-between;align-items:center;text-align:left;gap:6px;border-bottom:1px solid #fff2;padding-bottom:15px}
+.ticket b{font:600 clamp(15px,4.3vw,19px) O}
+.ticket small{display:block;margin-top:3px;letter-spacing:0;font:14px O}
+.ticket strong{font:clamp(34px,10vw,44px) P}
+.edition .planCard ul{margin:16px 0 11px;text-align:left;padding-bottom:8px}
+.edition .panel{padding:28px 17px;margin:22px auto;border-radius:22px}
+.edition .panel .scanFrame{width:min(66%,240px);margin:12px auto 22px}
+.edition .lineRow,.edition .benefit,.edition details{border-top:1px solid #ffffff19;padding:15px 0;text-align:left;font:15px/1.5 O}
+.edition .lineRow b{color:var(--ink)}
+.edition .lineRow small{display:block;font:13px O;color:#ddc8d3;margin:3px 0}
+.edition .panel p{font:15px/1.5 O;color:#eadde4;margin:6px 0}
+.edition .benefit{display:flex;gap:12px}
+.edition .benefit svg{width:25px;height:25px;flex:none;color:#f6bf94}
+.edition .booklet{display:grid;place-items:center;padding:14px 0 36px;background:radial-gradient(ellipse,#fca77224,transparent 69%)}
+.edition .booklet div{width:164px;aspect-ratio:3/4;background:radial-gradient(circle,#744857,#301f32 65%);border:1px solid #cc987b;box-shadow:3px 3px #f4dbc0,5px 5px #94715a,7px 7px #f9e3ca,12px 16px 22px #100b13;transform:perspective(620px) rotateY(-16deg) rotateZ(-6deg);display:grid;place-items:center;color:#ffdbad;outline:1px solid #ffc68055;outline-offset:-7px}
+.edition .booklet small{font:9px O;letter-spacing:1px}
+.edition .booklet b{font:28px P}
+.edition .booklet i{font:48px P;border-radius:50%;border:1px solid #ffdcaa88;width:78px;line-height:78px;box-shadow:0 0 0 6px #ffc18813}
+.edition .answers{padding:15px 8px}
+.edition summary{font-weight:600;cursor:pointer}
+.edition details[open] summary{margin-bottom:10px;color:#ffca9e}
+.edition .purchase[hidden]{display:none}
+.edition .purchase{padding:6px 14px max(12px,env(safe-area-inset-bottom));box-shadow:0 -6px 22px #160f1944}
+.edition .purchase small{font:13px/1.3 O}
+@media(max-height:460px){.edition .purchase{display:none}.edition .planet{width:90%}}
+.editionNote span,.edition .booklet i{font-family:S,serif}
