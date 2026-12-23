@@ -1,4 +1,4 @@
-import {practiceStore} from './practice.mjs'
+import {practiceStore,brevoReady} from './practice.mjs'
 import {offer,gateway,hash} from './whop.mjs'
 import {DatabaseSync} from 'node:sqlite'
 import {randomBytes,timingSafeEqual,createHash} from 'node:crypto'
@@ -48,7 +48,12 @@ export function service(env=process.env,run=generate,send=fetch){
  db.exec('PRAGMA busy_timeout=3000; CREATE TABLE IF NOT EXISTS reports (orderId TEXT PRIMARY KEY, code TEXT UNIQUE, fingerprint TEXT, body TEXT, busy INTEGER DEFAULT 0, expires INTEGER);')
  db.exec('CREATE TABLE IF NOT EXISTS library (member TEXT, reading TEXT PRIMARY KEY, facts TEXT, created INTEGER, expires INTEGER)')
  practice=practiceStore(db,env,whop,send)
- if(practice.enabled)setInterval(()=>practice.tick().catch(()=>console.warn('Reminder job unavailable')),60000).unref()
+ if(practice.enabled){
+  practice.setReady(false)
+  const verify=async()=>practice.setReady(await brevoReady(env,send))
+  verify();setInterval(verify,900000).unref()
+  setInterval(()=>practice.tick().catch(()=>console.warn('Reminder job unavailable')),60000).unref()
+ }
  const clean=()=>{
  practice.clean()
  db.prepare('DELETE FROM library WHERE expires<=?').run(Date.now())

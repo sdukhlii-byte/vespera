@@ -7,7 +7,7 @@ const emailOK=s=>typeof s==='string'&&/^[^\s@<>]{1,64}@[a-z0-9.-]{1,180}\.[a-z]{
 const nonce=()=>randomBytes(24).toString('hex')
 
 export function practiceStore(db,env,whop,send=fetch){
- const enabled=!!(env.BREVO_API_KEY&&emailOK(env.REMINDER_FROM))
+ let enabled=!!(env.BREVO_API_KEY&&emailOK(env.REMINDER_FROM))
  db.exec(`CREATE TABLE IF NOT EXISTS steps (reading TEXT PRIMARY KEY,mask INTEGER DEFAULT 0,requested INTEGER DEFAULT 0);
  CREATE TABLE IF NOT EXISTS nudges (reading TEXT PRIMARY KEY, memberRef TEXT, email TEXT, confirm TEXT, stop TEXT, expires INTEGER, due INTEGER, last INTEGER DEFAULT 0, failures INTEGER DEFAULT 0);`)
  function clean(){
@@ -83,5 +83,39 @@ export function practiceStore(db,env,whop,send=fetch){
    }
   }finally{busy=false}
  }
- return {clean,state,action,update,tick,enabled}
+ return {clean,state,action,update,tick,get enabled(){return enabled},setReady(value){enabled=value===true}}
+}
+
+// Do not release reminders until Brevo confirms domain ownership and DKIM.
+export async function brevoReady(env,send=fetch){
+ const domain='vesperalines.com'
+ if(!env.BREVO_API_KEY||env.REMINDER_FROM!=='support@'+domain)return false
+ const request=async(path,body)=>{
+  const response=await send('https://api.brevo.com/v3/senders'+path,{
+   method:body?'POST':'GET',headers:{'api-key':env.BREVO_API_KEY,'Content-Type':'application/json'},
+   redirect:'error',signal:AbortSignal.timeout(12000),body:body&&JSON.stringify(body)})
+  if(!response.ok)throw Error(String(response.status))
+  return response.json()
+ }
+ try{
+  const {domains}=await request('/domains')
+  const match=domains.find(d=>d.domain_name===domain)
+  if(!match){
+   if(env.BREVO_SETUP==='add-domain'){
+    await request('/domains',{name:domain})
+    console.info('Brevo domain added, DNS required')
+   }else console.info('Brevo domain absent')
+   return false
+  }
+  if(!match.authenticated||!match.verified){console.info('Brevo domain pending DNS');return false}
+  const {senders}=await request('')
+  const sender=senders.find(s=>s.email.toLowerCase()===env.REMINDER_FROM)
+  if(!sender&&env.BREVO_SETUP==='add-domain'){
+   await request('',{name:'Vespera',email:env.REMINDER_FROM})
+   console.info('Brevo sender added, awaiting verification')
+   return false
+  }
+  console.info(sender?.active?'Brevo ready':'Brevo sender inactive')
+  return sender?.active===true
+ }catch(e){console.warn('Brevo setup unavailable',/^\d{3}$/.test(e.message)?e.message:'network or format');return false}
 }
