@@ -94,3 +94,23 @@ server.listen(Number(process.env.PORT || 3000), "0.0.0.0", () =>
   console.log("Vespera listening on " + server.address().port),
 );
 process.on("SIGTERM", () => server.close());
+
+// Optional operator check, never reachable by HTTP. A unique run ID is consumed
+// before contacting providers so redeploys cannot repeatedly bill the same test.
+async function integrationCheck(){
+  const id=process.env.VESPERA_CHECK_ID
+  if(!/^[a-z0-9-]{8,48}$/.test(id||'')||!process.env.DATA_DIR)return
+  const {writeFileSync}=await import('node:fs')
+  const {join}=await import('node:path')
+  try{writeFileSync(join(process.env.DATA_DIR,'.check-'+id),'started',{flag:'wx',mode:0o600})}
+  catch(e){if(e.code==='EEXIST')return;throw e}
+  const {gateway}=await import('./whop.mjs')
+  const {generate}=await import('./reports.mjs')
+  const result=await gateway(process.env).verifyConnection()
+  console.log('Vespera check Whop '+JSON.stringify(result))
+  if(!id.startsWith('report-'))return
+  const sample={chart:[3,9,2],unknown:false,goals:[1,6],lines:[[108,45,0],[104,12,0],[124,130,2],[48,7,1]],practice:true}
+  const chapters=await generate(sample,process.env.OPENAI_API_KEY)
+  console.log('Vespera check OpenAI chapters='+chapters.length)
+}
+integrationCheck().catch(()=>console.warn('Vespera check failed'))

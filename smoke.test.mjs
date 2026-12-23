@@ -191,3 +191,14 @@ test('Library session is read only, expires on logout and reports persist across
  assert.equal((await send('report',auth,facts)).status,200)
  assert.equal(count,1)
 })
+
+import {gateway} from './whop.mjs'
+test('Whop checks the seller and plan without enabling sales or exposing credentials', async()=>{
+ const env={WHOP_API_KEY:'local',WHOP_ACCOUNT_ID:'biz_1',WHOP_PRODUCT_ID:'prod_1',WHOP_VARIANT_ID:'plan_1'}
+ const plan={stock:0,product:{id:'prod_1'},id:'plan_1',billing_period:30,billing_type:'renewal',trial_period_days:7,initial_price:4.99,renewal_price:19.99,currency:'usd',release_method:'buy_now',purchase_url:'https://whop.com/checkout/plan_1'}
+ const whop=gateway(env,async url=>Response.json(url.endsWith('/me')?{id:'biz_1'}:url.includes('memberships?')?{data:[]}:plan))
+ assert.deepEqual(await whop.verifyConnection(),{account:'ok',memberships:'ok',offer:'ok',sales:false})
+ assert.equal(await whop.checkout(),null)
+ const denied=gateway(env,async()=>new Response('',{status:401}))
+ assert.equal((await denied.verifyConnection()).memberships,401)
+})

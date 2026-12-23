@@ -8,16 +8,31 @@ export function gateway(env,send=fetch){
  async function get(path){
   const res=await send('https://api.whop.com/api/v1/'+path,{headers:{Authorization:'Bearer '+key,'Api-Version-Date':'2026-08-21-1'},signal:AbortSignal.timeout(8000),redirect:'error'})
   if(res.status===404&&path.startsWith('memberships/'))return null
-  if(!res.ok)throw Error('Whop unavailable')
+  if(!res.ok)throw Object.assign(Error('Whop unavailable'),{status:res.status})
   return res.json()
+ }
+ function validatePlan(p,requireStock){
+  if(p.id!==variant||p.product?.id!==product||p.currency!==offer.currency||p.billing_type!=='renewal'||Number(p.initial_price)!==offer.initial||Number(p.renewal_price)!==offer.renewal||p.billing_period!==offer.period||p.trial_period_days!==offer.days||p.release_method!=='buy_now'||p.split_pay_required_payments||p.visibility==='archived')return null
+  if(requireStock&&p.unlimited_stock!==true&&!(Number.isInteger(p.stock)&&p.stock>0))return null
+  const url=new URL(p.purchase_url)
+  return url.origin==='https://whop.com'&&url.pathname==='/checkout/'+variant&&!url.username&&!url.password?variant:null
  }
  async function checkout(){
   if(!live)return null
-  const p=await get('variants/'+variant)
-  if(p.id!==variant||p.product?.id!==product||p.currency!==offer.currency||p.billing_type!=='renewal'||Number(p.initial_price)!==offer.initial||Number(p.renewal_price)!==offer.renewal||p.billing_period!==offer.period||p.trial_period_days!==offer.days||p.release_method!=='buy_now'||p.split_pay_required_payments||p.visibility==='archived')return null
-  if(p.unlimited_stock!==true&&!(Number.isInteger(p.stock)&&p.stock>0))return null
-  const url=new URL(p.purchase_url)
-  return url.origin==='https://whop.com'&&url.pathname==='/checkout/'+variant&&!url.username&&!url.password?variant:null
+  return validatePlan(await get('variants/'+variant),true)
+ }
+ async function verifyConnection(){
+  if(!key)return {configured:false}
+  const account=env.WHOP_ACCOUNT_ID||'biz_B4dCMYRvqajFVH'
+  const probe=async(path,test)=>{
+   try{return test(await get(path))?'ok':'mismatch'}catch(e){return Number.isInteger(e.status)?e.status:'error'}
+  }
+  return {
+   account:await probe('accounts/me',a=>a.id===account),
+   memberships:await probe('memberships?first=1&account_id='+encodeURIComponent(account),m=>Array.isArray(m.data)),
+   offer:await probe('variants/'+variant,p=>validatePlan(p,false)===variant),
+   sales:live
+  }
  }
  async function check(token){
   if(!ready||!/^WHOP-[a-zA-Z0-9-]{10,100}$/.test(token))return null
@@ -28,5 +43,5 @@ export function gateway(env,send=fetch){
   const id='whop:'+hash(m.id)
   return {id,code:id+':'+start,end,cancel:!!m.cancel_at_period_end,manage:/^https:\/\/whop\.com\/billing\//.test(m.manage_url)?m.manage_url:'https://whop.com/@me/settings/orders/'}
  }
- return {ready,live,checkout,check}
+ return {ready,live,checkout,check,verifyConnection}
 }
