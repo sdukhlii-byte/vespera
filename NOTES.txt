@@ -1,0 +1,12 @@
+Vespera • English interactive prototype
+quiz.js — 11 шагов, расчёт карты, анимация аспектов, профиль. Для неизвестного времени берётся местный полдень. Начальный город Valencia, Spain можно заменить поиском. Карта отображает основные аспекты с орбисом 8–9 градусов. Время вблизи перевода часов может быть неоднозначным.
+palm.js — загрузка фото, модель 21 точки, поиск контрастных бороздок в анатомических областях, сглаживание, SVG и ручная коррекция. Нужна открытая ладонь целиком. Алгоритм не отличает надёжно тыльную сторону, не проверяет левую руку и интерполирует слабо видимые складки. Результат развлекательный. Сканирование и размытое превью воссозданы по наблюдениям. Проценты зафиксированы для демонстрации. После email воссоздана ветка Not now до выбора тарифа. Другой вариант ведет по тому же маршруту. Кнопка запуска подписки открывает демонстрацию. Редактор линий и итоговый отчёт авторские. Нет регистрации, рассылок, серверной части и платежей. Перед публикацией замените бренд и тексты.
+style.css — цвета, типографика, размеры, анимации.
+Third-party resources
+Google MediaPipe Tasks Vision 0.10.22-rc.20250304 and Hand Landmarker float16 v1, Apache 2.0. https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker
+Astronomy Engine by Don Cross, MIT, embedded notice in astro.js. https://github.com/cosinekitty/astronomy
+GeoNames via cities.json by lutangar, CC BY 4.0, reorganized city and admin data. https://www.geonames.org/ https://github.com/lutangar/cities.json
+tz-lookup https://github.com/darkskyapp/tz-lookup
+Figtree, EB Garamond and Noto Sans Symbols (subset) from Google Fonts and Fontsource. See licenses.
+Lucide icons under ISC and MIT licenses. See licenses/lucide-static.txt.
+sky.js — процедурная планета и SVG-орбиты, часы, координатная сетка. places.bin — сжатый gzip JSON, отдавать как обычный двоичный файл без заголовка Content-Encoding. Поиск городов использует DecompressionStream в современных браузерах. Статический сайт не требует сборки. Тестовые цены и названия тарифов правятся в quiz.js в plans. Vespera — рабочее название.

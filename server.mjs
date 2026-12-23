@@ -1,0 +1,83 @@
+import { createServer } from "node:http";
+import { readFileSync, readdirSync } from "node:fs";
+import { extname } from "node:path";
+import { gzipSync } from "node:zlib";
+import { createHash } from "node:crypto";
+
+const root = new URL("./public/", import.meta.url);
+const types = {
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
+  ".wasm": "application/wasm",
+  ".woff2": "font/woff2",
+  ".ttf": "font/ttf",
+  ".task": "application/octet-stream",
+  ".bin": "application/octet-stream",
+};
+const files = new Map();
+for (const entry of readdirSync(root, { withFileTypes: true })) {
+  const ext = extname(entry.name);
+  if (!entry.isFile() || !Object.hasOwn(types, ext)) continue;
+  const raw = readFileSync(new URL(entry.name, root));
+  const compressed = [".bin", ".woff2"].includes(ext)
+    ? null
+    : gzipSync(raw, { level: 5 });
+  const etag = 'W/"' + createHash("sha256").update(raw).digest("hex") + '"';
+  files.set("/" + entry.name, { raw, compressed, etag, type: types[ext] });
+}
+for (const name of [
+  "index.html",
+  "style.css",
+  "astro.js",
+  "tz.js",
+  "sky.js",
+  "quiz.js",
+  "palm.js",
+  "places.bin",
+  "hand.task",
+  "vision_bundle.mjs",
+  "vision_wasm_internal.js",
+  "vision_wasm_internal.wasm",
+  "body.woff2",
+  "roman.woff2",
+  "italic.woff2",
+  "symbols.ttf",
+]) {
+  if (!files.get("/" + name)?.raw.length)
+    throw new Error("Missing public/" + name);
+}
+const server = createServer((req, res) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  if (!["GET", "HEAD"].includes(req.method))
+    return res.writeHead(405, { Allow: "GET, HEAD" }).end();
+  const path = req.url.split("?")[0];
+  if (path === "/health")
+    return res
+      .writeHead(200, {
+        "Content-Type": "text/plain",
+        "Cache-Control": "no-store",
+      })
+      .end("ok");
+  const file = files.get(path === "/" ? "/index.html" : path);
+  if (!file) return res.writeHead(404).end("Not found");
+  res.setHeader("Content-Type", file.type);
+  res.setHeader("Cache-Control", "public, no-cache");
+  res.setHeader("ETag", file.etag);
+  res.setHeader("Vary", "Accept-Encoding");
+  if (req.headers["if-none-match"] === file.etag)
+    return res.writeHead(304).end();
+  const gzip =
+    file.compressed &&
+    /(?:^|,)\s*gzip\s*(?:,|$)/i.test(req.headers["accept-encoding"] || "");
+  const body = gzip ? file.compressed : file.raw;
+  if (gzip) res.setHeader("Content-Encoding", "gzip");
+  res.setHeader("Content-Length", body.length);
+  res.end(req.method === "HEAD" ? undefined : body);
+});
+server.listen(Number(process.env.PORT || 3000), "0.0.0.0", () =>
+  console.log("Vespera listening on " + server.address().port),
+);
+process.on("SIGTERM", () => server.close());
