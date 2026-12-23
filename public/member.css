@@ -96,3 +96,6 @@
 .editionNote span,.edition .booklet i{font-family:S,serif}
 .emailSheet [role=status]:empty{display:none}
 .emailSheet small a{color:#ffd2af}
+#payZone .planCard label.missing{outline:1px solid #f4ba93;outline-offset:4px;border-radius:8px;background:#ffc58c0a}
+#retryPayment[hidden]{display:none}
+#payZone .missing input{outline:2px solid #ffca9e;outline-offset:2px}

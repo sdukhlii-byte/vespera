@@ -861,7 +861,8 @@ async function openPlan(){
     </div>
     <p role="status">Check both boxes to see payment options.</p>
     <div id="vespera-payment" style="background:white;border-radius:16px;color:#221b25"></div>
-    <button type="button" class="link">Back to my reading</button>${policies}`
+    <button type="button" class="link">Back to my reading</button>
+    <button type="button" class="primary" id="retryPayment" hidden>Reload payment options</button>${policies}`
   sale.hidden=true
   sale.style.display='none'
   main.append(zone)
@@ -878,7 +879,14 @@ async function openPlan(){
     sale.style.display=''
   }
   zone.querySelector('button').onclick=()=>{render(16);jumpPlans()}
-  for(const input of zone.querySelectorAll('input'))input.onchange=async()=>{
+  const retry=$('#retryPayment')
+  const consent=[...zone.querySelectorAll('input[type=checkbox]')]
+  for(const input of consent)input.onchange=refreshPayment
+  retry.onclick=refreshPayment
+  async function refreshPayment(){
+  retry.hidden=true
+  const missing=consent.filter(input=>!input.checked)
+  for(const input of consent)input.closest('label').classList.toggle('missing',missing.length===1&&!input.checked)
   const current=++attempt
   const active=()=>zone.isConnected&&attempt===current
   clearTimeout(timer)
@@ -886,8 +894,9 @@ async function openPlan(){
   handle=null
   $('#vespera-payment').replaceChildren()
   clearPayCopy()
-  if(!$('#eligible').checked||!$('#accept').checked){
-    status.textContent='Check both boxes to see payment options.'
+  if(missing.length){
+    status.textContent=missing.length===2?'Check both boxes to see payment options.':
+     missing[0].id==='accept'?'Review and confirm automatic renewal to see payment options.':'Confirm eligibility and the Terms to see payment options.'
     return
   }
   status.textContent='Loading secure checkout…'
@@ -903,13 +912,14 @@ async function openPlan(){
     message='Whop could not load. Check your connection or content blocker and try again.'
     await loadWhopElements()
     if(!active())return
-    timer=setTimeout(()=>{status.textContent='Still loading? Check Whop Orders before retrying.'},20000)
+    timer=setTimeout(()=>{if(active()){status.textContent='Still loading? Check Whop Orders before retrying.';retry.hidden=false}},20000)
     handle=window.WhopElements().checkout.create({
       plan,locale:'en',returnUrl:location.origin+'/?vespera_return='+id,
-      onLoadingChange(loading){if(active()&&!loading){clearTimeout(timer);status.textContent=''}},
+      onLoadingChange(loading){if(active()&&!loading){clearTimeout(timer);retry.hidden=true;status.textContent=''}},
       onComplete(result){
         if(!active()||result?.result!=='payment')return
         clearTimeout(timer)
+        retry.hidden=true
         status.textContent='Check your Whop order for the license key. Returning to your reading…'
         zone.querySelector('button').onclick=()=>render(17)
       }
@@ -920,6 +930,7 @@ async function openPlan(){
     clearTimeout(timer)
     try{handle?.destroy()}catch{}
     clearPayCopy()
+    retry.hidden=false
     status.textContent=message
   }
 }
