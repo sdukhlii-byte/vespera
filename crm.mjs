@@ -4,9 +4,7 @@ const groups={
  ending:'03 · Canceling — still active',
  past:'04 · Membership ended',
  refund:'05 · Refund or dispute',
- marketing:'06 · Marketing — confirmed',
- optedout:'07 · Marketing — opted out',
- renewed:'08 · Renewed — active'
+ renewed:'06 · Renewed — active'
 }
 export function brevo(env,send=fetch){
  async function request(path,method='GET',body){
@@ -18,7 +16,7 @@ export function brevo(env,send=fetch){
   const rows=[]
   for(let offset=0;offset<10000;offset+=50){
    const page=await request(path+'?limit=50&offset='+offset)
-   if(!Array.isArray(page[key])){if(Number(page.count)===0)return rows;console.warn('Vespera CRM format',key,Object.keys(page).slice(0,6).join(','));throw Error('Brevo response')}
+   if(!Array.isArray(page[key])){if(!Object.keys(page).length||Number(page.count)===0)return rows;console.warn('Vespera CRM format',key,Object.keys(page).slice(0,6).join(','));throw Error('Brevo response')}
    rows.push(...page[key])
    if(page[key].length<50||rows.length>=page.count)return rows
   }
@@ -28,7 +26,7 @@ export function brevo(env,send=fetch){
   const name='Vespera · vesperalines.com'
   const folder=(await all('contacts/folders','folders')).find(x=>x.name===name)||await request('contacts/folders','POST',{name})
   if(!Number.isSafeInteger(Number(folder.id))||Number(folder.id)<1){console.warn('Vespera CRM folder format',Object.keys(folder).join(','));throw Error('Invalid folder')}
-  const existing=await all('contacts/folders/'+folder.id+'/lists','lists'),ids={}
+  const existing=(await all('contacts/lists','lists')).filter(x=>Number(x.folderId)===Number(folder.id)),ids={}
   for(const [key,title] of Object.entries(groups)){
    const listName='Vespera · '+title
    const list=existing.find(x=>x.name===listName)||await request('contacts/lists','POST',{name:listName,folderId:Number(folder.id)})
