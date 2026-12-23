@@ -140,28 +140,23 @@ test('Whop price, period, cancellation and private member library',async t=>{
  assert.equal((await post('library')).status,403)
 })
 
-import {associationHandler,associationPath} from './apple-pay.mjs'
-test('Apple Pay serves Whop bytes unchanged over GET and HEAD and rejects error pages',async t=>{
-  const sample=Buffer.from('00ff'.repeat(300)+'\n')
-  let calls=0
-  const serve=associationHandler(async(url,options)=>{
-    calls++
-    const valid=url==='https://whop.com/.well-known/apple-platform-integrator/apple-developer-merchantid-domain-association'&&options.redirect==='error'&&!options.headers
-    return new Response(valid?sample:'error')
-  })
-  const failed=associationHandler(async()=>new Response('<html>'+'a'.repeat(200)))
-  const server=createServer((req,res)=>(req.url===associationPath?serve:failed)(req,res)).listen(0,'127.0.0.1')
-  await once(server,'listening')
-  t.after(()=>server.close())
-  const url='http://127.0.0.1:'+server.address().port+associationPath
-  const r=await fetch(url)
+import {associationPath} from './apple-pay.mjs'
+import {readFileSync} from 'node:fs'
+test('The live HTTP handler serves the exact Apple Pay file to anonymous clients',async t=>{
+  const child=spawn(process.execPath,['server.mjs'],{env:{PORT:'0'},stdio:['ignore','pipe','inherit']})
+  t.after(()=>child.kill())
+  const [line]=await once(child.stdout,'data')
+  const url='http://127.0.0.1:'+String(line).trim().split(' ').pop()+associationPath
+  const expected=readFileSync(new URL('./public'+associationPath,import.meta.url))
+  assert.equal(expected.length,228)
+  const r=await fetch(url,{redirect:'error'})
   assert.equal(r.status,200)
   assert.equal(r.headers.get('content-type'),'application/octet-stream')
-  assert.deepEqual(Buffer.from(await r.arrayBuffer()),sample)
-  const head=await fetch(url,{method:'HEAD'})
+  assert.equal(r.headers.get('content-encoding'),null)
+  assert.deepEqual(Buffer.from(await r.arrayBuffer()),expected)
+  const head=await fetch(url,{method:'HEAD',redirect:'error'})
   assert.equal(head.status,200)
-  assert.equal(Number(head.headers.get('content-length')),sample.length)
+  assert.equal(Number(head.headers.get('content-length')),expected.length)
   assert.equal(await head.text(),'')
-  assert.equal(calls,1)
-  assert.equal((await fetch(url+'?error')).status,503)
+  assert.equal((await fetch(url+'.txt')).status,404)
 })
