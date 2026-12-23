@@ -17,11 +17,19 @@ const types = {
   ".task": "application/octet-stream",
   ".bin": "application/octet-stream",
 };
+// Switch the public contact only after the mailbox has passed a send/receive test.
+const defaultSupport = "s26636274@gmail.com";
+const address = (process.env.SUPPORT_EMAIL || "").trim();
+const supportEmail = /^[a-z0-9._+-]{1,64}@[a-z0-9-]+(?:[.][a-z0-9-]+)*[.][a-z]{2,63}$/i.test(address)
+  ? address : defaultSupport;
 const files = new Map();
 for (const entry of readdirSync(root, { withFileTypes: true })) {
   const ext = extname(entry.name);
   if (!entry.isFile() || !Object.hasOwn(types, ext)) continue;
-  const raw = readFileSync(new URL(entry.name, root));
+  const input = readFileSync(new URL(entry.name, root));
+  const raw = ext === ".html"
+    ? Buffer.from(input.toString("utf8").replaceAll(defaultSupport, supportEmail))
+    : input;
   const compressed = [".bin", ".woff2"].includes(ext)
     ? null
     : gzipSync(raw, { level: 5 });

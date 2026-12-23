@@ -26,3 +26,7 @@ Suggested listing copy
 Chapter text and derived numeric facts expire in 90 days for Whop and 30 days for private readings. Data deletion requests require operator action on the SQLite volume and any backups. Never log license keys. No photos, journal text or exact birth dates are stored by this service. The weekly practice recombines editorial prompts with questions from the user's latest book. It does not generate a fresh AI forecast each week.
 
 Tests use local fixtures. Provider credentials and hosted checkout need separate verification. The OpenAI client uses gpt-5.4-mini, store=false and records token counts and an estimated cost.
+
+## Domain and support
+
+Attach the chosen domain to the existing Railway service and publish the exact DNS records it supplies. Keep the existing hostname functional until all external links have migrated. The support mailbox must be configured at the mail provider separately. Publish its MX and DKIM records, maintain one SPF policy per sending domain, and verify alignment and DMARC with a round-trip test. Once support can receive and reply, set SUPPORT_EMAIL in Railway and deploy. This updates the library, privacy, terms and refund links. It does not configure outgoing mail or change Whop receipts. Update the external Whop listing and Software URL separately after verifying HTTPS.

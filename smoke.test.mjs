@@ -6,7 +6,7 @@ import { gunzipSync } from "node:zlib";
 
 test("Vespera HTTP and client assets", { timeout: 15000 }, async (t) => {
   const child = spawn(process.execPath, ["server.mjs"], {
-    env: { ...process.env, PORT: "0" },
+    env: { ...process.env, PORT: "0", SUPPORT_EMAIL: "support@example.org" },
     stdio: ["ignore", "pipe", "inherit"],
   });
   t.after(() => child.kill());
@@ -14,6 +14,12 @@ test("Vespera HTTP and client assets", { timeout: 15000 }, async (t) => {
   const url = "http://127.0.0.1:" + String(line).trim().split(" ").pop();
   const get = (path, options) => fetch(url + path, options);
   assert.equal(await (await get("/health")).text(), "ok");
+  for (const page of ["member.html", "privacy.html", "terms.html"]) {
+    const body = await (await get("/" + page)).text();
+    assert.ok(body.includes("mailto:support@example.org"));
+    assert.ok(!body.includes("s26636274@gmail.com"));
+    if(page === "terms.html") assert.ok(body.includes("support@example.org?subject=Vespera%20refund"));
+  }
   const home = await get("/?utm_source=smoke");
   assert.match(await home.text(), /Vespera/);
   assert.equal(
