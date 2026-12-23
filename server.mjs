@@ -1,3 +1,5 @@
+import {associationPath,associationHandler} from "./apple-pay.mjs";
+const serveAssociation=associationHandler();
 import {service} from "./reports.mjs";const api=service();
 import { createServer } from "node:http";
 import { readFileSync, readdirSync } from "node:fs";
@@ -64,6 +66,7 @@ const server = createServer((req, res) => {
   if (!["GET", "HEAD"].includes(req.method))
     return res.writeHead(405, { Allow: "GET, HEAD" }).end();
   const path = req.url.split("?")[0];
+  if (path === associationPath) return serveAssociation(req,res);
   if (path === "/health")
     return res
       .writeHead(200, {
