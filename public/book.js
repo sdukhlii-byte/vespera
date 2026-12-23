@@ -33,15 +33,17 @@ async function makeBook(full){
  try{
  let chapters=null
  if(full){
- s.access=token
+ s.access=''
  status.textContent='Writing your personal chapters… Keep this page open.'
  const body=JSON.stringify(facts())
  for(let i=0;i<60;i++){
- const response=await fetch('/api/report',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body})
+ const response=await fetch('/api/report',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','X-Vespera-Library':'open'},body})
  const data=await response.json()
  if(response.status===202){await new Promise(r=>setTimeout(r,3000));continue}
  if(!response.ok)throw Error(data.error||'Please try again.')
- chapters=data.chapters;break
+ chapters=data.chapters
+ if(!$('#openLibrary'))status.insertAdjacentHTML('afterend','<a id="openLibrary" href="/member.html" target="_blank" rel="noopener">Open My Vespera ↗</a>')
+ break
  }
  if(!chapters)throw Error('Still preparing your report. Please try again shortly.')
  }

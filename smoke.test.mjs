@@ -160,3 +160,34 @@ test('The live HTTP handler serves the exact Apple Pay file to anonymous clients
   assert.equal(await head.text(),'')
   assert.equal((await fetch(url+'.txt')).status,404)
 })
+
+test('Library session is read only, expires on logout and reports persist across restart',async t=>{
+ const dir=mkdtempSync(join(tmpdir(),'vespera-storage-'))
+ const key='ca'.repeat(24)
+ const env={DATA_DIR:dir,OWNER_REPORT_CODE:key,OPENAI_API_KEY:'local'}
+ let count=0
+ const start=()=>service(env,async()=>{count++;return [{body:'stored locally'}]})
+ let api=start()
+ const server=createServer((req,res)=>api(req,res,req.url)).listen(0,'127.0.0.1')
+ await once(server,'listening')
+ t.after(()=>{server.close();rmSync(dir,{recursive:true,force:true})})
+ const url='http://127.0.0.1:'+server.address().port+'/api/'
+ const send=(path,headers={},data={})=>fetch(url+path,{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify(data)})
+ const auth={Authorization:'Bearer '+key,'X-Vespera-Library':'open'}
+ const facts={chart:[7,9,5],unknown:false,goals:[1],lines:Array(4).fill([90,23,0]),practice:false}
+ assert.deepEqual((await (await send('library',auth)).json()).books,[])
+ const response=await send('report',auth,facts)
+ assert.equal(response.status,200)
+ const raw=response.headers.get('set-cookie')
+ assert.match(raw,/HttpOnly; Secure; SameSite=Strict; Max-Age=900/)
+ assert.ok(!raw.includes(key))
+ const browser={Cookie:raw.split(';')[0]}
+ assert.equal((await send('report',browser,facts)).status,403)
+ assert.equal((await (await send('library',browser)).json()).books.length,1)
+ await send('logout',browser)
+ assert.equal((await send('library',browser)).status,401)
+ api=start()
+ assert.equal((await (await send('library',auth)).json()).books[0].chapters[0].body,'stored locally')
+ assert.equal((await send('report',auth,facts)).status,200)
+ assert.equal(count,1)
+})

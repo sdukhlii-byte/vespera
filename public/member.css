@@ -18,3 +18,9 @@
 .sale .club input{appearance:auto;margin-top:3px}
 .sale .purchase small{display:block;font-size:14px;color:#fce7d7}
 .sale .club #saleError{color:#ffb5ab}
+.memberHome{display:grid;place-items:center;width:40px;height:40px;color:#f9c9a8}
+#openLibrary,.room .saveText{display:block;color:#ffcfac;margin:16px auto;text-decoration:underline;text-underline-offset:4px;padding:8px 0}
+.room .account{padding:14px 0 18px;border-block:1px solid #ffffff24}
+.room .account p{font-size:14px;margin:6px 0}
+.room .tile .saveText{width:auto;margin:8px 0;text-align:left;background:none}
+.room .tile summary{cursor:pointer}

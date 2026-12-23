@@ -7,6 +7,7 @@ export function gateway(env,send=fetch){
  const live=ready&&env.WHOP_SALES==='enabled'
  async function get(path){
   const res=await send('https://api.whop.com/api/v1/'+path,{headers:{Authorization:'Bearer '+key,'Api-Version-Date':'2026-08-21-1'},signal:AbortSignal.timeout(8000),redirect:'error'})
+  if(res.status===404&&path.startsWith('memberships/'))return null
   if(!res.ok)throw Error('Whop unavailable')
   return res.json()
  }
@@ -21,6 +22,7 @@ export function gateway(env,send=fetch){
  async function check(token){
   if(!ready||!/^WHOP-[a-zA-Z0-9-]{10,100}$/.test(token))return null
   const m=await get('memberships/'+encodeURIComponent(token))
+  if(!m)return null
   const end=Date.parse(m.current_period_end),start=Date.parse(m.current_period_start)
   if(m.license_key!==token||m.product_id!==product||m.variant_id!==variant||!/^mem_[a-zA-Z0-9]+$/.test(m.id)||!['active','trialing'].includes(m.status)||!(start<=Date.now()&&end>Date.now())||[m.expires_at,m.cancels_at].some(x=>x&&Date.parse(x)<=Date.now()))return null
   const id='whop:'+hash(m.id)

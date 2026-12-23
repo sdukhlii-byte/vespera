@@ -28,10 +28,11 @@ function moonDisc(degrees){
 function show(data){
  el('enter').hidden=true
  el('inside').hidden=el('leave').hidden=false
- el('access').textContent=(data.manage?(data.cancel?'Access ends ':'Current period ends '):'Reading access until ')+day(data.end)+' (UTC)'
+ el('manage').hidden=true
+ el('access').textContent=!data.end?'Private reading':(data.manage?(data.cancel?'Access ends ':'Current period ends '):'Reading access until ')+day(data.end)+' (UTC)'
  if(data.manage){el('manage').hidden=false;el('manage').href=data.manage}
  const view=el('view')
- if(!data.books.length){view.innerHTML='<h1>Your library is open</h1><p>Complete a scan and generate your first book to start your weekly practice.</p><a href="/">Start my reading</a>';return}
+ if(!data.books.length){view.innerHTML='<h1>Your library is open</h1><p>Complete the quiz and enter your key on the reading page to create your first book. If your scan is open in another tab, return there.</p><a href="/">Start my reading</a>';return}
  const now=new Date(),ms=86400000,today=Math.floor(+now/ms),mon=today-(now.getUTCDay()+6)%7
  const f=data.books[0].facts
  const phase=Astronomy.MoonPhase(now)
@@ -69,6 +70,18 @@ function show(data){
  for(const book of data.books){
   const card=document.createElement('div');card.className='tile'
   card.innerHTML='<small>'+day(book.created).toUpperCase()+' · '+sign[book.facts.chart[1]].toUpperCase()+' SUN</small>'
+  const download=document.createElement('button')
+  download.type='button'
+  download.className='saveText'
+  download.textContent='Save all chapters ↓'
+  download.onclick=()=>{
+    const body=book.chapters.map((c,i)=>topics[i]+'\n'+c.body+'\n'+c.question).join('\n\n')
+    const url=URL.createObjectURL(new Blob(['Vespera · '+day(book.created)+'\n\n'+body],{type:'text/plain;charset=utf-8'}))
+    const a=document.createElement('a')
+    a.href=url;a.download='Vespera-'+new Date(book.created).toISOString().slice(0,10)+'.txt'
+    a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)
+  }
+  card.append(download)
   book.chapters.forEach((c,i)=>{
    const d=document.createElement('details')
    d.innerHTML='<summary>'+topics[i]+'</summary><p></p><b></b>'
@@ -76,16 +89,54 @@ function show(data){
   });view.append(card)
  }
 }
-el('leave').onclick=()=>location.replace('/member.html')
-el('enter').onsubmit=async e=>{
- e.preventDefault()
- const b=e.target.querySelector('button');b.disabled=true;el('error').textContent='Checking access…'
- try{
- const r=await fetch('/api/library',{method:'POST',headers:{Authorization:'Bearer '+el('pass').value.trim(),'Content-Type':'application/json'},body:'{}'})
- const data=await r.json()
- if(!r.ok){el('error').textContent=data.error;return}
- show(data);el('pass').value=''
- }catch{el('error').textContent='Unable to open the library. Please try again.'}
- finally{b.disabled=false}
+const form=el('enter'),submit=form.querySelector('button')
+let locked=false,expires
+function clearView(){
+  clearTimeout(expires)
+  el('view').replaceChildren()
+  el('pass').value=''
+  el('manage').removeAttribute('href')
+  el('access').textContent=''
+  el('inside').hidden=el('leave').hidden=true
+  form.hidden=false
+  el('error').textContent=''
 }
-addEventListener('pagehide',()=>{el('view').replaceChildren();el('pass').value='';el('inside').hidden=true;el('enter').hidden=false;el('error').textContent=''})
+async function request(action,key){
+  const headers={'Content-Type':'application/json'}
+  if(key){
+    headers.Authorization='Bearer '+key
+    headers['X-Vespera-Library']='open'
+  }
+  return fetch('/api/'+action,{method:'POST',headers,body:'{}',signal:AbortSignal.timeout(14000)})
+}
+el('leave').onclick=async()=>{
+  clearView()
+  submit.disabled=true
+  try{
+    if(!(await request('logout')).ok)throw Error()
+    el('error').textContent='Signed out.'
+  }catch{el('error').textContent='Unable to end your session. Check your connection and retry.';el('leave').hidden=false}
+  finally{submit.disabled=false}
+}
+async function openLibrary(key){
+  if(locked)return
+  locked=submit.disabled=true
+  el('error').textContent='Checking access…'
+  try{
+    const r=await request('library',key)
+    const data=await r.json()
+    if(!r.ok){
+      el('error').textContent=!key&&[401,503].includes(r.status)?'':data.error
+      return
+    }
+    show(data)
+    el('pass').value=''
+    el('error').textContent=''
+    expires=setTimeout(()=>{clearView();el('error').textContent='Sign in again to continue.'},Math.min(900000,data.end?Math.max(0,data.end-Date.now()):900000))
+  }catch{clearView();el('error').textContent='Unable to open the library. Please try again.'}
+  finally{locked=submit.disabled=false}
+}
+form.onsubmit=e=>{e.preventDefault();const key=el('pass').value.trim();if(key)openLibrary(key)}
+addEventListener('pagehide',clearView)
+addEventListener('pageshow',e=>{if(e.persisted)openLibrary()})
+openLibrary()

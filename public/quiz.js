@@ -441,7 +441,7 @@ function render(n) {
   main.innerHTML =
     "<header>" +
     (n === 1
-      ? "<div></div><b>" +
+      ? '<a class="memberHome" href="/member.html" aria-label="My Vespera" title="My Vespera"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></a><b>' +
         sigil +
         ' Vespera</b><button aria-label="Menu" onclick="menu()">' +
         art[5][1] +

@@ -51,6 +51,12 @@ export function service(env=process.env,run=generate,send=fetch){
  db.prepare('UPDATE reports SET body=NULL,code=NULL,fingerprint=NULL WHERE expires<? AND code IS NOT NULL').run(Date.now())}
  clean();setInterval(clean,3600000).unref()
  }
+ // Short, read-only library sessions. No billing or report generation via cookie.
+ const sessions=new Map(), lifetime=15*60*1000
+ const cookieName='__Host-vespera'
+ const cookie=(value,ttl)=>cookieName+'='+value+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age='+ttl
+ const prune=()=>{for(const [id,v] of sessions)if(v.until<=Date.now())sessions.delete(id)}
+ setInterval(prune,60000).unref()
  const plans=[null,null,null]
  let cachedUntil=0,available=false
  return async(req,res,path)=>{
@@ -68,7 +74,25 @@ export function service(env=process.env,run=generate,send=fetch){
  }
  if(!enabled)return respond(503,{error:'Membership access is unavailable.'})
  if(req.method!=='POST'||req.headers['content-type']?.split(';')[0]!=='application/json')return respond(400,{error:'Invalid request'})
- const auth=String(req.headers.authorization||'').replace(/^Bearer /,'')
+ const sessionId=(req.headers.cookie||'').split(/; */).find(v=>v.startsWith(cookieName+'='))?.slice(cookieName.length+1)
+ const session=sessions.get(sessionId)
+ const fromSession=path==='/api/library'&&!req.headers.authorization
+ if(path==='/api/logout'){
+   sessions.delete(sessionId)
+   res.setHeader('Set-Cookie',cookie('',0))
+   return respond(200,{ok:true})
+ }
+ if(fromSession&&(!session||session.until<=Date.now()))return respond(401,{error:'Sign in to open your library.'})
+ const auth=fromSession?session.token:String(req.headers.authorization||'').replace(/^Bearer /,'')
+ const remember=()=>{
+   if(fromSession||req.headers['x-vespera-library']!=='open')return
+   prune()
+   sessions.delete(sessionId)
+   if(sessions.size>=5000)sessions.delete(sessions.keys().next().value)
+   const sid=randomBytes(32).toString('hex')
+   sessions.set(sid,{token:auth,until:Date.now()+lifetime})
+   res.setHeader('Set-Cookie',cookie(sid,lifetime/1000))
+ }
  if(path==='/api/orders'&&!billing)return respond(403,{error:'Orders disabled'})
  const admin=Buffer.from(secret),given=Buffer.from(auth)
  if(path==='/api/orders'&&(admin.length!==given.length||!timingSafeEqual(admin,given)))return respond(403,{error:'Not authorized'})
@@ -83,31 +107,39 @@ export function service(env=process.env,run=generate,send=fetch){
  }
  if(!['/api/report','/api/library'].includes(path))return respond(404,{})
  const own=personal&&given.length===48&&timingSafeEqual(Buffer.from(owner),given)
- const member=own?null:await whop.check(auth).catch(()=>null)
+ let member
+ try{member=own?null:await whop.check(auth)}
+ catch{return respond(503,{error:'Whop is temporarily unavailable. Please retry shortly.'})}
  if(!own&&!member&&(!billing||!/^[a-f0-9]{48}$/.test(auth)))return respond(403,{error:'Unable to verify access. Check your code and membership.'})
  const code=own?ownerId:member?.code||auth
  const id=member?.id||hash(code)
  const expires=Date.now()+(member?90:30)*86400000
+ if(own)db.prepare('DELETE FROM reports WHERE orderId=? AND expires<=?').run(code,Date.now())
  if((own||member)&&path==='/api/report'&&validFacts(payload))db.prepare('INSERT OR IGNORE INTO reports(orderId,code,expires) VALUES (?,?,?)').run(code,code,expires)
  const row=db.prepare('SELECT * FROM reports WHERE code=? AND expires>?').get(code,Date.now())
- if(!member&&!row)return respond(403,{error:'Create your first reading with an active code.'})
+ if(!member&&!row&&!(own&&path==='/api/library'))return respond(403,{error:'Create your first reading with an active code.'})
  if(path==='/api/library'){
  const rows=db.prepare('SELECT l.facts,l.created,r.body FROM library l JOIN reports r ON r.code=l.reading WHERE l.member=? AND l.expires>? AND r.expires>? AND r.body IS NOT NULL ORDER BY l.created DESC LIMIT 6').all(id,Date.now(),Date.now())
- return respond(200,{end:member?.end||row.expires,cancel:member?.cancel,manage:member?.manage,used:!!row?.body,books:rows.map(r=>({facts:JSON.parse(r.facts),created:r.created,chapters:JSON.parse(r.body)}))})
+ remember()
+ return respond(200,{end:member?.end||row?.expires||null,cancel:member?.cancel,manage:member?.manage,used:!!row?.body,books:rows.map(r=>({facts:JSON.parse(r.facts),created:r.created,chapters:JSON.parse(r.body)}))})
  }
  if(!row)return respond(403,{error:'Access expired.'})
  if(!validFacts(payload))return respond(400,{error:'Check the scan and birth chart.'})
  const fingerprint=createHash('sha256').update(JSON.stringify(payload,Object.keys(payload).sort())).digest('hex')
  if(row.fingerprint&&row.fingerprint!==fingerprint)return respond(409,{error:'This code belongs to a different reading.'})
- if(row.body)return respond(200,{chapters:JSON.parse(row.body)})
+ if(row.body){remember();return respond(200,{chapters:JSON.parse(row.body)})}
  if(!db.prepare('UPDATE reports SET busy=?,fingerprint=? WHERE code=? AND busy<? AND body IS NULL').run(Date.now()+180000,fingerprint,code,Date.now()).changes)return respond(202,{pending:true})
  try{
  const chapters=await run(payload,key)
+ db.exec('BEGIN IMMEDIATE')
  db.prepare('INSERT OR REPLACE INTO library VALUES (?,?,?,?,?)').run(id,code,JSON.stringify(payload),Date.now(),row.expires)
  db.prepare('UPDATE reports SET body=?,busy=0 WHERE code=?').run(JSON.stringify(chapters),code)
+ db.exec('COMMIT')
+ remember()
  return respond(200,{chapters})
  }catch{
- db.prepare('UPDATE reports SET busy=? WHERE code=?').run(Date.now()+30000,code)
+ if(db.isTransaction)db.exec('ROLLBACK')
+ db.prepare('UPDATE reports SET busy=?,fingerprint=NULL WHERE code=? AND body IS NULL').run(Date.now()+30000,code)
  return respond(502,{error:'Your reading could not be completed. Try again in a minute.'})
  }
  }
