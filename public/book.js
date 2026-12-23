@@ -1,5 +1,5 @@
 const membership={enabled:false,plans:[]}
-fetch('/api/config').then(r=>r.json()).then(data=>Object.assign(membership,data)).catch(()=>{})
+const membershipLoaded=fetch('/api/config',{signal:AbortSignal.timeout(12000)}).then(r=>r.json()).then(data=>Object.assign(membership,data)).catch(()=>{})
 const accessFromLink=new URLSearchParams(location.hash.slice(1)).get('access')
 if(accessFromLink)history.replaceState(null,'',location.pathname+location.search)
 function lineStats(){

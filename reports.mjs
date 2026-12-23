@@ -63,8 +63,8 @@ export function service(env=process.env,run=generate,send=fetch){
  return respond(200,{enabled,plans,offer,available,whop:whop.ready})
  }
  if(path==='/api/checkout'&&req.method==='POST'&&req.headers['content-type']==='application/json'){
- const url=await whop.checkout().catch(()=>null)
- return url?respond(200,{url}):respond(503,{error:'Checkout unavailable. No payment taken.'})
+ const plan=await whop.checkout().catch(()=>null)
+ return plan?respond(200,{plan}):respond(503,{error:'Checkout unavailable. No payment taken.'})
  }
  if(!enabled)return respond(503,{error:'Membership access is unavailable.'})
  if(req.method!=='POST'||req.headers['content-type']?.split(';')[0]!=='application/json')return respond(400,{error:'Invalid request'})

@@ -119,7 +119,7 @@ test('Whop price, period, cancellation and private member library',async t=>{
  const facts={chart:[7,9,5],unknown:false,goals:[1],lines:Array(4).fill([90,23,0]),practice:false}
  assert.equal((await post('checkout')).status,503)
  v.stock=1
- assert.equal((await post('checkout')).status,200)
+ assert.deepEqual(await (await post('checkout',{plan:'plan_other'})).json(),{plan:'plan_1'})
  v.unlimited_stock=true
  v.stock=0
  assert.equal((await post('checkout')).status,200)

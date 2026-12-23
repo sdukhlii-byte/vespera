@@ -430,6 +430,7 @@ function profile() {
   );
 }
 function render(n) {
+  if (typeof closeVesperaPay === "function") closeVesperaPay();
   timers.forEach(clearTimeout);
   timers = [];
   step = n;
@@ -701,7 +702,7 @@ ${cont("jumpPlans()", "Explore my reading")}</div>
 <div id="plans"><h1>Vespera <em>Membership</em></h1>
 <div class="club"><strong>$4.99 for 7 days</strong><p><b>Then $19.99 every 30 days until you cancel.</b> USD plus applicable tax. For new US subscribers, 18+, outside Pennsylvania.</p>
 <p>One 22-page palm &amp; birth chart PDF in your first week and one per renewal. Return for a daily Moon view, weekly guided practice and a 90-day chapter library while subscribed.</p>
-<p>New members can find a license key in Whop Orders after payment. Return to this tab to review your lines and save the PDF. Cancel online in Whop Orders before renewal.</p>
+<p>New members can find a license key in Whop Orders after payment. After checkout, review your lines and save the PDF. Cancel online in Whop Orders before renewal.</p>
 ${live?`<label><input id="eligible" type="checkbox">I’m 18 or older, live in the US outside Pennsylvania and agree to the Terms.</label><label><input id="accept" type="checkbox">I authorize $4.99 today and automatic charges of $19.99 after 7 days and every 30 days thereafter until canceled, plus applicable tax.</label>`:'<p>New subscriptions are currently closed. You can still download your free summary.</p>'}
 ${policies}<p id="saleError" role="alert"></p></div>
 ${link("Review palm lines","render(17)")}
@@ -720,10 +721,10 @@ ${cont('render(17)','Check my palm map')}</article>
   copy.getContext("2d").drawImage(photo.canvas, 0, 0);
   thumb.append(copy);
   thumb.insertAdjacentHTML("beforeend", $(".hero .scanFrame svg").outerHTML);
-  $(".purchase .primary").textContent=live?'Continue to Whop · $4.99':membership.enabled?'Open my reading':'Get my free summary'
+  $(".purchase .primary").textContent=live?'Open secure checkout · $4.99':membership.enabled?'Open my reading':'Get my free summary'
   $(".purchase small").textContent=live?'Then $19.99 after 7 days and every 30 days until canceled.':'Review your lines and save your PDF'
   window.onscroll = () => {
-    if (step !== 16) {
+    if (step !== 16 || document.getElementById("payZone")) {
       window.onscroll = null;
       return;
     }
@@ -734,24 +735,150 @@ ${cont('render(17)','Check my palm map')}</article>
 function jumpPlans() {
   $("#plans").scrollIntoView({ behavior: "smooth" });
 }
+var closeVesperaPay
+const payStorage='vespera.checkout.v1'
+function clearPayCopy(){
+  try{sessionStorage.removeItem(payStorage)}catch{}
+}
+function savePayCopy(id){
+  const {date,time,place,unknown,goals,practice,email}=s
+  const curves=photo.curves.map(points=>({points,weak:!!points.weak,adjusted:!!points.adjusted}))
+  sessionStorage.setItem(payStorage,JSON.stringify({
+    id,expires:Date.now()+1800000,quiz:{date,time,place,unknown,goals,practice,email},
+    image:photo.canvas.toDataURL('image/jpeg',.95),pts:photo.pts,curves
+  }))
+}
+function paymentNotice(message){
+  const note=document.createElement('div')
+  note.className='club'
+  note.setAttribute('role','status')
+  note.textContent=message+' '
+  const orders=document.createElement('a')
+  orders.href='https://whop.com/@me/settings/orders/'
+  orders.target='_blank'
+  orders.rel='noopener'
+  orders.textContent='View Whop Orders'
+  note.append(orders)
+  main.prepend(note)
+  scrollTo(0,0)
+}
+async function recoverCheckout(){
+  const query=new URLSearchParams(location.search)
+  const id=query.get('vespera_return')
+  if(!id){ clearPayCopy(); return }
+  history.replaceState(null,'',location.pathname)
+  try{
+    const copy=JSON.parse(sessionStorage.getItem(payStorage))
+    clearPayCopy()
+    if(!copy||copy.id!==id||copy.expires<Date.now()||!copy.image.startsWith('data:image/jpeg;base64,'))throw Error()
+    const img=new Image()
+    img.src=copy.image
+    await Promise.all([img.decode(),membershipLoaded])
+    if(step!==1)return
+    const canvas=document.createElement('canvas')
+    canvas.width=img.width
+    canvas.height=img.height
+    canvas.getContext('2d').drawImage(img,0,0)
+    const curves=copy.curves.map(c=>Object.assign(c.points,{weak:c.weak,adjusted:c.adjusted}))
+    Object.assign(s,copy.quiz)
+    s.goals=s.goals.filter(x=>goals.includes(x))
+    calc()
+    photo={canvas,curves,pts:copy.pts}
+    const status=query.get('status')
+    if(status==='failed'||status==='canceled'){
+      render(16)
+      jumpPlans()
+      $('#saleError').textContent='Checkout was canceled or declined. Check your orders before trying again.'
+    }else{
+      render(17)
+      paymentNotice('Check your order for your license key. Review your lines, then enter the key to unlock your PDF.')
+    }
+  }catch{
+    clearPayCopy()
+    reset()
+    paymentNotice('We could not restore this scan. Check your order before paying again. You can scan again and use your existing key.')
+  }
+}
+recoverCheckout()
+
+function loadWhopElements(){
+  if(window.WhopElements)return Promise.resolve()
+  return new Promise((resolve,reject)=>{
+    const script=document.createElement('script')
+    script.src='https://cdn.whop.com/elements/amber/elements.js'
+    script.dataset.whopElements=''
+    const timer=setTimeout(failed,15000)
+    function failed(){clearTimeout(timer);script.remove();reject(Error('SDK unavailable'))}
+    script.onerror=failed
+    script.onload=()=>{clearTimeout(timer);if(window.WhopElements)resolve();else failed()}
+    document.head.append(script)
+  })
+}
 async function openPlan(){
- if(!membership.available)return render(17)
- const alertNode=$('#saleError')
- if(!$('#accept').checked||!$('#eligible').checked){
- alertNode.textContent='Review both checkboxes before checkout.'
- alertNode.scrollIntoView({block:'center'});return
- }
- const button=$('.purchase .primary')
- button.disabled=true
- const tab=window.open('about:blank','_blank')
- if(tab)tab.opener=null
- try{
- const res=await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})
- const data=await res.json()
- if(!res.ok||!data.url)throw Error()
- if(!tab||tab.closed){alertNode.innerHTML='Please allow a new tab to keep your photo open.';alertNode.scrollIntoView({block:'center'});return}
- tab.location.replace(data.url)
- render(17)
- }catch{tab?.close();alertNode.textContent='Checkout unavailable. No payment taken.';alertNode.scrollIntoView({block:'center'})}
- finally{button.disabled=false}
+  if(!membership.available)return render(17)
+  if(closeVesperaPay)return
+  const alertNode=$('#saleError'), eligible=$('#eligible'), accepted=$('#accept')
+  if(!accepted.checked||!eligible.checked){
+    alertNode.textContent='Review both checkboxes before checkout.'
+    alertNode.scrollIntoView({block:'center'})
+    return
+  }
+  alertNode.textContent=''
+  const sale=$('.sale')
+  const zone=document.createElement('section')
+  zone.id='payZone'
+  zone.style.cssText='max-width:510px;margin:auto;padding:20px 12px 50px;text-align:center'
+  zone.innerHTML=`<b>✧ Vespera</b><h2>Membership</h2>
+    <div class="club"><strong>$4.99 for 7 days</strong><p>Then $19.99 every 30 days until canceled, plus applicable tax. Cancel in Whop Orders before renewal.</p>
+    <p>Pay securely with Whop. Apple Pay appears on eligible devices when available.</p></div>
+    <p role="status">Loading secure checkout…</p>
+    <div id="vespera-payment" style="background:white;border-radius:16px;color:#221b25"></div>
+    <button type="button" class="link">Back to my reading</button>${policies}`
+  sale.hidden=true
+  sale.style.display='none'
+  main.append(zone)
+  scrollTo(0,0)
+  const status=zone.querySelector('[role=status]')
+  let handle,timer
+  closeVesperaPay=()=>{
+    closeVesperaPay=null
+    zone.remove()
+    clearTimeout(timer)
+    try{handle?.destroy()}catch{}
+    clearPayCopy()
+    sale.hidden=false
+    sale.style.display=''
+  }
+  zone.querySelector('button').onclick=()=>{render(16);jumpPlans()}
+  let message='Checkout is unavailable. Go back and try again later.'
+  try{
+    const res=await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(12000)})
+    if(!res.ok)throw Error()
+    const {plan}=await res.json()
+    if(!/^plan_[a-zA-Z0-9]+$/.test(plan)||!zone.isConnected)throw Error()
+    const id=crypto.randomUUID()
+    message='This tab needs temporary storage to keep your photo during checkout. Allow site storage and try again.'
+    savePayCopy(id)
+    message='Whop could not load. Check your connection or content blocker and try again.'
+    await loadWhopElements()
+    if(!zone.isConnected)return
+    timer=setTimeout(()=>{status.textContent='Still loading? Check Whop Orders before retrying.'},20000)
+    handle=window.WhopElements().checkout.create({
+      plan,locale:'en',returnUrl:location.origin+'/?vespera_return='+id,
+      onLoadingChange(loading){if(!loading){clearTimeout(timer);status.textContent=''}},
+      onComplete(result){
+        if(!zone.isConnected||result?.result!=='payment')return
+        clearTimeout(timer)
+        status.textContent='Check your Whop order for the license key. Returning to your reading…'
+        zone.querySelector('button').onclick=()=>render(17)
+      }
+    })
+    handle.create('checkout').mount('#vespera-payment')
+  }catch{
+    if(!zone.isConnected)return
+    clearTimeout(timer)
+    try{handle?.destroy()}catch{}
+    clearPayCopy()
+    status.textContent=message
+  }
 }

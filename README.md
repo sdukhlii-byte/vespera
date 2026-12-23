@@ -12,7 +12,7 @@ For a private run set OPENAI_API_KEY and OWNER_REPORT_CODE (48 lowercase hex cha
 
 ## Whop setup and release checks
 
-The private Vespera Membership product and one hidden USD recurring variant are configured under Vespera (Ukraine), with zero stock. Keep inventory closed until launch checks pass. Initial charge 4.99, trial period 7 days, renewal 19.99, billing period 30 days, buy_now. No quantity selection or split payments. Use the Software app to issue licenses. Point its link to /member.html and explain that the quiz tab must stay open. Check the first charge, first renewal date, subsequent dates and returning customer treatment in the hosted checkout. Do not call the first week free.
+The private Vespera Membership product and one hidden USD recurring variant are configured under Vespera (Ukraine), with zero stock. Keep inventory closed until launch checks pass. Initial charge 4.99, trial period 7 days, renewal 19.99, billing period 30 days, buy_now. No quantity selection or split payments. Use the Software app to issue licenses. Point its link to /member.html and explain that the quiz tab must stay open. Check the first charge, first renewal date, subsequent dates and returning customer treatment in the embedded checkout. Do not call the first week free.
 
 Suggested listing copy
 
@@ -25,7 +25,8 @@ Suggested listing copy
 
 Chapter text and derived numeric facts expire in 90 days for Whop and 30 days for private readings. Data deletion requests require operator action on the SQLite volume and any backups. Never log license keys. No photos, journal text or exact birth dates are stored by this service. The weekly practice recombines editorial prompts with questions from the user's latest book. It does not generate a fresh AI forecast each week.
 
-Tests use local fixtures. Provider credentials and hosted checkout need separate verification. The OpenAI client uses gpt-5.4-mini, store=false and records token counts and an estimated cost.
+Tests use local fixtures. Provider credentials and embedded checkout need separate verification.
+Whop Elements mounts the full Checkout element for the server-validated plan after consent. Register every checkout hostname in Whop and verify the HTTPS Apple association route before testing Safari with a real Wallet. Check cancellation, bank authentication and successful return, then test a valid and revoked license. The return status only controls navigation. Never issue access from checkout parameters. A short-lived sessionStorage copy supports same-tab recovery. Keep the quiz and return URL on the same origin. The OpenAI client uses gpt-5.4-mini, store=false and records token counts and an estimated cost.
 
 ## Domain and support
 

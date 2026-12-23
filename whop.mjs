@@ -16,7 +16,7 @@ export function gateway(env,send=fetch){
   if(p.id!==variant||p.product?.id!==product||p.currency!==offer.currency||p.billing_type!=='renewal'||Number(p.initial_price)!==offer.initial||Number(p.renewal_price)!==offer.renewal||p.billing_period!==offer.period||p.trial_period_days!==offer.days||p.release_method!=='buy_now'||p.split_pay_required_payments||p.visibility==='archived')return null
   if(p.unlimited_stock!==true&&!(Number.isInteger(p.stock)&&p.stock>0))return null
   const url=new URL(p.purchase_url)
-  return url.origin==='https://whop.com'&&url.pathname==='/checkout/'+variant&&!url.username&&!url.password?url.origin+url.pathname:null
+  return url.origin==='https://whop.com'&&url.pathname==='/checkout/'+variant&&!url.username&&!url.password?variant:null
  }
  async function check(token){
   if(!ready||!/^WHOP-[a-zA-Z0-9-]{10,100}$/.test(token))return null
