@@ -290,3 +290,59 @@ test('Brevo requires the exact Vespera sender, verified domain and active sender
  assert.equal(await brevoReady({...env,REMINDER_FROM:'other@example.org'},fake),false)
  assert.equal(await brevoReady(env,async()=>new Response(null,{status:401})),false)
 })
+import {audience} from './audience.mjs'
+test('Brevo segments and service mail follow paid Whop receipts across restarts',async t=>{
+ const db=new DatabaseSync(':memory:')
+ t.after(()=>db.close())
+ let rows=[],member={end:Date.now()+86400000,cancel:false},ready=true
+ const lists=[],messages=[],updates=[]
+ const send=async(url,opts)=>{
+  const body=opts.body&&JSON.parse(opts.body)
+  if(url.includes('contacts/folders'))return Response.json({folders:[{id:3,name:'Vespera · vesperalines.com'}]})
+  if(url.includes('contacts/lists?'))return Response.json({lists})
+  if(url.endsWith('contacts/lists')){
+   const list={...body,id:lists.length+6}
+   lists.push(list)
+   return Response.json(list)
+  }
+  if(url.endsWith('smtp/email'))messages.push(body)
+  else if(url.includes('contacts/'))updates.push(body)
+  else throw Error('Unexpected request')
+  return new Response(null,{status:204})
+ }
+ const init=()=>audience(db,{REMINDER_FROM:'support@vesperalines.com'},{payments:async()=>({rows}),membership:async()=>member},()=>ready,send)
+ const store=init(),email='member@example.org'
+ assert.equal(store.lead({email}),false)
+ assert.ok(store.lead({email,save:true}))
+ await store.tick()
+ assert.deepEqual(updates.at(-1).listIds,[6])
+ const p={id:'pay_1',customer_email:email.toUpperCase(),membership_id:'mem_1',paid_at:new Date().toISOString(),status:'failed',total:{amount:'4.99'}}
+ rows=[p]
+ await store.tick()
+ assert.equal(messages.length,0)
+ p.status='paid'
+ await store.tick()
+ assert.deepEqual(updates.at(-1).listIds,[7])
+ assert.ok(updates.at(-1).unlinkListIds.includes(6))
+ assert.equal(messages.length,1)
+ await init().tick()
+ assert.equal(messages.length,1)
+ assert.equal(lists.length,6)
+ rows.unshift({...p,id:'pay_2',paid_at:new Date(Date.now()+1).toISOString(),billing_reason:'subscription_cycle'})
+ await store.tick()
+ assert.equal(messages.length,2)
+ assert.deepEqual(updates.at(-1).listIds,[7,11])
+ member.cancel=true
+ db.exec('UPDATE audience SET checked=0')
+ await store.tick()
+ assert.deepEqual(updates.at(-1).listIds,[7,8,11])
+ member=null
+ db.exec('UPDATE audience SET checked=0')
+ await store.tick()
+ assert.deepEqual(updates.at(-1).listIds,[9])
+ rows[0].substatus='refunded'
+ await store.tick()
+ assert.deepEqual(updates.at(-1).listIds,[10])
+ assert.equal(messages.length,2)
+ assert.ok(updates.every(x=>!('emailBlacklisted' in x)&&x.unlinkListIds.every(i=>i>=6&&i<=11)))
+})

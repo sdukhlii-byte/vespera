@@ -1,4 +1,4 @@
-import {brevo,testDelivery} from './crm.mjs'
+import {audience} from './audience.mjs'
 import {practiceStore,brevoReady} from './practice.mjs'
 import {offer,gateway,hash} from './whop.mjs'
 import {DatabaseSync} from 'node:sqlite'
@@ -42,7 +42,7 @@ export function service(env=process.env,run=generate,send=fetch){
  const personal=Boolean(key&&/^[a-f0-9]{48}$/.test(owner)&&owner!==secret)
  const enabled=billing||personal||whop.ready
  const ownerId=personal?'personal:'+createHash('sha256').update(owner).digest('hex'):null
- let db,practice
+ let db,practice,crm
  if(enabled){
  if(dir)mkdirSync(dir,{recursive:true})
  db=new DatabaseSync(dir?join(dir,'readings.sqlite'):':memory:')
@@ -50,13 +50,12 @@ export function service(env=process.env,run=generate,send=fetch){
  db.exec('CREATE TABLE IF NOT EXISTS library (member TEXT, reading TEXT PRIMARY KEY, facts TEXT, created INTEGER, expires INTEGER)')
  practice=practiceStore(db,env,whop,send)
  if(practice.enabled){
-  if(whop.ready){
-   brevo(env,send).setup().then(ids=>console.info('Vespera lists',JSON.stringify(ids))).catch(e=>console.warn('Vespera lists unavailable',e.status||0))
-   whop.payments().then(page=>console.info('Vespera payments readable',page.rows.length)).catch(e=>console.warn('Vespera payments unavailable',e.status||0))
-  }
   practice.setReady(false)
   const verify=async()=>practice.setReady(await brevoReady(env,send))
-  verify().then(()=>practice.enabled&&testDelivery(db,env,send)).catch(e=>console.warn('Brevo check failed',e.status||0));setInterval(verify,900000).unref()
+  if(whop.ready)crm=audience(db,env,whop,()=>practice.enabled,send)
+  verify().then(()=>crm?.tick())
+  setInterval(verify,900000).unref()
+  if(crm)setInterval(()=>crm.tick(),60000).unref()
   setInterval(()=>practice.tick().catch(()=>console.warn('Reminder job unavailable')),60000).unref()
  }
  const clean=()=>{
@@ -72,6 +71,8 @@ export function service(env=process.env,run=generate,send=fetch){
  const prune=()=>{for(const [id,v] of sessions)if(v.until<=Date.now())sessions.delete(id)}
  setInterval(prune,60000).unref()
  const plans=[null,null,null]
+ const emailHits=new Map()
+ setInterval(()=>emailHits.clear(),60000).unref()
  let cachedUntil=0,available=false
  return async(req,res,path)=>{
  const respond=(status,value)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(value))}
@@ -118,6 +119,15 @@ export function service(env=process.env,run=generate,send=fetch){
  db.prepare('INSERT OR IGNORE INTO reports(orderId,code,expires) VALUES (?,?,?)').run(id,randomBytes(24).toString('hex'),Date.now()+30*86400000)
  const row=db.prepare('SELECT code,expires FROM reports WHERE orderId=?').get(id)
  return row.expires>Date.now()?respond(200,row):respond(410,{error:'Access expired'})
+ }
+ if(path==='/api/reading-email'){
+  if(!crm)return respond(503,{})
+  if(req.headers['sec-fetch-site']&&req.headers['sec-fetch-site']!=='same-origin')return respond(403,{})
+  const ip=(req.headers['x-forwarded-for']||'').split(',').at(-1).trim()||req.socket?.remoteAddress||'unknown'
+  const count=emailHits.get(ip)||0
+  if(count>=10||emailHits.size>5000)return respond(429,{})
+  emailHits.set(ip,count+1)
+  return crm.lead(payload)?respond(202,{ok:true}):respond(400,{})
  }
  if(path==='/api/reminder-link')return practice.action(payload||{},respond)
  if(!['/api/report','/api/library','/api/practice'].includes(path))return respond(404,{})

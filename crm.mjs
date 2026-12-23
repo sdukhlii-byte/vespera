@@ -38,22 +38,3 @@ export function brevo(env,send=fetch){
  return {request,setup}
 }
 
-export async function testDelivery(db,env,send){
- if(!env.BREVO_TEST_TO)return
- db.exec('CREATE TABLE IF NOT EXISTS delivery_check (id INTEGER PRIMARY KEY,message TEXT)')
- const api=brevo(env,send)
- if(db.prepare('INSERT OR IGNORE INTO delivery_check(id) VALUES(1)').run().changes){
-  const result=await api.request('smtp/email','POST',{sender:{email:env.REMINDER_FROM,name:'Vespera'},to:[{email:env.BREVO_TEST_TO}],subject:'Vespera · Email delivery check',textContent:'This is the single delivery test you requested for Vespera. No payment was made, and no membership or marketing subscription was created.\n\nVespera\nhttps://vesperalines.com'})
-  db.prepare('UPDATE delivery_check SET message=? WHERE id=1').run(result.messageId)
-  console.info('Brevo check accepted')
- }
- const id=db.prepare('SELECT message FROM delivery_check WHERE id=1').get()?.message
- if(!id)return
- for(const delay of [10000,30000,90000])setTimeout(async()=>{
-  try{
-   const r=await api.request('smtp/statistics/events?messageId='+encodeURIComponent(id))
-   const types=(r.events||[]).filter(e=>e.messageId===id).map(e=>e.event).filter(v=>/^[a-z_]{2,30}$/i.test(v))
-   console.info('Brevo check events',types.join(','))
-  }catch(e){console.warn('Brevo check status unavailable',e.status||0)}
- },delay).unref()
-}

@@ -94,3 +94,5 @@
 .edition .purchase small{font:13px/1.3 O}
 @media(max-height:460px){.edition .purchase{display:none}.edition .planet{width:90%}}
 .editionNote span,.edition .booklet i{font-family:S,serif}
+.emailSheet [role=status]:empty{display:none}
+.emailSheet small a{color:#ffd2af}

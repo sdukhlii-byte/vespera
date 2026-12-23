@@ -402,13 +402,30 @@ function scanPalm() {
 }
 function gate(){
  main.innerHTML=`<div class="teaser">${title("Your palm map is ready")}<div class="overview"><div class="metrics"><div class="scanFrame"></div><div>${statsHTML()}</div></div></div></div><div class="emailSheet">
- ${title("Personalize your edition")}
- <input type="email" placeholder="Email on your cover" autocomplete="email" maxlength="96">
- <small>Optional. Your address appears on your PDF cover and stays in this tab.</small>
- ${cont("s.email=$('input').value.trim();next()")}
- ${link("Keep my cover private","s.email='';next()")}
+ ${title("Your reading email")}
+ <input type="email" placeholder="Email address" aria-label="Reading email" autocomplete="email" maxlength="96">
+ <small>Continue to save your email with Vespera in Brevo and add it to your PDF cover. Use the same email at checkout so we can match your purchase. No marketing emails. <a href="/privacy.html" target="_blank" rel="noopener">Privacy</a></small>
+ ${cont("saveReadingEmail()")}
+ <small role="status"></small>
+ ${link("Continue without email","s.email='';next()")}
  </div>`
  mountPhoto($(".scanFrame"),false)(1)
  $(".primary").disabled=true
  $("input").oninput=e=>$(".primary").disabled=!e.target.value.trim()||!e.target.validity.valid
+}
+async function saveReadingEmail(){
+ const form=$('.emailSheet'),input=form.querySelector('input'),btn=form.querySelector('.primary')
+ const email=input.value.trim()
+ if(!email||!input.validity.valid||btn.disabled)return
+ btn.disabled=input.disabled=true
+ try{
+  const r=await fetch('/api/reading-email',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,save:true}),signal:AbortSignal.timeout(6000)})
+  if(!r.ok)throw Error()
+  if(!form.isConnected)return
+  s.email=email
+  next()
+ }catch{
+  btn.disabled=input.disabled=false
+  form.querySelector('[role=status]').textContent='Could not save your email. Please retry or continue without one.'
+ }
 }
