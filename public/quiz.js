@@ -460,7 +460,7 @@ function render(n) {
   switch (n) {
     case 1:
       box.innerHTML =
-        `<div class="opening"><div class="kicker">✧　1-minute reading　✧</div><h1>Personalized astrology<br> report with <em>powerful<br> predictions</em></h1><p class="small">Complete a 1-minute quiz to get a personalized prediction. The result is not guaranteed and may vary from case to case.</p></div><div class="intro">${astrolabe()}</div><div class="start"><p>Select your gender to start</p><div class="gender">` +
+        `<div class="opening"><div class="kicker">✧　1-minute reading　✧</div><h1>Personalized astrology<br> report with <em>powerful<br> predictions</em></h1><p class="small">Complete a 1-minute quiz to get a personalized prediction.</p></div><div class="intro">${astrolabe()}</div><div class="start"><p>Select your gender to start</p><div class="gender">` +
         ["Female", "Male", "Non-binary"]
           .map(
             (v, i) =>
