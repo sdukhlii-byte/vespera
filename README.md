@@ -6,17 +6,23 @@ The English quiz derives line geometry from the uploaded photo locally. Review u
 
 ## Member configuration
 
-Use one replica with a persistent Railway volume mounted at /data. Set DATA_DIR=/data, OPENAI_API_KEY and ORDER_SECRET (random private secret of at least 32 characters). Never put secrets in public files or checkout URLs. Without all three settings the service disables billing.
+Use one replica with a persistent Railway volume mounted at /data. Set DATA_DIR=/data and OPENAI_API_KEY. Keep all secrets in the service variables. ORDER_SECRET enables a separate legacy manual invoice endpoint and should be left unset for Whop.
 
 For a private run set OPENAI_API_KEY and OWNER_REPORT_CODE (48 lowercase hex characters, generate locally with openssl rand -hex 24). Leave ORDER_SECRET and checkout URLs unset. Enter the owner code only in Member edition. One code binds to one set of inputs. Use one replica. With no DATA_DIR the cache is in memory and resets on process restart. Download the PDF before leaving and remove OWNER_REPORT_CODE after testing.
 
-The payment provider, recurring billing, cancellations, refunds, customer accounts and transactional email are not included. Do not enable checkout links until fulfillment is in place.
+## Whop setup and release checks
 
-1. In a trusted billing backend verify the provider's signed event, payment status, product, amount and currency. Use a unique opaque invoice ID per eligible purchase or renewal.
-2. From that backend POST /api/orders with Authorization: Bearer <ORDER_SECRET>, Content-Type: application/json and body {"orderId":"invoice-001"}. Repeated calls return the original code and expiry. Never expose this endpoint's credential to the client.
-3. Deliver the returned code privately to the buyer. Keep the original quiz tab open during checkout. Enter the code in Member edition and create the book. A URL fragment #access=<code> can prefill a new quiz but will not restore a previous scan. Treat codes as private bearer credentials.
-4. Only after end-to-end testing, set CHECKOUT_3, CHECKOUT_7 and/or CHECKOUT_14 to HTTPS checkout URLs. Match terms in public/quiz.js to actual pricing and renewal terms. Add your privacy, terms, support and cancellation links before selling.
+Create a private Vespera Membership product and one USD recurring variant. Initial charge 4.99, trial period 7 days, renewal 19.99, billing period 30 days, buy_now. No quantity selection or split payments. Use the Software app to issue licenses. Point its link to /member.html and explain that the quiz tab must stay open. Check the first charge, first renewal date, subsequent dates and returning customer treatment in the hosted checkout. Do not call the first week free.
 
-POST /api/report accepts only numerical line metrics, signs, goal indices and preference flags with the reading code as bearer. Signed-in identity is not checked. The first valid request binds the code to its inputs. Keep the tab open. Identical successful requests reuse text for 30 days from order creation. Failed calls may incur provider costs on retry. SQLite clears text, fingerprint and code hourly after expiration and retains invoice IDs for deduplication. Restrict access to the volume and backups. No automatic revocation on refund.
+Suggested listing copy
 
-OpenAI Responses API, gpt-5.4-mini, store=false. Logs include token counts and an estimated standard USD cost using 0.75/4.50 per million input/output tokens. Tests use a local response fixture. Test a real generation and review content before enabling sales. Palmistry and astrology are presented for reflection and entertainment.
+> Vespera Membership includes a personal 22-page English PDF each period with your own palm photo and birth chart, daily Moon position and illumination, a guided practice that rotates on Mondays and up to 90 days of chapter history while active. For symbolic entertainment and reflection. Requires an open palm photo, birth details and a modern browser. Your photo stays on your device. Save your PDF before closing the quiz. Enter the software license from Whop Orders in Member edition. New US customers 18+ in eligible states pay $4.99 now, then $19.99 after seven days and every 30 days until canceled, plus applicable tax. Cancel online in Whop Orders before renewal.
+
+1. Before listing, confirm Whop and its payment partners accept this category and the seller account can receive payouts. Review US state and local eligibility, seller obligations and the public policies. Restrict checkout at the provider to approved US locations, excluding Pennsylvania pending legal review. The eligibility checkbox alone cannot enforce geography. Confirm no unexpected currency conversion.
+2. Link /terms.html, /terms.html#refunds, /terms.html#cancel and /privacy.html. Configure checkout consent records, durable acknowledgement, billing notices, annual reminders and support. Check access, cancellation and revocation after refund. No mail is sent by this app.
+3. Set WHOP_API_KEY (server-only account key with read access to variants and memberships), WHOP_PRODUCT_ID (prod_...) and WHOP_VARIANT_ID (plan_...). Leave WHOP_SALES unset until checks pass. Use a persistent volume and one replica. Verify a test order from purchase through the Software key, PDF, library and cancellation. The app checks license status against Whop at every library login and book request, with no background webhook dependency.
+4. Set WHOP_SALES=enabled only when ready. The checkout link must match the configured product and variant and pricing. Remove this flag to stop new checkout links here, then pause direct sales in Whop too. Preserve read credentials for existing customers.
+
+Chapter text and derived numeric facts expire in 90 days for Whop and 30 days for private readings. Data deletion requests require operator action on the SQLite volume and any backups. Never log license keys. No photos, journal text or exact birth dates are stored by this service. The weekly practice recombines editorial prompts with questions from the user's latest book. It does not generate a fresh AI forecast each week.
+
+Tests use local fixtures. Provider credentials and hosted checkout need separate verification. The OpenAI client uses gpt-5.4-mini, store=false and records token counts and an estimated cost.

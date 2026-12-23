@@ -16,8 +16,9 @@ function description([span,arc,flag]){
 function statsHTML(){return lineStats().map((row,i)=>`<div class="feature"><b style="color:${lineColors[i]}">${names[i]} line</b><small>${description(row)}</small></div>`).join('')}
 function addAccess(box){
  box.insertAdjacentHTML('beforeend',`<div class="access"><h2>Your reading</h2><p>Save your personal palm map and birth chart on this device.</p>${cont('makeBook(false)','Download my summary')}<div id="member"></div><p role="status" id="bookStatus"></p><a id="pdfLink" hidden>Save PDF</a></div>`)
+ box.insertAdjacentHTML('beforeend',policies)
  if(membership.enabled){
- $('#member').innerHTML=`<h2>Member edition</h2><p>Enter the access code for this reading. Only line measurements, zodiac signs and chosen themes go to OpenAI. Save the PDF before leaving. Your scan stays in this tab. The same reading can reuse its text for 30 days from purchase.</p><input type="password" id="code" placeholder="Reading access code" autocomplete="off">${cont('makeBook(true)','Create my 22-page book')}`
+ $('#member').innerHTML=`<h2>Member edition</h2><p>Enter your Whop license key or reading code. Only line measurements, zodiac signs and chosen themes go to OpenAI. Your scan stays in this tab. Save your PDF now. Your photo cannot be recovered later.</p><input type="password" id="code" placeholder="License key or reading code" autocomplete="off">${cont('makeBook(true)','Create my 22-page book')}`
  $('#code').value=s.access||accessFromLink||''
  }
 }
@@ -25,7 +26,7 @@ async function makeBook(full){
  const status=$('#bookStatus'),link=$('#pdfLink')
  if(!status||status.dataset.busy)return
  const token=full?$('#code').value.trim():''
- if(full&&!/^[a-f0-9]{48}$/.test(token)){status.textContent='Enter the 48-character access code for your order.';return}
+ if(full&&!/^[a-f0-9]{48}$/.test(token)&&!/^WHOP-[a-zA-Z0-9-]{10,100}$/.test(token)){status.textContent='Enter your Whop license key or your private reading code.';return}
  status.dataset.busy='1';link.hidden=true
  const buttons=[...document.querySelectorAll('button')]
  buttons.forEach(b=>b.disabled=true)

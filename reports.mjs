@@ -1,3 +1,4 @@
+import {offer,gateway,hash} from './whop.mjs'
 import {DatabaseSync} from 'node:sqlite'
 import {randomBytes,timingSafeEqual,createHash} from 'node:crypto'
 import {mkdirSync} from 'node:fs'
@@ -31,25 +32,40 @@ export async function generate(f,key,send=fetch){
  if(!Array.isArray(result.chapters)||result.chapters.length!==sections||!result.chapters.every(c=>typeof c.body==='string'&&c.body.length>=30&&c.body.length<=590&&typeof c.question==='string'&&c.question.length>0&&c.question.length<=125))throw Error('invalid structure')
  return result.chapters
 }
-export function service(env=process.env,run=generate){
+export function service(env=process.env,run=generate,send=fetch){
+ const whop=gateway(env,send)
  const secret=env.ORDER_SECRET||'',key=env.OPENAI_API_KEY,dir=env.DATA_DIR
  const billing=Boolean(key&&secret.length>=32&&dir)
  const owner=env.OWNER_REPORT_CODE||''
  const personal=Boolean(key&&/^[a-f0-9]{48}$/.test(owner)&&owner!==secret)
- const enabled=billing||personal
+ const enabled=billing||personal||whop.ready
  const ownerId=personal?'personal:'+createHash('sha256').update(owner).digest('hex'):null
  let db
  if(enabled){
  if(dir)mkdirSync(dir,{recursive:true})
  db=new DatabaseSync(dir?join(dir,'readings.sqlite'):':memory:')
  db.exec('PRAGMA busy_timeout=3000; CREATE TABLE IF NOT EXISTS reports (orderId TEXT PRIMARY KEY, code TEXT UNIQUE, fingerprint TEXT, body TEXT, busy INTEGER DEFAULT 0, expires INTEGER);')
- const clean=()=>db.prepare('UPDATE reports SET body=NULL,code=NULL,fingerprint=NULL WHERE expires<? AND code IS NOT NULL').run(Date.now())
+ db.exec('CREATE TABLE IF NOT EXISTS library (member TEXT, reading TEXT PRIMARY KEY, facts TEXT, created INTEGER, expires INTEGER)')
+ const clean=()=>{
+ db.prepare('DELETE FROM library WHERE expires<=?').run(Date.now())
+ db.prepare('UPDATE reports SET body=NULL,code=NULL,fingerprint=NULL WHERE expires<? AND code IS NOT NULL').run(Date.now())}
  clean();setInterval(clean,3600000).unref()
  }
- const plans=['3','7','14'].map(day=>{try{let u=new URL(env['CHECKOUT_'+day]);return billing&&u.protocol==='https:'&&!u.username&&!u.password?u.href:null}catch{return null}})
+ const plans=[null,null,null]
+ let cachedUntil=0,available=false
  return async(req,res,path)=>{
  const respond=(status,value)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(value))}
- if(path==='/api/config'&&req.method==='GET')return respond(200,{enabled,plans})
+ if(path==='/api/config'&&req.method==='GET'){
+ if(whop.live&&cachedUntil<Date.now()){
+ cachedUntil=Date.now()+60000
+ available=!!await whop.checkout().catch(()=>null)
+ }
+ return respond(200,{enabled,plans,offer,available,whop:whop.ready})
+ }
+ if(path==='/api/checkout'&&req.method==='POST'&&req.headers['content-type']==='application/json'){
+ const url=await whop.checkout().catch(()=>null)
+ return url?respond(200,{url}):respond(503,{error:'Checkout unavailable. No payment taken.'})
+ }
  if(!enabled)return respond(503,{error:'Membership access is unavailable.'})
  if(req.method!=='POST'||req.headers['content-type']?.split(';')[0]!=='application/json')return respond(400,{error:'Invalid request'})
  const auth=String(req.headers.authorization||'').replace(/^Bearer /,'')
@@ -60,18 +76,26 @@ export function service(env=process.env,run=generate){
  try{let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>4096)throw Error()}payload=JSON.parse(raw)}catch{return respond(400,{error:'Bad request'})}
  if(path==='/api/orders'){
  const id=payload?.orderId
- if(typeof id!=='string'||id.startsWith('personal:')||!/^[a-zA-Z0-9._:-]{3,120}$/.test(id))return respond(400,{error:'Invalid invoice ID'})
+ if(typeof id!=='string'||/^(personal|whop):/.test(id)||!/^[a-zA-Z0-9._:-]{3,120}$/.test(id))return respond(400,{error:'Invalid invoice ID'})
  db.prepare('INSERT OR IGNORE INTO reports(orderId,code,expires) VALUES (?,?,?)').run(id,randomBytes(24).toString('hex'),Date.now()+30*86400000)
  const row=db.prepare('SELECT code,expires FROM reports WHERE orderId=?').get(id)
  return row.expires>Date.now()?respond(200,row):respond(410,{error:'Access expired'})
  }
- if(path!=='/api/report')return respond(404,{})
+ if(!['/api/report','/api/library'].includes(path))return respond(404,{})
  const own=personal&&given.length===48&&timingSafeEqual(Buffer.from(owner),given)
- if(!own&&(!billing||!/^[a-f0-9]{48}$/.test(auth)))return respond(403,{error:'Check your access code.'})
- const code=own?ownerId:auth
- if(own&&validFacts(payload))db.prepare('INSERT OR IGNORE INTO reports(orderId,code,expires) VALUES (?,?,?)').run(ownerId,code,Date.now()+30*86400000)
+ const member=own?null:await whop.check(auth).catch(()=>null)
+ if(!own&&!member&&(!billing||!/^[a-f0-9]{48}$/.test(auth)))return respond(403,{error:'Unable to verify access. Check your code and membership.'})
+ const code=own?ownerId:member?.code||auth
+ const id=member?.id||hash(code)
+ const expires=Date.now()+(member?90:30)*86400000
+ if((own||member)&&path==='/api/report'&&validFacts(payload))db.prepare('INSERT OR IGNORE INTO reports(orderId,code,expires) VALUES (?,?,?)').run(code,code,expires)
  const row=db.prepare('SELECT * FROM reports WHERE code=? AND expires>?').get(code,Date.now())
- if(!row)return respond(403,{error:'Check your access code or request a new one.'})
+ if(!member&&!row)return respond(403,{error:'Create your first reading with an active code.'})
+ if(path==='/api/library'){
+ const rows=db.prepare('SELECT l.facts,l.created,r.body FROM library l JOIN reports r ON r.code=l.reading WHERE l.member=? AND l.expires>? AND r.expires>? AND r.body IS NOT NULL ORDER BY l.created DESC LIMIT 6').all(id,Date.now(),Date.now())
+ return respond(200,{end:member?.end||row.expires,cancel:member?.cancel,manage:member?.manage,used:!!row?.body,books:rows.map(r=>({facts:JSON.parse(r.facts),created:r.created,chapters:JSON.parse(r.body)}))})
+ }
+ if(!row)return respond(403,{error:'Access expired.'})
  if(!validFacts(payload))return respond(400,{error:'Check the scan and birth chart.'})
  const fingerprint=createHash('sha256').update(JSON.stringify(payload,Object.keys(payload).sort())).digest('hex')
  if(row.fingerprint&&row.fingerprint!==fingerprint)return respond(409,{error:'This code belongs to a different reading.'})
@@ -79,6 +103,7 @@ export function service(env=process.env,run=generate){
  if(!db.prepare('UPDATE reports SET busy=?,fingerprint=? WHERE code=? AND busy<? AND body IS NULL').run(Date.now()+180000,fingerprint,code,Date.now()).changes)return respond(202,{pending:true})
  try{
  const chapters=await run(payload,key)
+ db.prepare('INSERT OR REPLACE INTO library VALUES (?,?,?,?,?)').run(id,code,JSON.stringify(payload),Date.now(),row.expires)
  db.prepare('UPDATE reports SET body=?,busy=0 WHERE code=?').run(JSON.stringify(chapters),code)
  return respond(200,{chapters})
  }catch{

@@ -1,0 +1,29 @@
+import {createHash} from 'node:crypto'
+export const offer={initial:4.99,days:7,renewal:19.99,period:30,currency:'usd'}
+export const hash=s=>createHash('sha256').update(s).digest('hex')
+export function gateway(env,send=fetch){
+ const {WHOP_API_KEY:key,WHOP_PRODUCT_ID:product,WHOP_VARIANT_ID:variant}=env
+ const ready=!!(key&&env.DATA_DIR&&env.OPENAI_API_KEY&&/^prod_[a-zA-Z0-9]+$/.test(product)&&/^plan_[a-zA-Z0-9]+$/.test(variant))
+ const live=ready&&env.WHOP_SALES==='enabled'
+ async function get(path){
+  const res=await send('https://api.whop.com/api/v1/'+path,{headers:{Authorization:'Bearer '+key,'Api-Version-Date':'2026-08-21-1'},signal:AbortSignal.timeout(8000),redirect:'error'})
+  if(!res.ok)throw Error('Whop unavailable')
+  return res.json()
+ }
+ async function checkout(){
+  if(!live)return null
+  const p=await get('variants/'+variant)
+  if(p.id!==variant||p.product?.id!==product||p.currency!==offer.currency||p.billing_type!=='renewal'||Number(p.initial_price)!==offer.initial||Number(p.renewal_price)!==offer.renewal||p.billing_period!==offer.period||p.trial_period_days!==offer.days||p.release_method!=='buy_now'||p.split_pay_required_payments||p.visibility==='archived')return null
+  const url=new URL(p.purchase_url)
+  return url.origin==='https://whop.com'&&url.pathname==='/checkout/'+variant&&!url.username&&!url.password?url.origin+url.pathname:null
+ }
+ async function check(token){
+  if(!ready||!/^WHOP-[a-zA-Z0-9-]{10,100}$/.test(token))return null
+  const m=await get('memberships/'+encodeURIComponent(token))
+  const end=Date.parse(m.current_period_end),start=Date.parse(m.current_period_start)
+  if(m.license_key!==token||m.product_id!==product||m.variant_id!==variant||!/^mem_[a-zA-Z0-9]+$/.test(m.id)||!['active','trialing'].includes(m.status)||!(start<=Date.now()&&end>Date.now())||[m.expires_at,m.cancels_at].some(x=>x&&Date.parse(x)<=Date.now()))return null
+  const id='whop:'+hash(m.id)
+  return {id,code:id+':'+start,end,cancel:!!m.cancel_at_period_end,manage:/^https:\/\/whop\.com\/billing\//.test(m.manage_url)?m.manage_url:'https://whop.com/@me/settings/orders/'}
+ }
+ return {ready,live,checkout,check}
+}

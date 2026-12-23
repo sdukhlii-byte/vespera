@@ -1,3 +1,4 @@
+const policies='<div class="policies"><a href="/member.html" target="_blank" rel="noopener">My Vespera</a><a href="/privacy.html" target="_blank" rel="noopener">Privacy</a><a href="/terms.html" target="_blank" rel="noopener">Terms & refunds</a><a href="/terms.html#cancel" target="_blank" rel="noopener">Cancel</a></div>'
 const $ = (s) => document.querySelector(s),
   main = $("main"),
   range = (n) => Array.from({ length: n }, (_, i) => i),
@@ -43,7 +44,7 @@ function menu() {
       "About Vespera",
       "Your palm photo stays on this device. Your birth chart is calculated in your browser. Readings are intended for reflection and entertainment.",
     ) +
-    link("Restart", "this.closest('dialog').close();reset()") +
+    policies + link("Restart", "this.closest('dialog').close();reset()") +
     cont("this.closest('dialog').close()", "Close");
   $("dialog").showModal();
 }
@@ -246,7 +247,7 @@ function wheels(type, arr) {
       el.style.opacity = offset ? 0.43 : 1;
     });
     $(".primary").disabled =
-      !values.every(Boolean) || new Date(y, m - 1, values[1]) > new Date();
+      !values.every(Boolean) || new Date(y + 18, m - 1, values[1]) > new Date() || new Date(y,m-1,values[1]).getMonth()!==m-1;
   }
   Array.from(parent.children).forEach((el, j) => {
     let idx =
@@ -320,7 +321,7 @@ const statusList = [
   goals = [
     "Family harmony",
     "Career",
-    "Health",
+    "Daily routines",
     "Getting married",
     "Traveling the world",
     "Education",
@@ -460,7 +461,7 @@ function render(n) {
   switch (n) {
     case 1:
       box.innerHTML =
-        `<div class="opening"><div class="kicker">✧　1-minute reading　✧</div><h1>Personalized astrology<br> report with <em>powerful<br> predictions</em></h1><p class="small">Complete a 1-minute quiz to get a personalized prediction.</p></div><div class="intro">${astrolabe()}</div><div class="start"><p>Select your gender to start</p><div class="gender">` +
+        `<div class="opening"><div class="kicker">✧　1-minute reading　✧</div><h1>Your palm &amp; sky<br><em>personal reading</em></h1><p class="small">Explore your palm lines and birth chart for reflection and entertainment. Ages 18+.</p></div><div class="intro">${astrolabe()}</div><div class="start"><p>Select your gender to start</p><div class="gender">` +
         ["Female", "Male", "Non-binary"]
           .map(
             (v, i) =>
@@ -473,7 +474,7 @@ function render(n) {
               "</button>",
           )
           .join("") +
-        "</div></div>";
+        "</div></div>" + policies;
       requestAnimationFrame(illuminate);
       break;
     case 2:
@@ -482,7 +483,7 @@ function render(n) {
       box.innerHTML =
         title(
           "When’s your birthday?",
-          "It’s also important to know your date of birth for making complete and accurate predictions",
+          "Your birthday helps us calculate your chart. You must be 18 or older.",
         ) +
         '<div class="zodiac">' +
         signs
@@ -518,7 +519,7 @@ function render(n) {
       box.innerHTML =
         title(
           "Where were you born?",
-          "The place is important to explore your core personality traits, needs, and desires",
+          "We use the local time zone and location to calculate your chart.",
         ) +
         '<input autocomplete="off" placeholder="Your birthplace"><div id="matches"></div><div class="geo"></div>' +
         footer();
@@ -614,7 +615,7 @@ function render(n) {
         "Which of the following <em>colors</em> do you prefer?",
         colors,
         ["#ef7069", "#f4d367", "#009aff", "#f5ae64", "#00d5bc", "#ac82ff"],
-        "The color is important for better personalization",
+        "Pick the shade that feels right today.",
       );
       break;
     case 9:
@@ -622,7 +623,7 @@ function render(n) {
         "Which <em>element of nature</em> do you like the best?",
         elements,
         ["♧", "≋", "♨", "◎"],
-        "The element of nature is important for better personalization",
+        "Choose the one that draws you in.",
       );
       break;
     case 10:
@@ -664,7 +665,7 @@ function mailing() {
 <div class="envelope"><svg viewBox="0 0 80 80" fill="none" stroke="#44ebea" stroke-width="2"><rect x="19" y="26" width="42" height="28" rx="3"/><path d="M20 28L40 43L60 28"/></svg></div>
 <h2>Add a seven-day practice to your member edition?</h2>
 <h5>YOUR WEEK INCLUDES</h5>
-<ul><li>A daily reflection</li><li>Questions about your selected goals</li><li>A closing exercise</li></ul>
+<ul><li>A theme for the week</li><li>Questions about your selected goals</li><li>A closing exercise</li></ul>
 ${cont("s.practice=true;next()", "Include the practice")}
 <button class="skip" onclick="s.practice=false;next()">One reflection instead</button>
 
@@ -690,27 +691,24 @@ function analyzing() {
   }, 7200);
   later(next, 7950);
 }
-const plans = [
-  ["3-Day Trial", "1.21", "48.39", "month", 3],
-  ["1-Week Trial", "6.64", "48.39", "month", 7],
-  ["2-Week Trial", "12.09", "72.59", "3 months", 14],
-];
 function offer() {
- const live=membership.plans.some(Boolean);
+ const live=membership.available;
   main.innerHTML = `<article class="sale">
-<div class="hero night"><b>${sigil} Vespera</b><h1>Your Palm Reading<br><em>Is Ready!</em></h1>
+<div class="hero night"><b>${sigil} Vespera</b><h1>Your palm map<br><em>is ready</em></h1>
 <div class="planet"><div class="scanFrame"></div>
 ${["Family", "Relationships", "Change", "Money habits"].map((l, i) => `<div class="tag t${i}" style="animation-delay:${i * 0.6 + 0.45}s"><i>${art[3][i]}</i>${l}<small><span>Personal reading</span> ${art[5][0]}</small></div>`).join("")}</div>
 ${cont("jumpPlans()", "Explore my reading")}</div>
-<div id="plans"><h1>Vespera <em>Membership</em></h1><p>22 illustrated pages with your palm map, birth chart and personal reflections.</p>
-${live?'':'<p class="small">Memberships open soon. Your personal summary is available now.</p>'}
-${plans.map(([l, price, amount, period], i) => `<button class="tariff" onclick="setPlan(${i})">${i === 1 ? "<strong>RECOMMENDED</strong>" : ""}<i></i><div>${l}<small>Then €${amount} every ${period}</small></div><b>€${price}</b></button>`).join("")}
-<label class="consent"><input type="checkbox" id="accept"><span></span></label>
+<div id="plans"><h1>Vespera <em>Membership</em></h1>
+<div class="club"><strong>$4.99 for 7 days</strong><p><b>Then $19.99 every 30 days until you cancel.</b> USD plus applicable tax. For new US subscribers, 18+, outside Pennsylvania.</p>
+<p>One 22-page palm &amp; birth chart PDF in your first week and one per renewal. Return for a daily Moon view, weekly guided practice and a 90-day chapter library while subscribed.</p>
+<p>New members can find a license key in Whop Orders after payment. Return to this tab to review your lines and save the PDF. Cancel online in Whop Orders before renewal.</p>
+${live?`<label><input id="eligible" type="checkbox">I’m 18 or older, live in the US outside Pennsylvania and agree to the Terms.</label><label><input id="accept" type="checkbox">I authorize $4.99 today and automatic charges of $19.99 after 7 days and every 30 days thereafter until canceled, plus applicable tax.</label>`:'<p>New subscriptions are currently closed. You can still download your free summary.</p>'}
+${policies}<p id="saleError" role="alert"></p></div>
 ${link("Review palm lines","render(17)")}
 </div>
-<article class="panel"><h2>Your Palmistry Report is Ready!</h2><div class="scanFrame"></div><h2>Your Prediction</h2><p>Explore your palm lines and the themes that matter to you.</p>
+<article class="panel"><h2>Inside your palm reading</h2><div class="scanFrame"></div><h2>Your personal map</h2><p>Explore your palm lines and the themes that matter to you.</p>
 <h2>Inside your personal edition</h2>
-${["Your annotated palm","Four line readings","Sun, Moon and rising sign","Relationships and family","Career and money habits","Personal reflection journal"].map((x,i)=>'<div class="feature">'+art[4][i]+' '+x+'</div>').join("")}
+${["Your annotated palm","Four line readings","Sun, Moon and rising sign","Relationships and family","Career and money habits","Personal reflection prompts"].map((x,i)=>'<div class="feature">'+art[4][i]+' '+x+'</div>').join("")}
 ${cont('render(17)','Check my palm map')}</article>
 <article class="panel"><h2>Your palm lines</h2>${statsHTML()}<h2>Your birth chart</h2>${trio()}</article>
 <article class="panel"><h2>Your reading</h2><p>${s.goals.join(" · ")}</p>${cont('render(18)','Get my summary')}</article>
@@ -722,7 +720,8 @@ ${cont('render(17)','Check my palm map')}</article>
   copy.getContext("2d").drawImage(photo.canvas, 0, 0);
   thumb.append(copy);
   thumb.insertAdjacentHTML("beforeend", $(".hero .scanFrame svg").outerHTML);
-  setPlan(s.plan??1);
+  $(".purchase .primary").textContent=live?'Continue to Whop · $4.99':membership.enabled?'Open my reading':'Get my free summary'
+  $(".purchase small").textContent=live?'Then $19.99 after 7 days and every 30 days until canceled.':'Review your lines and save your PDF'
   window.onscroll = () => {
     if (step !== 16) {
       window.onscroll = null;
@@ -735,26 +734,24 @@ ${cont('render(17)','Check my palm map')}</article>
 function jumpPlans() {
   $("#plans").scrollIntoView({ behavior: "smooth" });
 }
-function setPlan(i) {
-  s.plan = i;
-  document
-    .querySelectorAll(".tariff")
-    .forEach((el, k) => el.setAttribute("aria-pressed", String(i === k)));
-  let [l, price, amount, period, days] = plans[i],
-    start = new Date();
-  start.setDate(start.getDate() + days);
-  const active=Boolean(membership.plans[i])
-  $("#accept").checked=false
-  $(".consent").classList.remove("warn")
-  $("#accept").hidden=!active
-  $(".consent span").textContent=`${active?'I agree to the following subscription terms. ':''}€${price} for ${days} days, then €${amount} every ${period} until cancelled.`
-  $(".purchase .primary").textContent=active?'Continue to checkout':membership.enabled?'Open my reading':'Get my free summary'
-  $(".purchase small").textContent=active?`€${price} today · Renews at €${amount} every ${period}`:'Review your lines and save your PDF'
-}
-function openPlan(){
- const url=membership.plans[s.plan]
- if(!url)return render(17)
- if(!$("#accept").checked){$(".consent").classList.add("warn");jumpPlans();return}
- window.open(url,"_blank","noopener,noreferrer")
+async function openPlan(){
+ if(!membership.available)return render(17)
+ const alertNode=$('#saleError')
+ if(!$('#accept').checked||!$('#eligible').checked){
+ alertNode.textContent='Review both checkboxes before checkout.'
+ alertNode.scrollIntoView({block:'center'});return
+ }
+ const button=$('.purchase .primary')
+ button.disabled=true
+ const tab=window.open('about:blank','_blank')
+ if(tab)tab.opener=null
+ try{
+ const res=await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})
+ const data=await res.json()
+ if(!res.ok||!data.url)throw Error()
+ if(!tab||tab.closed){alertNode.innerHTML='Please allow a new tab to keep your photo open.';alertNode.scrollIntoView({block:'center'});return}
+ tab.location.replace(data.url)
  render(17)
+ }catch{tab?.close();alertNode.textContent='Checkout unavailable. No payment taken.';alertNode.scrollIntoView({block:'center'})}
+ finally{button.disabled=false}
 }

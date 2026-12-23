@@ -1,0 +1,20 @@
+.room{width:min(92%,550px);text-align:left;padding-bottom:48px;color:#fcf2e4;line-height:1.55}
+.room a,.room button:not(.primary),.policies a{color:#f4c9a6;text-decoration:underline;text-underline-offset:4px;font-size:15px}
+.room nav,.room footer{position:static;display:flex;align-items:center;justify-content:space-between;margin:22px 0;background:none;padding:0;gap:8px;flex-wrap:wrap}
+.room nav a{font:29px P;text-decoration:none;color:#fff4e6}
+.room h1,.room h2,.room h3{margin:16px 0 10px;text-align:left;font:38px/1.06 P}
+.room h2{font-size:28px}.room h3{font-size:23px}
+.room small,.room label{font:600 11px O;letter-spacing:1.6px;color:#efbe9c}
+.room p,.room li{color:#e1d6e0;line-height:1.55;font-size:16px;margin:12px 0}
+.room form{margin:6vh 0;text-align:center}.room form h1{text-align:center}
+.room input,.room select{font:16px O;background:#231a27;border:1px solid #735b66;padding:14px;color:#fff4e4;width:100%;margin:12px 0;border-radius:14px}
+.room .tile,.club{background:linear-gradient(130deg,#372532,#241d29);border:1px solid #594354;border-radius:22px;padding:22px;margin:16px auto;text-align:left;overflow-wrap:anywhere}
+.room details{padding:14px 0;border-bottom:1px solid #ffffff20}.room summary{cursor:pointer;font:23px P}.room details b{font-weight:500;color:#facda7}
+.room .crest{font:54px P;display:grid;place-items:center;border:1px solid #c4947959;background:radial-gradient(circle,#633746,transparent 70%);width:94px;height:94px;border-radius:50%;margin:0 auto 24px;color:#ffdebc}
+.room [hidden]{display:none!important}.room .tile a{display:block;margin:10px 0}
+.policies{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;padding:16px 0}.policies a{font-size:13px}
+.club strong{font:32px P;color:#ffcfac}.club p{font-size:16px;line-height:1.5;margin:10px 0}.club label{display:flex;align-items:flex-start;gap:10px;font-size:15px;margin-top:12px}.club input{flex:0 0 20px;width:20px;height:20px;accent-color:#f7c599}
+.sale .club p,.sale .club label{color:#f9eae2;line-height:1.45;text-align:left}
+.sale .club input{appearance:auto;margin-top:3px}
+.sale .purchase small{display:block;font-size:14px;color:#fce7d7}
+.sale .club #saleError{color:#ffb5ab}
