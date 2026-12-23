@@ -11,15 +11,32 @@ export function gateway(env,send=fetch){
   if(!res.ok)throw Object.assign(Error('Whop unavailable'),{status:res.status})
   return res.json()
  }
- function validatePlan(p,requireStock){
-  if(p.id!==variant||p.product?.id!==product||p.currency!==offer.currency||p.billing_type!=='renewal'||Number(p.initial_price)!==offer.initial||Number(p.renewal_price)!==offer.renewal||p.billing_period!==offer.period||p.trial_period_days!==offer.days||p.release_method!=='buy_now'||p.split_pay_required_payments||p.visibility==='archived')return null
-  if(requireStock&&p.unlimited_stock!==true&&!(Number.isInteger(p.stock)&&p.stock>0))return null
-  const url=new URL(p.purchase_url)
-  return url.origin==='https://whop.com'&&url.pathname==='/checkout/'+variant&&!url.username&&!url.password?variant:null
+ const planPath='variants/'+variant+'?presentment_country=US'
+ function planIssues(p,requireStock){
+  const checks={
+   variant:p.id===variant,
+   product:(p.product?.id??p.product_id)===product,
+   currency:p.currency==='usd',
+   recurring:p.billing_type==='renewal',
+   firstCharge:Number(p.initial_price)===offer.initial,
+   renewal:Number(p.renewal_price)===offer.renewal,
+   period:Number(p.billing_period)===offer.period,
+   firstPeriod:Number(p.trial_period_days)===offer.days,
+   buyNow:p.release_method==='buy_now',
+   noInstallments:!p.split_pay_required_payments,
+   active:p.visibility!=='archived',
+   inventory:!requireStock||p.unlimited_stock===true||(Number.isInteger(p.stock)&&p.stock>0)
+  }
+  // Elements uses the plan ID. If supplied, check that the hosted URL agrees.
+  if(p.purchase_url){
+   const url=new URL(p.purchase_url)
+   checks.link=url.origin==='https://whop.com'&&url.pathname.replace(/\/$/,'')==='/checkout/'+variant&&!url.username&&!url.password
+  }
+  return Object.keys(checks).filter(k=>!checks[k])
  }
  async function checkout(){
   if(!live)return null
-  return validatePlan(await get('variants/'+variant),true)
+  return planIssues(await get(planPath),true).length?null:variant
  }
  async function verifyConnection(){
   if(!key)return {configured:false}
@@ -30,7 +47,11 @@ export function gateway(env,send=fetch){
   return {
    account:await probe('accounts/me',a=>a.id===account),
    memberships:await probe('memberships?first=1&account_id='+encodeURIComponent(account),m=>Array.isArray(m.data)),
-   offer:await probe('variants/'+variant,p=>validatePlan(p,false)===variant),
+   offer:await probe(planPath,p=>{
+    const issues=planIssues(p,false)
+    if(issues.length)console.warn('Vespera check plan fields='+issues.join(','))
+    return !issues.length
+   }),
    sales:live
   }
  }
