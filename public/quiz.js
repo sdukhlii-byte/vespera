@@ -666,7 +666,7 @@ function mailing() {
 <div class="envelope"><svg viewBox="0 0 80 80" fill="none" stroke="#44ebea" stroke-width="2"><rect x="19" y="26" width="42" height="28" rx="3"/><path d="M20 28L40 43L60 28"/></svg></div>
 <h2>Add a seven-day practice to your member edition?</h2>
 <h5>YOUR WEEK INCLUDES</h5>
-<ul><li>A theme for the week</li><li>Questions about your selected goals</li><li>A closing exercise</li></ul>
+<ul><li>Seven daily exercises in My Vespera</li><li>Questions based on your reading</li><li>Progress saved as you go</li></ul>
 ${cont("s.practice=true;next()", "Include the practice")}
 <button class="skip" onclick="s.practice=false;next()">One reflection instead</button>
 
@@ -699,12 +699,15 @@ function offer() {
 <div class="planet"><div class="scanFrame"></div>
 ${["Family", "Relationships", "Change", "Money habits"].map((l, i) => `<div class="tag t${i}" style="animation-delay:${i * 0.6 + 0.45}s"><i>${art[3][i]}</i>${l}<small><span>Personal reading</span> ${art[5][0]}</small></div>`).join("")}</div>
 ${cont("jumpPlans()", "Explore my reading")}</div>
-<div id="plans"><h1>Vespera <em>Membership</em></h1>
-<div class="club"><strong>$4.99 for 7 days</strong><p><b>Then $19.99 every 30 days until you cancel.</b> USD plus applicable tax. For new US subscribers, 18+, outside Pennsylvania.</p>
-<p>One 22-page palm &amp; birth chart PDF in your first week and one per renewal. Return for a daily Moon view, weekly guided practice and a 90-day chapter library while subscribed.</p>
-<p>New members can find a license key in Whop Orders after payment. After checkout, review your lines and save the PDF. Cancel online in Whop Orders before renewal.</p>
-${live?`<label><input id="eligible" type="checkbox">I’m 18 or older, live in the US outside Pennsylvania and agree to the Terms.</label><label><input id="accept" type="checkbox">I authorize $4.99 today and automatic charges of $19.99 after 7 days and every 30 days thereafter until canceled, plus applicable tax.</label>`:'<p>New subscriptions are currently closed. You can still download your free summary.</p>'}
-${policies}<p id="saleError" role="alert"></p></div>
+<div id="plans">
+<div class="club planCard">
+<small>VESPERA MEMBERSHIP</small>
+<h2>Your personal reading</h2>
+<ul><li>22-page PDF with your palm &amp; birth chart</li><li>Daily Moon &amp; ${s.practice?'seven guided exercises':'an evening reflection'}</li><li>Weekly practice &amp; a new PDF each renewal</li></ul>
+${live?`<strong>$4.99 <span>for the first 7 days</span></strong>
+<p>Then $19.99 every 30 days until canceled. Tax may apply. Cancel in Whop Orders.</p>`:'<p>New subscriptions are closed. Your free summary is available.</p>'}
+${cont("openPlan()",live?"Continue to checkout":"Open my reading")}
+<p id="saleError" role="alert"></p></div>
 ${link("Review palm lines","render(17)")}
 </div>
 <article class="panel"><h2>Inside your palm reading</h2><div class="scanFrame"></div><h2>Your personal map</h2><p>Explore your palm lines and the themes that matter to you.</p>
@@ -714,23 +717,13 @@ ${cont('render(17)','Check my palm map')}</article>
 <article class="panel"><h2>Your palm lines</h2>${statsHTML()}<h2>Your birth chart</h2>${trio()}</article>
 <article class="panel"><h2>Your reading</h2><p>${s.goals.join(" · ")}</p>${cont('render(18)','Get my summary')}</article>
 <small>For reflection and entertainment</small>${link("Restart","reset()")}
-<div class="purchase" hidden>${cont("openPlan()", "Continue")}<small></small></div></article>`;
+${live?cont("jumpPlans()", "View membership"):""}${policies}</article>`;
   mountPhoto($(".hero .scanFrame"), false)(1);
   let thumb = $(".panel .scanFrame"),
     copy = photo.canvas.cloneNode();
   copy.getContext("2d").drawImage(photo.canvas, 0, 0);
   thumb.append(copy);
   thumb.insertAdjacentHTML("beforeend", $(".hero .scanFrame svg").outerHTML);
-  $(".purchase .primary").textContent=live?'Open secure checkout · $4.99':membership.enabled?'Open my reading':'Get my free summary'
-  $(".purchase small").textContent=live?'Then $19.99 after 7 days and every 30 days until canceled.':'Review your lines and save your PDF'
-  window.onscroll = () => {
-    if (step !== 16 || document.getElementById("payZone")) {
-      window.onscroll = null;
-      return;
-    }
-    $(".purchase").hidden =
-      $("#plans").getBoundingClientRect().top > innerHeight * 0.83;
-  };
 }
 function jumpPlans() {
   $("#plans").scrollIntoView({ behavior: "smooth" });
@@ -817,21 +810,18 @@ function loadWhopElements(){
 async function openPlan(){
   if(!membership.available)return render(17)
   if(closeVesperaPay)return
-  const alertNode=$('#saleError'), eligible=$('#eligible'), accepted=$('#accept')
-  if(!accepted.checked||!eligible.checked){
-    alertNode.textContent='Review both checkboxes before checkout.'
-    alertNode.scrollIntoView({block:'center'})
-    return
-  }
-  alertNode.textContent=''
   const sale=$('.sale')
   const zone=document.createElement('section')
   zone.id='payZone'
   zone.style.cssText='max-width:510px;margin:auto;padding:20px 12px 50px;text-align:center'
-  zone.innerHTML=`<b>✧ Vespera</b><h2>Membership</h2>
-    <div class="club"><strong>$4.99 for 7 days</strong><p>Then $19.99 every 30 days until canceled, plus applicable tax. Cancel in Whop Orders before renewal.</p>
-    <p>Pay securely with Whop. Apple Pay appears on eligible devices when available.</p></div>
-    <p role="status">Loading secure checkout…</p>
+  zone.innerHTML=`<b>✧ Vespera</b><h2>Secure checkout</h2>
+    <div class="club planCard">
+    <strong>$4.99 <span>today for 7 days</span></strong>
+    <p>Auto-renews at $19.99 every 30 days after day 7 until canceled. USD plus applicable tax. <a target="_blank" rel="noopener" href="/terms.html#cancel">Cancel online</a> before renewal.</p>
+    <label><input id="eligible" type="checkbox"><span>I'm 18+, a new US subscriber outside Pennsylvania and agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms</a>.</span></label>
+    <label><input id="accept" type="checkbox"><span>I authorize today’s charge and automatic renewals at the prices above.</span></label>
+    </div>
+    <p role="status">Check both boxes to see payment options.</p>
     <div id="vespera-payment" style="background:white;border-radius:16px;color:#221b25"></div>
     <button type="button" class="link">Back to my reading</button>${policies}`
   sale.hidden=true
@@ -839,7 +829,7 @@ async function openPlan(){
   main.append(zone)
   scrollTo(0,0)
   const status=zone.querySelector('[role=status]')
-  let handle,timer
+  let handle,timer,attempt=0
   closeVesperaPay=()=>{
     closeVesperaPay=null
     zone.remove()
@@ -850,24 +840,37 @@ async function openPlan(){
     sale.style.display=''
   }
   zone.querySelector('button').onclick=()=>{render(16);jumpPlans()}
+  for(const input of zone.querySelectorAll('input'))input.onchange=async()=>{
+  const current=++attempt
+  const active=()=>zone.isConnected&&attempt===current
+  clearTimeout(timer)
+  try{handle?.destroy()}catch{}
+  handle=null
+  $('#vespera-payment').replaceChildren()
+  clearPayCopy()
+  if(!$('#eligible').checked||!$('#accept').checked){
+    status.textContent='Check both boxes to see payment options.'
+    return
+  }
+  status.textContent='Loading secure checkout…'
   let message='Checkout is unavailable. Go back and try again later.'
   try{
     const res=await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(12000)})
     if(!res.ok)throw Error()
     const {plan}=await res.json()
-    if(!/^plan_[a-zA-Z0-9]+$/.test(plan)||!zone.isConnected)throw Error()
+    if(!/^plan_[a-zA-Z0-9]+$/.test(plan)||!active())throw Error()
     const id=crypto.randomUUID()
     message='This tab needs temporary storage to keep your photo during checkout. Allow site storage and try again.'
     savePayCopy(id)
     message='Whop could not load. Check your connection or content blocker and try again.'
     await loadWhopElements()
-    if(!zone.isConnected)return
+    if(!active())return
     timer=setTimeout(()=>{status.textContent='Still loading? Check Whop Orders before retrying.'},20000)
     handle=window.WhopElements().checkout.create({
       plan,locale:'en',returnUrl:location.origin+'/?vespera_return='+id,
-      onLoadingChange(loading){if(!loading){clearTimeout(timer);status.textContent=''}},
+      onLoadingChange(loading){if(active()&&!loading){clearTimeout(timer);status.textContent=''}},
       onComplete(result){
-        if(!zone.isConnected||result?.result!=='payment')return
+        if(!active()||result?.result!=='payment')return
         clearTimeout(timer)
         status.textContent='Check your Whop order for the license key. Returning to your reading…'
         zone.querySelector('button').onclick=()=>render(17)
@@ -875,10 +878,11 @@ async function openPlan(){
     })
     handle.create('checkout').mount('#vespera-payment')
   }catch{
-    if(!zone.isConnected)return
+    if(!active())return
     clearTimeout(timer)
     try{handle?.destroy()}catch{}
     clearPayCopy()
     status.textContent=message
   }
+}
 }

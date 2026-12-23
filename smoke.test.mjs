@@ -218,3 +218,59 @@ test('Pinned Whop Pixel fires once per funnel document with credentials stripped
   if(page==='index')assert.ok(head.includes('history.replaceState')&&head.indexOf('history.replaceState')<head.indexOf(tag))
  }
 })
+
+import {practiceStore} from './practice.mjs'
+import {DatabaseSync} from 'node:sqlite'
+
+test('Practice access, progress, confirmation, revocation and unsubscribe',async t=>{
+ const db=new DatabaseSync(':memory:')
+ t.after(()=>db.close())
+ db.exec('CREATE TABLE library(member TEXT,reading TEXT PRIMARY KEY,facts TEXT,created INTEGER,expires INTEGER)')
+ db.prepare('INSERT INTO library VALUES (?,?,?,?,?)').run('a','r','{"practice":true}',Date.now(),Date.now()+86400000)
+ const messages=[]
+ let active=true
+ const store=practiceStore(db,{BREVO_API_KEY:'local',REMINDER_FROM:'reminder@example.org'},
+  {active:async ref=>active&&ref==='mem_1'},async (url,options)=>{
+   assert.equal(url,'https://api.brevo.com/v3/smtp/email')
+   messages.push(JSON.parse(options.body))
+   return Response.json({})
+  })
+ const ref=store.state('r').ref, reply=(status,data)=>({status,data})
+ const update=(body,id='a')=>store.update(id,{ref:'mem_1'},{ref,...body},reply)
+ const step={action:'step',index:0,done:true}
+ assert.equal((await update(step,'b')).status,409)
+ assert.equal((await update(step)).data.mask,1)
+ assert.equal((await update(step)).data.mask,1)
+ const subscribe={action:'subscribe',email:'reader@example.org',consent:true}
+ assert.equal((await update({...subscribe,consent:false})).status,400)
+ async function confirm(){
+  db.exec('UPDATE steps SET requested=0')
+  assert.equal((await update(subscribe)).data.mail,'pending')
+  assert.equal((await update(subscribe)).status,429)
+  const count=messages.length
+  await store.tick()
+  assert.equal(messages.length,count)
+  const token=messages.at(-1).textContent.match(/#confirm=([a-f0-9]{48})/)[1]
+  assert.equal(store.action({action:'confirm',token},reply).status,200)
+  assert.equal(store.action({action:'confirm',token},reply).status,410)
+ }
+ await confirm()
+ await store.tick()
+ await store.tick()
+ assert.equal(messages.length,2)
+ assert.match(messages[1].subject,/Day 2/)
+ store.action({action:'stop',token:messages[1].textContent.match(/#stop=([a-f0-9]{48})/)[1]},reply)
+ assert.equal(store.state('r').mail,'off')
+ await confirm()
+ active=false
+ await store.tick()
+ assert.equal(messages.length,3)
+ assert.equal(store.state('r').mail,'off')
+ active=true
+ await confirm()
+ for(let index=1;index<7;index++)await update({...step,index})
+ assert.equal(store.state('r').mask,127)
+ assert.equal(store.state('r').mail,'off')
+ db.prepare('UPDATE library SET facts=?').run('{"practice":false}')
+ assert.equal((await update(step)).status,409)
+})

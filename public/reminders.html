@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><title>Vespera · Email reminders</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="member.css"></head>
+<body><main class="room"><nav><a href="/">✧ Vespera</a></nav><h1>Practice reminders</h1><p role="status"></p><button class="primary"></button><a href="/member.html">Open My Vespera</a></main>
+<script>
+const params=new URLSearchParams(location.hash.slice(1)),action=params.has('stop')?'stop':'confirm',token=params.get(action)
+history.replaceState(null,'',location.pathname)
+const button=document.querySelector('button'),note=document.querySelector('p')
+button.textContent=action==='stop'?'Stop reminders':'Confirm daily emails'
+note.textContent=action==='stop'?'Your subscription will stay unchanged.':'Receive a reminder now, then once a day for up to seven days. Stop anytime.'
+button.onclick=async()=>{
+ button.disabled=true
+ try{
+  const r=await fetch('/api/reminder-link',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,token})})
+  const data=await r.json()
+  note.textContent=r.ok?(action==='stop'?'Reminders stopped.':'Reminders confirmed.'):data.error
+  button.hidden=true
+ }catch{note.textContent='Please try again.';button.disabled=false}
+}
+</script></body></html>

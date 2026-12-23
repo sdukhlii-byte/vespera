@@ -24,3 +24,32 @@
 .room .account p{font-size:14px;margin:6px 0}
 .room .tile .saveText{width:auto;margin:8px 0;text-align:left;background:none}
 .room .tile summary{cursor:pointer}
+.sale{padding-bottom:32px}
+#plans{scroll-margin-top:16px}
+.planCard{padding:clamp(16px,5vw,25px);margin:14px auto}
+.planCard small{color:#f5bc94;letter-spacing:1.9px;font:600 11px O}
+.planCard h2{font:32px/1.05 P;margin:10px 0 16px;text-align:left}
+.planCard ul{list-style:none;padding:0 0 16px;margin:0 0 16px;border-bottom:1px solid #fff2}
+.planCard li{font:15px/1.4 O;position:relative;padding-left:22px;margin:9px 0}
+.planCard li:before{content:'✧';position:absolute;left:0;color:#ffca9e}
+.planCard strong{display:block;font:39px/1.12 P}
+.planCard strong span{font:16px O;color:#fff4ea}
+#plans .planCard p,#payZone .planCard p,#payZone [role=status]{font:14px/1.45 O;color:#ecdfe6;margin:8px 0 14px}
+#plans .planCard p:empty,#payZone [role=status]:empty{display:none}
+#plans .primary{margin:4px 0 0;width:100%}
+#payZone h2{margin:18px 0}
+#payZone label{font:15px/1.4 O;align-items:flex-start;cursor:pointer;margin:0;padding:10px 0}
+#payZone input[type=checkbox]{appearance:auto;min-width:20px;max-width:20px;min-height:20px;max-height:20px;margin:1px 0 0;padding:0}
+#payZone a{color:#ffd2ae;text-decoration:underline}
+.room .daily{margin:22px 0 32px;background:radial-gradient(ellipse at 98% 0%,#51343f,transparent 65%),#261d2a}
+.room .days{display:grid;grid-template-columns:repeat(7,1fr);gap:clamp(3px,1vw,8px);margin:18px 0 10px}
+.room .days button{width:100%;aspect-ratio:1;border:1px solid #ffffff36;color:#fff4ea;text-decoration:none;background:#221a2666;border-radius:50%;font:16px O;padding:0;min-width:0}
+.room .days button.done{background:#405548;color:#d4fcdd}
+.room .days button[aria-pressed=true]{background:#ffd4ab;color:#261c22}
+.room .daily blockquote{margin:16px 0;padding:0 12px;border-left:2px solid #e8ab85;color:#ffddbe;font:22px/1.2 P}
+.room .daily .primary{margin:6px 0;width:100%;font-size:16px}
+.room .remind form{margin:4px 0;text-align:left}
+.room .remind label{display:flex;align-items:flex-start;gap:10px;font:14px/1.4 O;letter-spacing:0;margin:6px 0 14px;color:#fff4ea}
+.room .remind input[type=checkbox]{appearance:auto;flex:0 0 20px;width:20px;height:20px;accent-color:#ffc899;margin:0;padding:0}
+.room .remind summary{font:16px O;color:#ffd2ae}
+.room .daily [role=status]:empty{display:none}

@@ -60,11 +60,19 @@ export function gateway(env,send=fetch){
  async function check(token){
   if(!ready||!/^WHOP-[a-zA-Z0-9-]{10,100}$/.test(token))return null
   const m=await get('memberships/'+encodeURIComponent(token))
+  return access(m,token)
+ }
+ function access(m,token){
   if(!m)return null
   const end=Date.parse(m.current_period_end),start=Date.parse(m.current_period_start)
-  if(m.license_key!==token||m.product_id!==product||m.variant_id!==variant||!/^mem_[a-zA-Z0-9]+$/.test(m.id)||!['active','trialing'].includes(m.status)||!(start<=Date.now()&&end>Date.now())||[m.expires_at,m.cancels_at].some(x=>x&&Date.parse(x)<=Date.now()))return null
+  if((token&&m.license_key!==token)||(m.product_id??m.product?.id)!==product||(m.variant_id??m.plan_id??m.plan?.id)!==variant||!/^mem_[a-zA-Z0-9]+$/.test(m.id)||!['active','trialing'].includes(m.status)||!(start<=Date.now()&&end>Date.now())||[m.expires_at,m.cancels_at].some(x=>x&&Date.parse(x)<=Date.now()))return null
   const id='whop:'+hash(m.id)
-  return {id,code:id+':'+start,end,cancel:!!m.cancel_at_period_end,manage:/^https:\/\/whop\.com\/billing\//.test(m.manage_url)?m.manage_url:'https://whop.com/@me/settings/orders/'}
+  return {id,ref:m.id,code:id+':'+start,end,cancel:!!m.cancel_at_period_end,manage:/^https:\/\/whop\.com\/billing\//.test(m.manage_url)?m.manage_url:'https://whop.com/@me/settings/orders/'}
  }
- return {ready,live,checkout,check,verifyConnection}
+ async function active(ref){
+  if(!ready)throw Error('Missing configuration')
+  const m=await get('memberships/'+encodeURIComponent(ref))
+  return !!(m?.id===ref&&access(m))
+ }
+ return {ready,live,checkout,check,verifyConnection,active}
 }

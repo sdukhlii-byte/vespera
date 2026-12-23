@@ -1,3 +1,4 @@
+import {practiceStore} from './practice.mjs'
 import {offer,gateway,hash} from './whop.mjs'
 import {DatabaseSync} from 'node:sqlite'
 import {randomBytes,timingSafeEqual,createHash} from 'node:crypto'
@@ -40,18 +41,21 @@ export function service(env=process.env,run=generate,send=fetch){
  const personal=Boolean(key&&/^[a-f0-9]{48}$/.test(owner)&&owner!==secret)
  const enabled=billing||personal||whop.ready
  const ownerId=personal?'personal:'+createHash('sha256').update(owner).digest('hex'):null
- let db
+ let db,practice
  if(enabled){
  if(dir)mkdirSync(dir,{recursive:true})
  db=new DatabaseSync(dir?join(dir,'readings.sqlite'):':memory:')
  db.exec('PRAGMA busy_timeout=3000; CREATE TABLE IF NOT EXISTS reports (orderId TEXT PRIMARY KEY, code TEXT UNIQUE, fingerprint TEXT, body TEXT, busy INTEGER DEFAULT 0, expires INTEGER);')
  db.exec('CREATE TABLE IF NOT EXISTS library (member TEXT, reading TEXT PRIMARY KEY, facts TEXT, created INTEGER, expires INTEGER)')
+ practice=practiceStore(db,env,whop,send)
+ if(practice.enabled)setInterval(()=>practice.tick().catch(()=>console.warn('Reminder job unavailable')),60000).unref()
  const clean=()=>{
+ practice.clean()
  db.prepare('DELETE FROM library WHERE expires<=?').run(Date.now())
  db.prepare('UPDATE reports SET body=NULL,code=NULL,fingerprint=NULL WHERE expires<? AND code IS NOT NULL').run(Date.now())}
  clean();setInterval(clean,3600000).unref()
  }
- // Short, read-only library sessions. No billing or report generation via cookie.
+ // Short library and practice sessions. No billing or report generation via cookie.
  const sessions=new Map(), lifetime=15*60*1000
  const cookieName='__Host-vespera'
  const cookie=(value,ttl)=>cookieName+'='+value+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age='+ttl
@@ -76,7 +80,7 @@ export function service(env=process.env,run=generate,send=fetch){
  if(req.method!=='POST'||req.headers['content-type']?.split(';')[0]!=='application/json')return respond(400,{error:'Invalid request'})
  const sessionId=(req.headers.cookie||'').split(/; */).find(v=>v.startsWith(cookieName+'='))?.slice(cookieName.length+1)
  const session=sessions.get(sessionId)
- const fromSession=path==='/api/library'&&!req.headers.authorization
+ const fromSession=['/api/library','/api/practice'].includes(path)&&!req.headers.authorization
  if(path==='/api/logout'){
    sessions.delete(sessionId)
    res.setHeader('Set-Cookie',cookie('',0))
@@ -105,7 +109,8 @@ export function service(env=process.env,run=generate,send=fetch){
  const row=db.prepare('SELECT code,expires FROM reports WHERE orderId=?').get(id)
  return row.expires>Date.now()?respond(200,row):respond(410,{error:'Access expired'})
  }
- if(!['/api/report','/api/library'].includes(path))return respond(404,{})
+ if(path==='/api/reminder-link')return practice.action(payload||{},respond)
+ if(!['/api/report','/api/library','/api/practice'].includes(path))return respond(404,{})
  const own=personal&&given.length===48&&timingSafeEqual(Buffer.from(owner),given)
  let member
  try{member=own?null:await whop.check(auth)}
@@ -118,10 +123,11 @@ export function service(env=process.env,run=generate,send=fetch){
  if((own||member)&&path==='/api/report'&&validFacts(payload))db.prepare('INSERT OR IGNORE INTO reports(orderId,code,expires) VALUES (?,?,?)').run(code,code,expires)
  const row=db.prepare('SELECT * FROM reports WHERE code=? AND expires>?').get(code,Date.now())
  if(!member&&!row&&!(own&&path==='/api/library'))return respond(403,{error:'Create your first reading with an active code.'})
+ if(path==='/api/practice')return practice.update(id,member,payload,respond)
  if(path==='/api/library'){
- const rows=db.prepare('SELECT l.facts,l.created,r.body FROM library l JOIN reports r ON r.code=l.reading WHERE l.member=? AND l.expires>? AND r.expires>? AND r.body IS NOT NULL ORDER BY l.created DESC LIMIT 6').all(id,Date.now(),Date.now())
+ const rows=db.prepare('SELECT l.reading,l.facts,l.created,r.body FROM library l JOIN reports r ON r.code=l.reading WHERE l.member=? AND l.expires>? AND r.expires>? AND r.body IS NOT NULL ORDER BY l.created DESC LIMIT 6').all(id,Date.now(),Date.now())
  remember()
- return respond(200,{end:member?.end||row?.expires||null,cancel:member?.cancel,manage:member?.manage,used:!!row?.body,books:rows.map(r=>({facts:JSON.parse(r.facts),created:r.created,chapters:JSON.parse(r.body)}))})
+ return respond(200,{end:member?.end||row?.expires||null,cancel:member?.cancel,manage:member?.manage,used:!!row?.body,practice:rows.length&&JSON.parse(rows[0].facts).practice?practice.state(rows[0].reading):null,books:rows.map(r=>({facts:JSON.parse(r.facts),created:r.created,chapters:JSON.parse(r.body)}))})
  }
  if(!row)return respond(403,{error:'Access expired.'})
  if(!validFacts(payload))return respond(400,{error:'Check the scan and birth chart.'})
