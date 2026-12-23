@@ -1,4 +1,4 @@
-import {brevo} from './crm.mjs'
+import {brevo,testDelivery} from './crm.mjs'
 import {practiceStore,brevoReady} from './practice.mjs'
 import {offer,gateway,hash} from './whop.mjs'
 import {DatabaseSync} from 'node:sqlite'
@@ -56,7 +56,7 @@ export function service(env=process.env,run=generate,send=fetch){
   }
   practice.setReady(false)
   const verify=async()=>practice.setReady(await brevoReady(env,send))
-  verify();setInterval(verify,900000).unref()
+  verify().then(()=>practice.enabled&&testDelivery(db,env,send)).catch(e=>console.warn('Brevo check failed',e.status||0));setInterval(verify,900000).unref()
   setInterval(()=>practice.tick().catch(()=>console.warn('Reminder job unavailable')),60000).unref()
  }
  const clean=()=>{
