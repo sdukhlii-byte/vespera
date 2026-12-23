@@ -123,6 +123,10 @@ test('Whop price, period, cancellation and private member library',async t=>{
  v.unlimited_stock=true
  v.stock=0
  assert.equal((await post('checkout')).status,200)
+ v.billing_type='one_time'
+ assert.equal((await post('checkout')).status,503)
+ v.billing_type='recurring'
+ assert.equal((await post('checkout')).status,200)
  v.renewal_price=20
  assert.equal((await post('checkout')).status,503)
  assert.equal((await post('report',facts,'mem_1')).status,403)

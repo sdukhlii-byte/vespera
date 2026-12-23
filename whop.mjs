@@ -17,7 +17,7 @@ export function gateway(env,send=fetch){
    variant:p.id===variant,
    product:(p.product?.id??p.product_id)===product,
    currency:p.currency==='usd',
-   recurring:p.billing_type==='renewal',
+   recurring:['renewal','recurring'].includes(p.billing_type??p.plan_type),
    firstCharge:Number(p.initial_price)===offer.initial,
    renewal:Number(p.renewal_price)===offer.renewal,
    period:Number(p.billing_period)===offer.period,
@@ -49,6 +49,8 @@ export function gateway(env,send=fetch){
    memberships:await probe('memberships?first=1&account_id='+encodeURIComponent(account),m=>Array.isArray(m.data)),
    offer:await probe(planPath,p=>{
     const issues=planIssues(p,false)
+    const typeLabel=v=>typeof v==='string'&&/^[a-z_]{1,32}$/.test(v)?v:'unset'
+    console.log('Vespera check billing='+typeLabel(p.billing_type)+' plan='+typeLabel(p.plan_type)+' type='+typeLabel(p.type))
     if(issues.length)console.warn('Vespera check plan fields='+issues.join(','))
     return !issues.length
    }),
