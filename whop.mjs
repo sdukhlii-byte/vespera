@@ -74,5 +74,17 @@ export function gateway(env,send=fetch){
   const m=await get('memberships/'+encodeURIComponent(ref))
   return !!(m?.id===ref&&access(m))
  }
- return {ready,live,checkout,check,verifyConnection,active}
+ async function payments(after){
+  const query=new URLSearchParams({account_id:env.WHOP_ACCOUNT_ID||'biz_B4dCMYRvqajFVH',variant_id:variant,first:'100',order:'created_at',direction:'desc'})
+  if(after)query.set('after',after)
+  const page=await get('payments?'+query)
+  if(!Array.isArray(page.data))throw Error('Whop response')
+  return {rows:page.data.filter(p=>(p.product_id??p.product?.id)===product&&(p.variant_id??p.plan_id??p.plan?.id)===variant),next:page.page_info?.has_next_page?page.page_info.end_cursor:null}
+ }
+ async function membership(ref){
+  if(!/^mem_[a-zA-Z0-9]+$/.test(ref))return null
+  const m=await get('memberships/'+ref)
+  return m?.id===ref?access(m):null
+ }
+ return {ready,live,checkout,check,verifyConnection,active,payments,membership}
 }

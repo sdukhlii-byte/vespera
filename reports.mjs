@@ -1,3 +1,4 @@
+import {brevo} from './crm.mjs'
 import {practiceStore,brevoReady} from './practice.mjs'
 import {offer,gateway,hash} from './whop.mjs'
 import {DatabaseSync} from 'node:sqlite'
@@ -49,6 +50,10 @@ export function service(env=process.env,run=generate,send=fetch){
  db.exec('CREATE TABLE IF NOT EXISTS library (member TEXT, reading TEXT PRIMARY KEY, facts TEXT, created INTEGER, expires INTEGER)')
  practice=practiceStore(db,env,whop,send)
  if(practice.enabled){
+  if(whop.ready){
+   brevo(env,send).setup().then(ids=>console.info('Vespera lists',JSON.stringify(ids))).catch(e=>console.warn('Vespera lists unavailable',e.status||0))
+   whop.payments().then(page=>console.info('Vespera payments readable',page.rows.length)).catch(e=>console.warn('Vespera payments unavailable',e.status||0))
+  }
   practice.setReady(false)
   const verify=async()=>practice.setReady(await brevoReady(env,send))
   verify();setInterval(verify,900000).unref()
