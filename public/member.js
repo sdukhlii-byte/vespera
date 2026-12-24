@@ -9,7 +9,7 @@ function show(data){
  el('access').textContent=!data.end?'Private reading':(data.manage?(data.cancel?'Access ends ':'Current period ends '):'Reading access until ')+day(data.end)+' (UTC)'
  if(data.manage){el('manage').hidden=false;el('manage').href=data.manage}
  const view=el('view')
- if(!data.books.length){view.innerHTML='<h1>Your first book is waiting for your hand</h1><p>Scan your palm, then paste your key on the last screen. If your scan is still open in another tab, go back there.</p><a href="/quiz-palm">Scan my palm</a>';return}
+ if(!data.books.length){view.innerHTML='<h1>Your first book is waiting for your hand</h1><p>Your 22 pages are paid for. Scan your palm and they open by themselves.</p><button class="primary">Scan my palm</button>';view.querySelector('button').onclick=scanAgain;return}
  const now=new Date(),ms=86400000,today=Math.floor(+now/ms),mon=today-(now.getUTCDay()+6)%7
  const f=data.books[0].facts
  const {phase,name:phaseName,light,sign:moon}=moonToday(now)
@@ -134,7 +134,10 @@ async function openLibrary(key){
 form.onsubmit=e=>{e.preventDefault();const key=el('pass').value.trim();if(key)openLibrary(key)}
 addEventListener('pagehide',clearView)
 addEventListener('pageshow',e=>{if(e.persisted)openLibrary()})
-openLibrary()
+// The link in the welcome email signs the reader in without typing the key.
+const mailed=new URLSearchParams(location.hash.slice(1)).get('access')
+if(mailed)history.replaceState(null,'',location.pathname)
+openLibrary(mailed||undefined)
 
 // The key travels in the address fragment, which never reaches a server and is removed on arrival.
 function scanAgain(){location.href='/quiz-palm?again=1'+(token?'#access='+encodeURIComponent(token):'')}

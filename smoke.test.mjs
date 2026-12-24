@@ -328,7 +328,7 @@ import {audience} from './audience.mjs'
 test('Brevo segments and service mail follow paid Whop receipts across restarts',async t=>{
  const db=new DatabaseSync(':memory:')
  t.after(()=>db.close())
- let rows=[],member={end:Date.now()+86400000,cancel:false},ready=true
+ let rows=[],member={end:Date.now()+86400000,cancel:false,key:'WHOP-TEST-TEST-TEST'},ready=true
  const lists=[],messages=[],updates=[]
  const send=async(url,opts)=>{
   const body=opts.body&&JSON.parse(opts.body)
@@ -366,6 +366,8 @@ test('Brevo segments and service mail follow paid Whop receipts across restarts'
  await store.tick()
  assert.equal(messages.length,2)
  assert.ok(messages.every(m=>m.replyTo.email===m.sender.email))
+ const door='https://vesperalines.com/member.html#access=WHOP-TEST-TEST-TEST'
+ for(const m of messages)assert.ok(m.textContent.includes(door)&&m.htmlContent.includes('href="'+door+'">Open My Vespera</a>'))
  for(const m of messages)assert.ok(m.htmlContent.includes('vespera-mail.png')&&m.htmlContent.includes('https://whop.com/@me/settings/orders/')&&m.textContent.includes('$19.99'))
  assert.deepEqual(updates.at(-1).listIds,[7,11])
  member.cancel=true
@@ -429,11 +431,12 @@ test('A paid checkout opens without a key only for the browser that started it',
  const secret='ab'.repeat(32),key='WHOP-TEST-TEST-TEST'
  const m={id:'mem_1',product_id:'prod_1',variant_id:'plan_1',status:'trialing',license_key:key,current_period_start:new Date(Date.now()-10000),current_period_end:new Date(Date.now()+604800000)}
  const good={id:'pay_abc123',status:'paid',substatus:'succeeded',paid_at:new Date().toISOString(),product_id:'prod_1',variant_id:'plan_1',membership_id:'mem_1',metadata:{vespera_claim:sha(secret)}}
- let p={...good},down=false
+ let p={...good},down=false,bare=false
  const env={DATA_DIR:dir,WHOP_API_KEY:'fake',WHOP_PRODUCT_ID:'prod_1',WHOP_VARIANT_ID:'plan_1',OPENAI_API_KEY:'fake'}
  const api=service(env,undefined,async url=>{
   if(down)return new Response('',{status:403})
   if(url.includes('/payments/'))return url.endsWith(p.id)?Response.json(p):new Response('',{status:404})
+  if(url.includes('/payments?'))return Response.json({data:[{...p,id:'pay_other99',metadata:{vespera_claim:sha('ef'.repeat(32))}},bare?{...p,metadata:undefined}:p]})
   return Response.json(m)
  })
  const server=createServer((req,res)=>api(req,res,req.url)).listen(0,'127.0.0.1')
@@ -456,6 +459,15 @@ test('A paid checkout opens without a key only for the browser that started it',
    p={...good,...change};assert.equal((await claim())[0],202,JSON.stringify(change))
   }
   p={...good};m.status='canceled';assert.equal((await claim())[0],403);m.status='active'
+  // Whop took the buyer away before the page learned the payment ID.
+  const find=async secrets=>{
+   const r=await fetch('http://127.0.0.1:'+server.address().port+'/api/claim',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({secrets})})
+   return [r.status,(await r.json()).key]
+  }
+  assert.deepEqual(await find(['cd'.repeat(32),secret]),[200,key])
+  assert.deepEqual(await find(['cd'.repeat(32)]),[403,undefined])
+  assert.deepEqual(await find([sha(secret)]),[403,undefined])
+  assert.deepEqual(await find('x'),[403,undefined])
   down=true;assert.equal((await claim())[0],503);down=false
   let last;for(let i=0;i<41;i++)last=(await claim())[0]
   assert.equal(last,429)
@@ -533,4 +545,23 @@ test('The Apple Pay sheet names Vespera and shows the paid first week',()=>{
  assert.deepEqual(last(),{total:{label:'Other name',amount:'1.00'}})
  assert.throws(()=>new window.ApplePaySession(14,{}),/total/)
  vm.runInContext("window.ApplePaySession=undefined;nameApplePay('Vespera')",box)
+})
+
+test('A list without order marks is completed one payment at a time',async()=>{
+ const {gateway,hash}=await import('./whop.mjs')
+ const secret='ab'.repeat(32),now=new Date().toISOString(),calls=[]
+ const row=i=>({id:'pay_order'+i,status:'paid',substatus:'succeeded',paid_at:now,product_id:'prod_1',variant_id:'plan_1',membership_id:'mem_1'})
+ const w=gateway({DATA_DIR:'/x',WHOP_API_KEY:'k',OPENAI_API_KEY:'k',WHOP_PRODUCT_ID:'prod_1',WHOP_VARIANT_ID:'plan_1'},async url=>{
+  calls.push(url)
+  if(url.includes('/payments?'))return Response.json({data:[1,2,3].map(row)})
+  const id=url.split('/').pop()
+  if(id.startsWith('pay_'))return Response.json({...row(id.slice(-1)),metadata:{vespera_claim:id==='pay_order2'?hash(secret):''}})
+  return Response.json({id:'mem_1',product_id:'prod_1',variant_id:'plan_1',status:'active',license_key:'WHOP-TEST-TEST-TEST',current_period_start:new Date(Date.now()-1e4),current_period_end:new Date(Date.now()+1e8)})
+ })
+ assert.deepEqual(await w.find([secret]),{key:'WHOP-TEST-TEST-TEST'})
+ const before=calls.length
+ assert.equal(await w.find(['cd'.repeat(32)]),null)
+ assert.equal(calls.length,before)
+ assert.equal((await w.membership('mem_1')).key,'WHOP-TEST-TEST-TEST')
+ assert.equal('key' in (await w.check('WHOP-TEST-TEST-TEST')),false)
 })

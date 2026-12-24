@@ -68,6 +68,45 @@ function writeClaim(claim) {
     else localStorage.removeItem(claimStorage);
   } catch {}
 }
+// Every order this browser starts, so a paid one is found even when Whop took the
+// buyer away before saying so.
+const orderStorage = "vespera.orders.v1";
+function readOrders() {
+  try {
+    return JSON.parse(localStorage.getItem(orderStorage)).filter((o) => o.until > Date.now());
+  } catch {}
+  return [];
+}
+function rememberOrder(secret) {
+  try {
+    localStorage.setItem(orderStorage, JSON.stringify([{ secret, until: Date.now() + 86400000 }, ...readOrders()].slice(0, 8)));
+  } catch {}
+}
+function forgetOrders() {
+  try { localStorage.removeItem(orderStorage); } catch {}
+}
+async function findOrder(tries = 1) {
+  const secrets = [...new Set([readClaim()?.secret, ...readOrders().map((o) => o.secret)].filter(Boolean))].slice(0, 8);
+  if (!secrets.length) return null;
+  for (let i = 0; i < tries; i++) {
+    if (i) await new Promise((r) => setTimeout(r, 2500));
+    try {
+      const r = await fetch("/api/claim", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ secrets }),
+        signal: AbortSignal.timeout(20000),
+      });
+      if (r.status === 200) return (await r.json()).key;
+      if (r.status === 202) tries = Math.max(tries, 12);
+    } catch {}
+  }
+  return null;
+}
+function openOrder(key) {
+  paid = true;
+  purchase = { payment: "found", key, ready: Promise.resolve(key) };
+}
 function claimPurchase(secret, payment) {
   if (purchase?.payment === payment) return purchase.ready;
   paid = true;
@@ -83,7 +122,7 @@ function claimPurchase(secret, payment) {
           signal: AbortSignal.timeout(20000),
         });
         if (r.status === 200) return (purchase.key = (await r.json()).key);
-        if (r.status === 403) return null;
+        if (r.status === 403) return (purchase.key = (await findOrder(4)) || "") || null;
       } catch {}
       await new Promise((r) => setTimeout(r, 2500));
     }
@@ -100,7 +139,7 @@ function saveAnswers() {
   } catch {}
 }
 function start() {
-  const resume = !checkoutReturn.has("vespera_return") && history.state?.step;
+  const resume = !backFromWhop && history.state?.step;
   let saved;
   if (resume > 1)
     try {
@@ -109,7 +148,7 @@ function start() {
   const all = range(18).map((i) => "s" + (i + 1));
   if (accessFromLink)
     purchase = { payment: "member", key: accessFromLink, ready: Promise.resolve(accessFromLink) };
-  if (checkoutReturn.has("vespera_return") || again)
+  if (backFromWhop || again)
     skipScreens([...all, "photo", "email", "plan", "form", ...(again ? ["book"] : [])]);
   else if (repeatVisit) {
     const reached = history.state?.step || 1;
@@ -658,7 +697,7 @@ function render(n, how = "go") {
   if(step===15&&(n===16||paid&&n===17))measure('quiz_completed')
   if(n===9||n===10)warmHand()
   if((n===11||n===13)&&!membership.available)loadMembership()
-  if(n===16&&!checkoutReturn.has('vespera_return'))measure('paywall_viewed')
+  if(n===16&&!backFromWhop)measure('paywall_viewed')
   if(n<17||!paid)countScreen('s'+n)
   step = n;
   document.body.dataset.step = n;
@@ -1127,47 +1166,72 @@ function paymentNotice(message,withOrders=true){
   orders.textContent='Get my key'
   note.append(orders)
 }
+// Bring back the photo and answers this tab held when the buyer left to pay.
+async function restoreScan(id){
+  const copy=JSON.parse(sessionStorage.getItem(payStorage))
+  if(!copy||id&&copy.id!==id||copy.expires<Date.now()||!copy.image.startsWith('data:image/jpeg;base64,'))throw Error()
+  const img=new Image()
+  img.src=copy.image
+  await Promise.all([img.decode(),membershipLoaded])
+  const canvas=document.createElement('canvas')
+  canvas.width=img.width
+  canvas.height=img.height
+  canvas.getContext('2d').drawImage(img,0,0)
+  const curves=copy.curves.map(c=>Object.assign(c.points,{weak:c.weak,adjusted:c.adjusted}))
+  Object.assign(s,copy.quiz)
+  s.goals=s.goals.filter(x=>goals.includes(x))
+  calc()
+  photo={canvas,curves,pts:copy.pts}
+}
+const paidNotice='You’re in. One look at your lines, and your reading opens.'
 async function recoverCheckout(){
   const query=checkoutReturn
   const id=query.get('vespera_return')
   const waiting=readClaim()
   if(waiting?.from)window.visitSource=waiting.from
-  if(!id){
-    clearPayCopy()
+  if(!backFromWhop){
+    if(accessFromLink)return clearPayCopy()
     // Paid earlier in this browser, but the reading was never written.
-    if(waiting?.payment&&!accessFromLink){
-      claimPurchase(waiting.secret,waiting.payment)
+    if(waiting?.payment)claimPurchase(waiting.secret,waiting.payment)
+    else{
+      const from=step,key=await findOrder()
+      if(!key)return clearPayCopy()
+      if(step!==from)return openOrder(key)
+      openOrder(key)
+      countScreen('paid')
+    }
+    const from=step
+    try{
+      await restoreScan()
+      clearPayCopy()
+      if(step!==from)return
+      render(17)
+      paymentNotice(paidNotice,false)
+    }catch{
+      clearPayCopy()
       if(step===1)paymentNotice('Your paid reading is waiting. Answer the questions, scan your palm and all 22 pages open by themselves.',false)
     }
     return
   }
-  history.replaceState(null,'',location.pathname)
-  const outcome=query.get('status'),payment=query.get('payment')
+  const outcome=query.get('status'),payment=query.get('payment')||query.get('payment_id')||''
   const declined=outcome==='failed'||outcome==='canceled'
-  const claiming=!declined&&waiting?.id===id&&/^pay_\w+$/.test(payment||'')
-  if(declined)writeClaim(null)
-  if(claiming){
-    if(outcome==='succeeded'&&!waiting.counted)countScreen('paid')
+  const matched=!declined&&/^pay_\w+$/.test(payment)&&!!waiting&&(!id||waiting.id===id)
+  const claiming=matched||!declined&&readOrders().length>0
+  if(declined&&waiting?.id===id)writeClaim(null)
+  if(matched){
     writeClaim({...waiting,payment})
     claimPurchase(waiting.secret,payment)
+  }else if(claiming){
+    const ready=findOrder(12)
+    paid=true
+    purchase={payment:'found',key:'',ready}
+    ready.then(key=>{if(key)purchase.key=key})
   }
+  if(claiming&&['succeeded','success'].includes(outcome)&&!waiting?.counted)countScreen('paid')
   try{
-    const copy=JSON.parse(sessionStorage.getItem(payStorage))
+    await restoreScan(id)
     clearPayCopy()
-    if(!copy||copy.id!==id||copy.expires<Date.now()||!copy.image.startsWith('data:image/jpeg;base64,'))throw Error()
-    const img=new Image()
-    img.src=copy.image
-    await Promise.all([img.decode(),membershipLoaded])
     if(step!==1)return
-    const canvas=document.createElement('canvas')
-    canvas.width=img.width
-    canvas.height=img.height
-    canvas.getContext('2d').drawImage(img,0,0)
-    const curves=copy.curves.map(c=>Object.assign(c.points,{weak:c.weak,adjusted:c.adjusted}))
-    Object.assign(s,copy.quiz)
-    s.goals=s.goals.filter(x=>goals.includes(x))
-    calc()
-    photo={canvas,curves,pts:copy.pts}
     paid=!declined
     if(declined){
       render(16)
@@ -1175,14 +1239,14 @@ async function recoverCheckout(){
       $('#saleError').textContent='That payment didn’t go through. Check Whop Orders before you try again. Your reading is still here.'
     }else{
       render(17)
-      if(claiming)paymentNotice('You’re in. One look at your lines, and your reading opens.',false)
+      if(claiming)paymentNotice(paidNotice,false)
       else paymentNotice('Your key is in your Whop order. Copy it, check your lines below, then paste it on the next screen to open all 22 pages.')
     }
   }catch{
     clearPayCopy()
     reset()
     if(claiming)paymentNotice('Payment received, but this browser lost your photo. Scan your palm once more and all 22 pages open by themselves.',false)
-    else paymentNotice('We couldn’t bring this scan back. If you already paid, don’t pay again. Scan your palm once more and use the key from your order.')
+    else paymentNotice('We couldn’t bring this scan back. If you already paid, don’t pay again. Open the link in your Vespera email, or scan your palm once more and use the key from your order.')
   }
 }
 recoverCheckout()
@@ -1256,8 +1320,22 @@ async function mountPayment(){
   const wallets=$('#wallets'),card=$('#cardForm'),byCard=$('#byCard'),status=$('#payStatus'),retry=$('#retryPayment'),agree=$('#accept')
   let handles=[],order,attempt=0
   const drop=()=>{handles.forEach(h=>{try{h.destroy()}catch{}});handles=[]}
+  // Back from Whop's own page with the paywall still open: the order may be paid already.
+  const recheck=async()=>{
+    if(document.visibilityState!=='visible'||paid)return
+    const key=await findOrder()
+    if(!key||paid||!box.isConnected)return
+    openOrder(key)
+    countScreen('paid')
+    render(17)
+    paymentNotice('You’re in. One look at your lines, and your reading opens.',false)
+  }
+  addEventListener('pageshow',recheck)
+  document.addEventListener('visibilitychange',recheck)
   closeVesperaPay=()=>{
     closeVesperaPay=null
+    removeEventListener('pageshow',recheck)
+    document.removeEventListener('visibilitychange',recheck)
     attempt++
     drop()
     clearPayCopy()
@@ -1353,6 +1431,7 @@ async function mountPayment(){
       message='This tab needs temporary storage to keep your photo during checkout. Allow site storage and try again.'
       savePayCopy(order.id)
       writeClaim({id:order.id,secret:order.secret,from:visitSource,until:Date.now()+86400000})
+      rememberOrder(order.secret)
       message='Payment didn’t load. Check your connection or content blocker and try again.'
       await loadWhopElements()
       if(!active())return

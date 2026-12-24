@@ -88,10 +88,12 @@ export function gateway(env,send=fetch){
   if(!Array.isArray(page.data))throw Error('Whop response')
   return {rows:page.data.filter(p=>(p.product_id??p.product?.id)===product&&ours(p)),next:page.page_info?.has_next_page?page.page_info.end_cursor:null}
  }
+ // The buyer's email carries the key, so this answer never goes to the browser.
  async function membership(ref){
   if(!/^mem_[a-zA-Z0-9]+$/.test(ref))return null
   const m=await get('memberships/'+ref)
-  return m?.id===ref?access(m):null
+  const allowed=m?.id===ref?access(m):null
+  return allowed&&{...allowed,key:/^WHOP-[a-zA-Z0-9-]{10,100}$/.test(m.license_key||'')?m.license_key:''}
  }
  // Match a finished checkout to the browser that started it. The browser keeps a random
  // secret and only its hash travels with the order, so a payment ID alone opens nothing.
@@ -109,5 +111,27 @@ export function gateway(env,send=fetch){
   if(!m||m.id!==ref||!/^WHOP-[a-zA-Z0-9-]{10,100}$/.test(m.license_key||''))return {pending:true}
   return access(m)?{key:m.license_key}:null
  }
- return {ready,live,checkout,purchase,check,verifyConnection,active,payments,membership}
+ // Whop can take the buyer away before the page learns the payment ID, so look the order
+ // up by the same secret among the latest payments.
+ const marks=new Map()
+ let listed={until:0,rows:[]}
+ async function find(secrets){
+  const wanted=(Array.isArray(secrets)?secrets:[]).filter(s=>/^[a-f0-9]{64}$/.test(s)).slice(0,8)
+  if(!ready||!wanted.length)return null
+  if(listed.until<Date.now())listed={until:Date.now()+4000,rows:(await payments()).rows}
+  const recent=listed.rows.filter(p=>/^pay_[a-zA-Z0-9]{6,80}$/.test(p.id)&&!(Date.now()-Date.parse(p.paid_at||p.created_at)>claimWindow))
+  let looked=0
+  for(const p of recent){
+   if(p.metadata)marks.set(p.id,p.metadata.vespera_claim||'')
+   else if(!marks.has(p.id)&&looked++<12)marks.set(p.id,(await get('payments/'+p.id))?.metadata?.vespera_claim||'')
+  }
+  if(marks.size>2000)marks.clear()
+  for(const secret of wanted){
+   const mark=hash(secret),order=recent.find(p=>marks.get(p.id)===mark)
+   const found=order&&await purchase(order.id,secret)
+   if(found)return found
+  }
+  return null
+ }
+ return {ready,live,checkout,purchase,find,check,verifyConnection,active,payments,membership}
 }

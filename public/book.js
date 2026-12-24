@@ -91,6 +91,7 @@ async function makeBook(full){
  ready.querySelector('p').textContent=saved?'It’s saved in My Vespera in this browser. Download the PDF inside to keep it for good.':full?'This browser could not save the illustrations. Download the PDF to keep them. Your chapters are in My Vespera.':'These pages live in this tab. Download the PDF to keep them.'
  if(full){
   writeClaim(null)
+  forgetOrders()
   rememberMe()
   countScreen('book')
   document.querySelectorAll(".access > .link,.access > .primary").forEach(b=>b.hidden=true)
