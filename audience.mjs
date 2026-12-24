@@ -67,7 +67,7 @@ export function audience(db,env,whop,mailReady,send=fetch){
   const textContent=[renew?'Your renewal includes a new 22-page reading.':'Your first 22-page reading is included.',
    'Your reading opens in the browser where you paid. If you closed the tab, start a new scan there: https://vesperalines.com/quiz-palm',
    'On another device, use the license key from your Whop order to open your library at https://vesperalines.com/member.html',
-   member.cancel?'Your membership is set to end on '+new Date(member.end).toISOString().slice(0,10)+' UTC.':'Next renewal: $19.99 plus applicable tax on '+new Date(member.end).toISOString().slice(0,10)+' UTC, then every '+member.every+' until canceled.',
+   member.cancel?'Your membership is set to end on '+new Date(member.end).toISOString().slice(0,10)+' UTC.':'Next renewal: $19.99, tax included, on '+new Date(member.end).toISOString().slice(0,10)+' UTC, then every '+member.every+' until canceled.',
    'Manage or cancel before renewal in Whop Orders: https://whop.com/@me/settings/orders/','Vespera · '+replyAddress(env)].join('\n\n')
   await api.request('smtp/email','POST',{sender:{email:env.REMINDER_FROM,name:'Vespera'},to:[{email:row.email}],subject,textContent,replyTo:{email:replyAddress(env),name:'Vespera Support'},htmlContent:htmlMail(subject,textContent),headers:{idempotencyKey:row.message}})
   sql('UPDATE receipts SET delivered=1 WHERE pid=?').run(row.pid)

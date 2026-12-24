@@ -386,7 +386,8 @@ test('Quiz copy has no leftover disclaimers or preset birth data',()=>{
  assert.doesNotMatch(read('quiz.js'),/"Valencia"/)
  assert.match(read('terms.html'),/symbolic entertainment/)
  // Price, renewal and cancellation stay next to the pay button.
- assert.match(read('quiz.js'),/every \$\{price\.every\}<\/b> after 7 days until I cancel/)
+ assert.match(read('quiz.js'),/Your plan renews until you cancel/)
+ assert.match(read('quiz.js'),/Then \$\{price\.then\} every \$\{price\.every\}, with a new reading each time\. Cancel any time/)
 })
 test('City search puts the likely city first',()=>{
  const cities=JSON.parse(gunzipSync(readFileSync(new URL('./public/places.bin',import.meta.url))))

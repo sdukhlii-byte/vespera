@@ -1,30 +1,7 @@
 const el=id=>document.getElementById(id)
 const sign='Aries Taurus Gemini Cancer Leo Virgo Libra Scorpio Sagittarius Capricorn Aquarius Pisces'.split(' ')
 const topics=['Heart line','Head line','Life line','Fate line','Sun','Moon','Birth time & rising sign','Heart and head','Life and fate','Relationships','Home','Career','Money habits','Turning point','A dilemma','Your practice','A letter for you']
-const focus=['Home','Career','Everyday routines','Partnership','Travel','Learning','Friendship','Family life']
-const prompts=[
- ['Ask someone at home which shared task costs them the most energy.','Offer to trade one small responsibility for a week.','What made home feel easier to return to?'],
- ['Choose a task that keeps spilling into your evening.','Agree on a clear finish line with the person who needs the work.','Which expectation turned out to be your own?'],
- ['Notice one transition in your day that feels rushed.','Put a ten-minute buffer before it twice this week.','Where did the extra space make a difference?'],
- ['Think of one small ritual you would like to share with a partner.','Describe it in a sentence and invite a different idea.','How much space did you leave for another answer?'],
- ['Choose a place nearby that you have always walked past.','Visit it without planning every minute.','What made an ordinary place feel unfamiliar?'],
- ['Pick one concept you want to explain without notes.','Teach it aloud in two minutes and mark the first gap.','Which question changed how you understood it?'],
- ['Recall a friend whose last message deserves a fuller reply.','Send a specific memory and ask about something they care about.','What did you learn by listening longer?'],
- ['Choose one story you wish you knew about your family.','Ask a relative for a detail that photos cannot show.','What would you like to pass on?']
-]
 const day=d=>new Date(d).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})
-function moonDisc(degrees){
- const c=el('moon'),g=c.getContext('2d'),a=degrees*Math.PI/180
- for(let y=-89;y<=89;y++)for(let x=-89;x<=89;x++){
-  const z=Math.sqrt(89**2-x*x-y*y)
-  if(!Number.isFinite(z))continue
-  const shade=(x*Math.sin(a)-z*Math.cos(a))/89
-  const dust=Math.sin(x*.37+y*.23)*.024+Math.sin(y*3+x*29)*.026
-  const b=shade>0?(.7+.3*Math.sqrt(shade)+dust):.14+dust*.45
-  g.fillStyle='rgb('+[251*b,211*b,179*b+10].join(',')+')'
-  g.fillRect(96+x,96+y,1,1)
- }
-}
 function show(data){
  el('enter').hidden=true
  el('inside').hidden=el('leave').hidden=false
@@ -35,12 +12,9 @@ function show(data){
  if(!data.books.length){view.innerHTML='<h1>Your first book is waiting for your hand</h1><p>Scan your palm, then paste your key on the last screen. If your scan is still open in another tab, go back there.</p><a href="/quiz-palm">Scan my palm</a>';return}
  const now=new Date(),ms=86400000,today=Math.floor(+now/ms),mon=today-(now.getUTCDay()+6)%7
  const f=data.books[0].facts
- const phase=Astronomy.MoonPhase(now)
- const phaseName=phase<1||phase>359?'New moon':Math.abs(phase-180)<1?'Full moon':Math.abs(phase-90)<1?'First quarter':Math.abs(phase-270)<1?'Last quarter':phase<90?'Waxing crescent':phase<180?'Waxing gibbous':phase<270?'Waning gibbous':'Waning crescent'
- const light=Math.round(50*(1-Math.cos(phase*Math.PI/180)))
- const moon=sign[Math.floor(Astronomy.EclipticGeoMoon(now).lon/30)]
+ const {phase,name:phaseName,light,sign:moon}=moonToday(now)
  view.innerHTML='<small>'+day(now).toUpperCase()+' · UTC</small><h1>Your sky today</h1><div class="tile"><canvas id="moon" class="crest" width="192" height="192" aria-hidden="true"></canvas><h2>'+phaseName+' in '+moon+'</h2><p>'+light+'% illuminated · Your natal Moon is '+(f.unknown?'approximately ':'')+sign[f.chart[0]]+'.</p><p>'+(moon===sign[f.chart[0]]?'The Moon is back in your birth sign. Which familiar routine would you keep?':light>65?'Choose one detail you can see more clearly today. Write down what helped you notice it.':'What could you start quietly, before asking anyone for feedback?')+'</p></div><div class="tile"><label for="weeks">WEEKLY PRACTICE</label><select id="weeks"></select><div id="exercise"></div></div>'
- moonDisc(phase)
+ moonDisc(el('moon'),phase)
  dailyPractice(data)
  const next=(Math.floor((phase+1)/90)+1)*90%360
  const time=Astronomy.SearchMoonPhase(next,now,10)
@@ -56,10 +30,10 @@ function show(data){
   const facts=book.facts,w=Math.floor(start/(7*ms)),g=facts.goals[w%facts.goals.length]??2
   const idx=(w+facts.chart[1])%4,section=book.chapters[idx],line=facts.lines[idx]
   const box=el('exercise')
-  box.innerHTML='<h2>'+focus[g]+' · '+topics[idx]+'</h2><p>'+(line[2]===1?'Your trace was faint. Treat it as an open question.':line[1]>45?'Your trace has a broad curve. Where would a detour be useful?':'Your trace follows a fairly direct path. What could you simplify?')+'</p><p></p><ol></ol>'
+  box.innerHTML='<h2>'+weekFocus[g]+' · '+topics[idx]+'</h2><p>'+(line[2]===1?'Your trace was faint. Treat it as an open question.':line[1]>45?'Your trace has a broad curve. Where would a detour be useful?':'Your trace follows a fairly direct path. What could you simplify?')+'</p><p></p><ol></ol>'
   box.querySelectorAll('p')[1].textContent=section.question
   const list=box.querySelector('ol')
-  const theme=prompts[g].slice()
+  const theme=weekPrompts[g].slice()
   const methods=['Write one line about what you hope to learn.','Ask what someone else would notice first.','Try a version that takes only five minutes.','Name a boundary before you start.','Take a picture of a place that captures the feeling.','Choose one small part to repeat on Friday.','Notice what happens when you start an hour earlier.','Set one expectation aside for a day.','Revisit an assumption from last week.','Tell someone what surprised you.','Make space by dropping one optional task.','Name one detail you would change next time.']
   theme.splice(1,0,methods[(w+facts.chart[0])%methods.length])
   const activity=book.chapters[7+(w%9)]
@@ -170,7 +144,7 @@ function dailyPractice(data){
   wrap.querySelector('b').textContent=chapters[15].question
   return
  }
- const g=book.facts.goals[0]??2,theme=prompts[g]
+ const g=book.facts.goals[0]??2,theme=weekPrompts[g]
  const tasks=[
   ['Set your focus',theme[0]+' Write down one change you would notice by the end of the week.',15],
   ['Name the feeling','Read your heart line chapter. Name one feeling that might help you decide what to do next.',0],
@@ -201,7 +175,7 @@ function dailyPractice(data){
  function draw(){
   const [name,instruction,chapter]=tasks[selected]
   const count=tasks.filter((_,i)=>done(i)).length
-  wrap.innerHTML=`<small>SEVEN DAYS · ${focus[g].toUpperCase()}</small>
+  wrap.innerHTML=`<small>SEVEN DAYS · ${weekFocus[g].toUpperCase()}</small>
    <h2>${count===7?'Your week is complete':'Your daily practice'}</h2>
    <div class="days" role="group" aria-label="Select a day"></div>
    <small>${count} OF 7 COMPLETE</small>
