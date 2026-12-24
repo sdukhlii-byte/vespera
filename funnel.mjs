@@ -1,0 +1,49 @@
+import {DatabaseSync} from 'node:sqlite'
+import {createHash,timingSafeEqual} from 'node:crypto'
+import {mkdirSync} from 'node:fs'
+import {join} from 'node:path'
+
+// Counts how many visits reach each screen. It stores totals per day and traffic
+// source, never a visitor: no IDs, answers, emails or IP addresses.
+export const screens=['home',...Array.from({length:18},(_,i)=>'s'+(i+1)),'photo','email','plan','form','paid','book']
+const known=new Set(screens),bots=/bot|crawl|spider|preview|facebookexternalhit|headless|lighthouse/i
+const digest=v=>createHash('sha256').update(v).digest()
+const dayOf=t=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid'}).format(t)
+export function funnel(env=process.env,now=Date.now){
+ const dir=env.DATA_DIR,key=(env.STATS_KEY||'').trim()
+ if(dir)mkdirSync(dir,{recursive:true})
+ const db=new DatabaseSync(dir?join(dir,'funnel.sqlite'):':memory:')
+ db.exec('PRAGMA busy_timeout=3000; CREATE TABLE IF NOT EXISTS visits(day TEXT,source TEXT,screen TEXT,n INTEGER NOT NULL,PRIMARY KEY(day,source,screen)) WITHOUT ROWID')
+ const add=db.prepare('INSERT INTO visits VALUES (?,?,?,1) ON CONFLICT DO UPDATE SET n=n+1')
+ const hits=new Map(),tries=new Map()
+ setInterval(()=>{hits.clear();tries.clear()},60000).unref()
+ const over=(map,ip,max)=>{const n=(map.get(ip)||0)+1;if(map.size>20000&&n===1)return true;map.set(ip,n);return n>max}
+ // Anyone can invent a utm_source, so a day keeps at most 40 of them.
+ function label(day,value){
+  const source=typeof value==='string'&&/^[a-z0-9][a-z0-9_.-]{0,31}$/.test(value)?value:'other'
+  const seen=db.prepare('SELECT DISTINCT source FROM visits WHERE day=?').all(day).map(r=>r.source)
+  return seen.includes(source)||seen.length<40?source:'other'
+ }
+ return async(req,res,path)=>{
+  const respond=(status,value)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(value?JSON.stringify(value):undefined)}
+  if(req.method!=='POST'||req.headers['content-type']?.split(';')[0]!=='application/json')return respond(400,{error:'Invalid request'})
+  if(req.headers['sec-fetch-site']&&req.headers['sec-fetch-site']!=='same-origin')return respond(403,{})
+  const ip=(req.headers['x-forwarded-for']||'').split(',').at(-1).trim()||req.socket?.remoteAddress||'unknown'
+  let body
+  try{let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>512)throw Error()}body=JSON.parse(raw)}catch{return respond(400,{error:'Bad request'})}
+  if(path==='/api/step'){
+   if(!known.has(body?.screen))return respond(400,{})
+   if(over(hits,ip,300))return respond(429,{})
+   if(!bots.test(req.headers['user-agent']||'bot')){
+    const day=dayOf(now())
+    add.run(day,label(day,body.from),body.screen)
+   }
+   return respond(204)
+  }
+  if(key.length<12)return respond(503,{error:'STATS_KEY'})
+  if(over(tries,ip,20))return respond(429,{})
+  const given=String(req.headers.authorization||'').replace(/^Bearer /,'')
+  if(!timingSafeEqual(digest(given),digest(encodeURIComponent(key))))return respond(403,{})
+  return respond(200,{today:dayOf(now()),rows:db.prepare('SELECT day,source,screen,n FROM visits ORDER BY day').all()})
+ }
+}

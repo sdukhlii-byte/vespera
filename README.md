@@ -2,7 +2,7 @@
 
 Node 24. Run npm test and npm start. Railway uses the provided railway.json and PORT. Health probe GET /health. No build step. Deploy this directory at repository root.
 
-The English quiz derives line geometry from the uploaded photo locally. Review uncertain lines before creating a reading. The date, time and place are used locally to calculate signs. Unknown time uses noon and omits the ascendant in the request. The free reading (insight.js) compares each palm line with a planet, runs in the browser and needs no API. Its PDF has 6 pages. The 22-page member PDF uses the same photo and reviewed line paths, with 17 generated chapters. Save it before leaving the tab. The server cannot reconstruct a lost photo or PDF. The email field is optional cover text only.
+The English quiz derives line geometry from the uploaded photo locally. Review uncertain lines before creating a reading. The date, time and place are used locally to calculate signs. Unknown time uses noon and omits the ascendant in the request. The free reading (insight.js) compares each palm line with a planet, runs in the browser and needs no API. Its PDF has 6 pages. The 22-page member PDF uses the same photo and reviewed line paths, with 17 generated chapters. Save it before leaving the tab. The server cannot reconstruct a lost photo or PDF. The email field is optional and is used to match a visitor with a purchase.
 
 ## Member configuration
 
@@ -27,6 +27,10 @@ Chapter text and derived numeric facts expire in 90 days for Whop and 30 days fo
 
 Tests use local fixtures. Provider credentials and embedded checkout need separate verification.
 Whop Elements mounts the full Checkout element for the server-validated plan after consent. Register every checkout hostname in Whop and verify the HTTPS Apple association route before testing Safari with a real Wallet. Check cancellation, bank authentication and successful return, then test a valid and revoked license. The return status only controls navigation. Never issue access from checkout parameters alone. The browser attaches the SHA-256 of a random secret to the order as metadata.vespera_claim. POST /api/claim takes the payment ID and the secret, reads the payment and membership from Whop, and returns the license key only for a paid, matching order less than 24 hours old. It needs payment:basic:read and member:basic:read on WHOP_API_KEY. If the match fails, the reader pastes the key by hand. A short-lived sessionStorage copy supports same-tab recovery. Keep the quiz and return URL on the same origin. The OpenAI client uses gpt-5.4-mini, store=false and records token counts and an estimated cost.
+
+## Funnel page
+
+/funnel.html shows how many visits reach each screen, by period and traffic source. funnel.mjs keeps daily totals in DATA_DIR/funnel.sqlite, with no visitor IDs. Set STATS_KEY (12 characters or more) to open the page. Counting works without it. Opening the page with the key stops counting visits from that browser. Days follow Madrid time. A new screen needs its name in funnel.mjs, a countScreen call and a label in public/funnel.js.
 
 ## Domain and support
 

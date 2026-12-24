@@ -453,3 +453,30 @@ test('A paid checkout opens without a key only for the browser that started it',
   assert.equal(last,429)
  }finally{server.close();rmSync(dir,{recursive:true,force:true})}
 })
+import {funnel,screens} from './funnel.mjs'
+test('Screen counts are anonymous totals behind the owner key',async t=>{
+ const dir=mkdtempSync(join(tmpdir(),'vespera-funnel-'))
+ const env={DATA_DIR:dir,STATS_KEY:'correct horse key'}
+ let api=funnel(env,()=>Date.parse('2026-12-24T23:30:00Z'))
+ const server=createServer((q,r)=>api(q,r,q.url));server.listen(0);await once(server,'listening')
+ t.after(()=>{server.close();rmSync(dir,{recursive:true,force:true})})
+ const post=(path,body,headers={})=>fetch('http://127.0.0.1:'+server.address().port+path,{method:'POST',headers:{'Content-Type':'application/json','User-Agent':'Mozilla/5.0 (iPhone)',...headers},body:JSON.stringify(body)})
+ const auth=key=>({Authorization:'Bearer '+encodeURIComponent(key)})
+ assert.equal((await post('/api/step',{screen:'s1',from:'facebook'})).status,204)
+ await post('/api/step',{screen:'s1',from:'facebook'})
+ await post('/api/step',{screen:'s2',from:'<img src=x>'})
+ await post('/api/step',{screen:'s1',from:'facebook'},{'User-Agent':'Googlebot/2.1'})
+ assert.equal((await post('/api/step',{screen:'nope'})).status,400)
+ assert.equal((await post('/api/step',{screen:'s1'},{'Sec-Fetch-Site':'cross-site'})).status,403)
+ assert.equal((await post('/api/funnel',{})).status,403)
+ assert.equal((await post('/api/funnel',{},auth('wrong horse key'))).status,403)
+ api=funnel(env,()=>Date.parse('2026-12-24T23:30:00Z')) // Totals survive a deploy.
+ const data=await (await post('/api/funnel',{},auth(env.STATS_KEY))).json()
+ assert.deepEqual(data,{today:'2026-12-25',rows:[{day:'2026-12-25',source:'facebook',screen:'s1',n:2},{day:'2026-12-25',source:'other',screen:'s2',n:1}]})
+ api=funnel({})
+ assert.equal((await post('/api/funnel',{},auth(''))).status,503)
+ // Every screen the site reports is known to the server and named on the funnel page.
+ const read=f=>readFileSync(new URL('./public/'+f,import.meta.url),'utf8'),page=read('funnel.js')
+ for(const id of screens)assert.ok(page.includes("['"+id+"'"),id)
+ for(const f of ['quiz.js','palm.js','book.js','index.html'])for(const [,id] of read(f).matchAll(/countScreen\(["'](\w+)["']\)/g))assert.ok(screens.includes(id),id)
+})
