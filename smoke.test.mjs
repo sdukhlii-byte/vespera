@@ -132,7 +132,7 @@ test('Private reading without a billing secret or volume',async t=>{
 test('Whop price, period, cancellation and private member library',async t=>{
  const dir=mkdtempSync(join(tmpdir(),'vespera-'))
  const env={DATA_DIR:dir,WHOP_API_KEY:'fake',WHOP_PRODUCT_ID:'prod_1',WHOP_VARIANT_ID:'plan_1',OPENAI_API_KEY:'fake',WHOP_SALES:'enabled'}
- const key='WHOP-TEST-TEST-TEST', m={id:'mem_1',product_id:'prod_1',variant_id:'plan_1',status:'trialing',license_key:key,current_period_start:new Date(Date.now()-10000),current_period_end:new Date(Date.now()+604800000)}
+ const key='V-TEST00-TEST0000-TEST00W', m={id:'mem_1',product_id:'prod_1',variant_id:'plan_1',status:'trialing',license_key:key,current_period_start:new Date(Date.now()-10000),current_period_end:new Date(Date.now()+604800000)}
  const v={unlimited_stock:false,stock:0,product:{id:'prod_1'},id:'plan_1',billing_period:14,billing_type:'renewal',trial_period_days:7,initial_price:1,renewal_price:19.99,currency:'usd',release_method:'buy_now',purchase_url:'https://whop.com/checkout/plan_1/'}
  let calls=0
  const past=[]
@@ -160,7 +160,7 @@ test('Whop price, period, cancellation and private member library',async t=>{
  assert.equal((await post('report',{...facts,practice:true})).status,409)
  m.cancel_at_period_end=true
  assert.equal((await (await post('library')).json()).books[0].chapters[0].body,'private book')
- assert.equal((await post('library',{},'WHOP-FAKE-FAKE-FAKE')).status,403)
+ assert.equal((await post('library',{},'V-FAKE00-FAKE0000-FAKE00W')).status,403)
  m.status='canceled'
  assert.equal((await post('library')).status,403)
  m.status='active';m.current_period_start=new Date(Date.now()-5000)
@@ -328,7 +328,7 @@ import {audience} from './audience.mjs'
 test('Brevo segments and service mail follow paid Whop receipts across restarts',async t=>{
  const db=new DatabaseSync(':memory:')
  t.after(()=>db.close())
- let rows=[],member={end:Date.now()+86400000,cancel:false,key:'WHOP-TEST-TEST-TEST'},ready=true
+ let rows=[],member={end:Date.now()+86400000,cancel:false,key:'V-TEST00-TEST0000-TEST00W'},ready=true
  const lists=[],messages=[],updates=[]
  const send=async(url,opts)=>{
   const body=opts.body&&JSON.parse(opts.body)
@@ -366,7 +366,7 @@ test('Brevo segments and service mail follow paid Whop receipts across restarts'
  await store.tick()
  assert.equal(messages.length,2)
  assert.ok(messages.every(m=>m.replyTo.email===m.sender.email))
- const door='https://vesperalines.com/member.html#access=WHOP-TEST-TEST-TEST'
+ const door='https://vesperalines.com/member.html#access=V-TEST00-TEST0000-TEST00W'
  for(const m of messages)assert.ok(m.textContent.includes(door)&&m.htmlContent.includes('href="'+door+'">Open My Vespera</a>'))
  for(const m of messages)assert.ok(m.htmlContent.includes('vespera-mail.png')&&m.htmlContent.includes('https://whop.com/@me/settings/orders/')&&m.textContent.includes('$19.99'))
  assert.deepEqual(updates.at(-1).listIds,[7,11])
@@ -428,7 +428,7 @@ test('A Whop hiccup does not close sales for visitors',async()=>{
 test('A paid checkout opens without a key only for the browser that started it',async()=>{
  const sha=v=>pixelHash('sha256').update(v).digest('hex')
  const dir=mkdtempSync(join(tmpdir(),'vespera-claim-'))
- const secret='ab'.repeat(32),key='WHOP-TEST-TEST-TEST'
+ const secret='ab'.repeat(32),key='V-TEST00-TEST0000-TEST00W'
  const m={id:'mem_1',product_id:'prod_1',variant_id:'plan_1',status:'trialing',license_key:key,current_period_start:new Date(Date.now()-10000),current_period_end:new Date(Date.now()+604800000)}
  const good={id:'pay_abc123',status:'paid',substatus:'succeeded',paid_at:new Date().toISOString(),product_id:'prod_1',variant_id:'plan_1',membership_id:'mem_1',metadata:{vespera_claim:sha(secret)}}
  let p={...good},down=false,bare=false
@@ -556,12 +556,21 @@ test('A list without order marks is completed one payment at a time',async()=>{
   if(url.includes('/payments?'))return Response.json({data:[1,2,3].map(row)})
   const id=url.split('/').pop()
   if(id.startsWith('pay_'))return Response.json({...row(id.slice(-1)),metadata:{vespera_claim:id==='pay_order2'?hash(secret):''}})
-  return Response.json({id:'mem_1',product_id:'prod_1',variant_id:'plan_1',status:'active',license_key:'WHOP-TEST-TEST-TEST',current_period_start:new Date(Date.now()-1e4),current_period_end:new Date(Date.now()+1e8)})
+  return Response.json({id:'mem_1',product_id:'prod_1',variant_id:'plan_1',status:'active',license_key:'V-TEST00-TEST0000-TEST00W',current_period_start:new Date(Date.now()-1e4),current_period_end:new Date(Date.now()+1e8)})
  })
- assert.deepEqual(await w.find([secret]),{key:'WHOP-TEST-TEST-TEST'})
+ assert.deepEqual(await w.find([secret]),{key:'V-TEST00-TEST0000-TEST00W'})
  const before=calls.length
  assert.equal(await w.find(['cd'.repeat(32)]),null)
  assert.equal(calls.length,before)
- assert.equal((await w.membership('mem_1')).key,'WHOP-TEST-TEST-TEST')
- assert.equal('key' in (await w.check('WHOP-TEST-TEST-TEST')),false)
+ assert.equal((await w.membership('mem_1')).key,'V-TEST00-TEST0000-TEST00W')
+ assert.equal('key' in (await w.check('V-TEST00-TEST0000-TEST00W')),false)
+})
+
+import {isKey} from './whop.mjs'
+test('A license key may start with anything Whop chooses',()=>{
+ for(const key of ['V-DC0000-9D000000-A1B2C3W','WHOP-ABCD12-EFGH34-IJKL56W','A1B2C3-D4E5F6-G7H8I9'])assert.ok(isKey(key),key)
+ for(const key of ['','V','mem_abc123','../memberships/mem_1','V-DC0000/9D000000-A1B2C3W','a'.repeat(48),undefined])assert.equal(isKey(key),false,String(key))
+ // The page and the server accept the same keys.
+ const shape=readFileSync(new URL('./public/book.js',import.meta.url),'utf8')
+ assert.ok(shape.includes('/^[a-zA-Z0-9]{1,24}(?:-[a-zA-Z0-9]{4,24}){2,8}$/'))
 })

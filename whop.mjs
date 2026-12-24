@@ -4,6 +4,8 @@ export const offer={initial:1,days:7,renewal:19.99,period:14,currency:'usd'}
 // Closed to new buyers. Members who joined on it keep their access: $19.99 every 30 days.
 const earlier='plan_O5zfII7ZBQbyW'
 const claimWindow=86400000
+// Whop starts a license key with letters of its own choice (V-, WHOP-, none at all).
+export const isKey=s=>typeof s==='string'&&s.length<=100&&/^[a-zA-Z0-9]{1,24}(?:-[a-zA-Z0-9]{4,24}){2,8}$/.test(s)
 export const hash=s=>createHash('sha256').update(s).digest('hex')
 export function gateway(env,send=fetch){
  const {WHOP_API_KEY:key,WHOP_PRODUCT_ID:product='prod_5TsW2MNjC6rWw',WHOP_VARIANT_ID:chosen}=env
@@ -65,7 +67,7 @@ export function gateway(env,send=fetch){
   }
  }
  async function check(token){
-  if(!ready||!/^WHOP-[a-zA-Z0-9-]{10,100}$/.test(token))return null
+  if(!ready||!isKey(token))return null
   const m=await get('memberships/'+encodeURIComponent(token))
   return access(m,token)
  }
@@ -93,7 +95,7 @@ export function gateway(env,send=fetch){
   if(!/^mem_[a-zA-Z0-9]+$/.test(ref))return null
   const m=await get('memberships/'+ref)
   const allowed=m?.id===ref?access(m):null
-  return allowed&&{...allowed,key:/^WHOP-[a-zA-Z0-9-]{10,100}$/.test(m.license_key||'')?m.license_key:''}
+  return allowed&&{...allowed,key:isKey(m.license_key)?m.license_key:''}
  }
  // Match a finished checkout to the browser that started it. The browser keeps a random
  // secret and only its hash travels with the order, so a payment ID alone opens nothing.
@@ -108,7 +110,7 @@ export function gateway(env,send=fetch){
   const ref=p.membership_id??p.membership?.id
   if(!/^mem_[a-zA-Z0-9]+$/.test(ref||''))return {pending:true}
   const m=await get('memberships/'+ref)
-  if(!m||m.id!==ref||!/^WHOP-[a-zA-Z0-9-]{10,100}$/.test(m.license_key||''))return {pending:true}
+  if(!m||m.id!==ref||!isKey(m.license_key))return {pending:true}
   return access(m)?{key:m.license_key}:null
  }
  // Whop can take the buyer away before the page learns the payment ID, so look the order

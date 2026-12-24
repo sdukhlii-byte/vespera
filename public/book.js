@@ -19,7 +19,7 @@ function addAccess(box){
 }
 // Paid in this browser: no key to hunt for, the reading opens by itself.
 async function openPurchase(box){
- box.innerHTML=`<div class="access"><h2>Your reading <em>is opening</em></h2><p role="status" id="bookStatus" data-busy="1">Confirming your payment…</p><div id="readyBook"></div><button class="primary" id="writeBook" hidden onclick="makeBook(true)">Try again</button><details id="keyNote" hidden></details></div>`+policies
+ box.innerHTML=`<div class="access"><h2>Your reading <em>is opening</em></h2><p role="status" id="bookStatus" data-busy="1">Confirming your payment…</p><div id="readyBook"></div><small>Your photo stays here. Line measurements, signs and topics are processed by OpenAI.</small><button class="primary" id="writeBook" hidden onclick="makeBook(true)">Try again</button><details id="keyNote" hidden></details></div>`+policies
  await membershipLoaded
  const key=await purchase.ready
  if(!box.isConnected)return
@@ -46,7 +46,7 @@ function keyForm(box){
  // The key form leads only for readers who came back with an order.
  box.innerHTML=`<div class="access"><p role="status" id="bookStatus"></p><div id="readyBook"></div><div id="member"></div></div>`+(keyed?policies:'')
  if(membership.enabled){
- $('#member').innerHTML=`${keyed?'<h2>Open your <em>22 pages</em></h2>':''}<p>Copy your key from <a href="https://whop.com/@me/settings/orders/" target="_blank" rel="noopener">Whop Orders</a> and paste it here. Keep it, it opens your library on any device.</p><input type="password" id="code" placeholder="WHOP-… key" aria-label="License key" autocomplete="off">${cont('makeBook(true)','Show me my reading')}<p>Your photo stays here. Line measurements, signs and topics are processed by OpenAI.</p>`
+ $('#member').innerHTML=`${keyed?'<h2>Open your <em>22 pages</em></h2>':''}<p>Copy your key from <a href="https://whop.com/@me/settings/orders/" target="_blank" rel="noopener">Whop Orders</a> and paste it here. Keep it, it opens your library on any device.</p><input type="password" id="code" placeholder="License key" aria-label="License key" autocomplete="off">${cont('makeBook(true)','Show me my reading')}<p>Your photo stays here. Line measurements, signs and topics are processed by OpenAI.</p>`
  $('#code').value=s.access||accessFromLink||''
  }
 }
@@ -54,7 +54,7 @@ async function makeBook(full){
  const status=$('#bookStatus')
  if(!status||status.dataset.busy)return
  const token=full?($('#code')?.value.trim()||purchase?.key||''):''
- if(full&&!/^[a-f0-9]{48}$/.test(token)&&!/^WHOP-[a-zA-Z0-9-]{10,100}$/.test(token)){status.textContent='That doesn’t look like a key. It starts with WHOP- and sits in your Whop order.';return}
+ if(full&&!/^[a-f0-9]{48}$/.test(token)&&!/^[a-zA-Z0-9]{1,24}(?:-[a-zA-Z0-9]{4,24}){2,8}$/.test(token)){status.textContent='That doesn’t look like a key. In Whop, open Vespera, then Software, and tap Copy next to your license key.';return}
  status.dataset.busy='1'
  let pacing
  const buttons=[...document.querySelectorAll('button')]
@@ -92,6 +92,7 @@ async function makeBook(full){
  if(full){
   writeClaim(null)
   forgetOrders()
+  clearPayCopy()
   rememberMe()
   countScreen('book')
   document.querySelectorAll(".access > .link,.access > .primary").forEach(b=>b.hidden=true)
