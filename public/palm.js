@@ -183,9 +183,6 @@ function showPhoto(box) {
     link("Adjust lines", "void 0") +
     "<footer>" +
     cont("next()", purchase ? "Yes, show me my reading" : "Yes, these are my lines") +
-    (purchase
-      ? "<small>Your photo stays here. Line measurements, signs and topics are processed by OpenAI.</small>"
-      : "") +
     "</footer>";
   $(".photo").prepend(canvas);
   let svg = $(".photo svg"),

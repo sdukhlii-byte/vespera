@@ -212,16 +212,6 @@ const later = (fn, ms) => timers.push(setTimeout(fn, ms)),
     '<button class="link" onclick="' + action + '">' + text + "</button>",
   title = (a, b = "") => "<h2>" + a + "</h2>" + (b ? "<p>" + b + "</p>" : ""),
   next = () => render(step + 1);
-function menu() {
-  $("dialog").innerHTML =
-    title(
-      "Two maps of one person",
-      "Your birth chart is the sky you were born under. Your palm is what you’ve done with it since. Vespera lays one over the other. Your photo stays on this device unless you choose to save it.",
-    ) +
-    policies + link("Start over", "this.closest('dialog').close();reset()") +
-    cont("this.closest('dialog').close()", "Close");
-  $("dialog").showModal();
-}
 const paths = {
   "♈": '<path transform="scale(0.010870 -0.010870) translate(-465.0 -362.5)" d="M430 0V488Q430 572 389.5 618.0Q349 664 276 664Q232 664 197.0 642.5Q162 621 142.0 584.5Q122 548 122 501Q122 458 141.0 424.0Q160 390 192.5 370.0Q225 350 265 350V290Q203 290 154.5 317.0Q106 344 78.5 391.5Q51 439 51 501Q51 568 79.0 618.0Q107 668 158.0 696.5Q209 725 276 725Q350 725 396.0 692.0Q442 659 465 587Q488 659 534.5 692.0Q581 725 654 725Q721 725 771.5 696.5Q822 668 850.5 618.0Q879 568 879 501Q879 439 851.5 391.5Q824 344 776.0 317.0Q728 290 665 290V350Q706 350 738.5 370.0Q771 390 789.5 424.0Q808 458 808 501Q808 548 788.0 585.0Q768 622 733.5 643.0Q699 664 654 664Q581 664 540.5 617.5Q500 571 500 488V0Z"/>',
   "♉": '<path transform="scale(0.011719 -0.011719) translate(-435.0 -365.5)" d="M435 -13Q382 -13 335.0 7.5Q288 28 252.5 63.5Q217 99 196.5 146.0Q176 193 176 246Q176 293 191.5 335.0Q207 377 236.0 412.0Q265 447 305 470Q272 492 246.5 519.0Q221 546 204 580Q181 625 162.0 647.0Q143 669 118.0 676.0Q93 683 51 683V744Q96 744 135.5 739.0Q175 734 203 705Q217 691 229.0 674.5Q241 658 251 638Q271 600 296.0 566.5Q321 533 356 519Q393 505 435 505Q476 505 513.5 522.0Q551 539 576 571Q589 588 600.0 604.5Q611 621 620 639Q638 675 668.0 705.0Q698 735 738 739Q758 741 778.5 742.5Q799 744 819 744V683Q778 683 753.0 676.0Q728 669 709.0 647.5Q690 626 667 581Q650 548 624.0 520.5Q598 493 564 470Q605 447 634.0 412.0Q663 377 678.5 335.0Q694 293 694 246Q694 192 673.5 145.0Q653 98 617.5 62.5Q582 27 535.0 7.0Q488 -13 435 -13ZM435 61Q486 61 528.0 86.0Q570 111 595.0 153.5Q620 196 620 246Q620 297 595.0 339.0Q570 381 528.0 406.0Q486 431 435 431Q385 431 342.5 406.0Q300 381 275.0 339.0Q250 297 250 246Q250 196 275.0 153.5Q300 111 342.5 86.0Q385 61 435 61Z"/>',
@@ -720,9 +710,7 @@ function render(n, how = "go") {
     (n === 1
       ? '<a class="memberHome" href="/member.html" aria-label="My Vespera" title="My Vespera"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></a><b>' +
         sigil +
-        ' Vespera</b><button aria-label="Menu" onclick="menu()">' +
-        art[5][1] +
-        "</button>"
+        ' Vespera</b><span></span>'
       : (paid && n === 17
           ? "<span></span>"
           : '<button aria-label="Back" onclick="back()">' + art[5][2] + "</button>") +
@@ -1080,7 +1068,7 @@ function offer() {
  <div class="pay locked"><div id="wallets"></div><button type="button" id="byCard">Pay by card</button><div id="cardForm" hidden></div></div>
  <button type="button" class="link" id="retryPayment" hidden>Reload payment</button>
  <p class="fine">Only ${price.first} today, tax included. Your wallet may call this week a “free trial”. The ${price.first} is its full price. Your plan renews until you cancel. <a href="/terms.html#cancel" target="_blank" rel="noopener">It’s done online</a>, no calls.</p>
- <p class="fine">By paying you agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms</a> and confirm you’re 18+ and live in the US (outside Pennsylvania).</p>`:`<p>New memberships are paused for now. Your free reading is still yours.</p>${cont('render(17)','Open my reading')}<p id="saleError" role="alert"></p>`}</div>
+ <p class="fine">By paying you agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms</a> and <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>, and confirm you’re 18+ and live in the US (outside Pennsylvania).</p>`:`<p>New memberships are paused for now. Your free reading is still yours.</p>${cont('render(17)','Open my reading')}<p id="saleError" role="alert"></p>`}</div>
  </div>
  <article class="panel"><small class="folio">01　/　YOUR PALM</small><h2>Four lines, <em>four questions</em></h2>
  <div class="scanFrame"></div>
