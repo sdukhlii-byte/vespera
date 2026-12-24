@@ -1,7 +1,7 @@
 // Reports a confirmed first payment to Meta from the server, for browsers that block the
 // pixel. The Whop payment ID is the event ID, so Meta counts both copies as one purchase.
 export function conversions(env,send=fetch){
- const token=(env.META_CAPI_TOKEN||'').trim(),pixel=(env.META_PIXEL_ID||'1309048631407264').trim(),test=(env.META_TEST_EVENT_CODE||'').trim()
+ const token=(env.META_CAPI_TOKEN||'').trim(),pixel=(env.META_PIXEL_ID||'1641050298066028').trim(),test=(env.META_TEST_EVENT_CODE||'').trim()
  const sent=new Set(),valid=v=>typeof v==='string'&&/^fb\.\d\.\d{10,16}\.[\w.-]{1,600}$/.test(v)
  return async function purchase({payment,ids,ip,agent,value}){
   // No ids object means the visitor did not allow ads measurement.
