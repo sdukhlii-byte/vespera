@@ -719,7 +719,7 @@ function render(n, how = "go") {
           )
           .join("") +
         '</div><div class="wheels"></div><p id="ageNote" role="status"></p>' +
-        cont();
+        footer();
       wheels("date", [
         ["Month", ...months],
         ["Day", ...range(31).map((i) => i + 1)],
@@ -734,8 +734,7 @@ function render(n, how = "go") {
         ) +
         timeface() +
         '<div class="wheels"></div>' +
-        link("I don’t know my birth time", "s.unknown=true;next()") +
-        cont("s.unknown=false;next()");
+        footer(link("I don’t know my birth time", "s.unknown=true;next()"), "s.unknown=false;next()");
       wheels("time", [
         range(12).map((i) => i || 12),
         range(60).map((i) => String(i).padStart(2, "0")),
@@ -804,7 +803,7 @@ function render(n, how = "go") {
           let map = $(".map");
           s.mapped = moment;
           box.innerHTML =
-            bubble(false) + '<div style="margin:auto"></div>' + trio() + cont();
+            bubble(false) + '<div style="margin:auto"></div>' + trio() + footer();
           map.classList.add("complete");
           box.children[2].append(map);
         };
