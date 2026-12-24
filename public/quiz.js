@@ -925,18 +925,19 @@ function offer() {
  <div class="leafNote">The full page goes on with the rest of this line and one question to sit with.</div>
  </div>
  <div id="plans">
- <small class="folio">THE FULL READING</small>
- <h2>That was the first paragraph.<br><em>The book has 22 pages.</em></h2>
+ <h2>Now open <em>the whole reading</em></h2>
  <div class="club planCard">
+ <div class="bookShot" aria-hidden="true"><div class="page"><canvas width="368" height="190"></canvas><i></i><i></i><i></i><i></i></div><div class="cover" style="--cover:${coverColors[s.color]||'#744857'}"><small>VESPERA</small><i>${sym(chart.trio[1])}</i><b>Your palm<br>&amp; sky</b></div></div>
  <h3>Your 22-page reading</h3>
- <ul><li>Your four palm lines, read one by one</li><li>Your Sun, Moon and rising sign</li><li>Love, home, work and money</li><li>A letter that ties it all together</li></ul>
- <p>Also included: today’s Moon, a new practice every Monday and a fresh reading with each renewal.</p>
- ${live?`<label class="agree"><input id="accept" type="checkbox"><span><b>${price.first} today</b>, then <b>${price.then} every ${price.every}</b> after 7 days until I cancel. Plus tax. I agree.</span></label>
+ <p class="lead">Written from the lines in your palm and your ${sun} Sun and ${moon} Moon.</p>
+ <ul><li>All four palm lines, one by one</li><li>Love, home, work and money</li><li>Where your hand and your sky disagree</li><li>A letter to you at the end</li></ul>
+ ${live?`<label class="plan"><input id="accept" type="checkbox"><span class="tick"></span><span class="terms"><b>First 7 days</b>Then ${price.then} every ${price.every} until I cancel. I agree.</span><strong>${price.first}</strong></label>
  <p id="saleError" role="alert"></p>
  <p id="payStatus" role="status"></p>
- <div class="payBox locked"><div id="vespera-payment"></div></div>
- <button type="button" class="primary" id="retryPayment" hidden>Reload payment</button>
- <p class="fine">By paying you confirm you’re 18 or older, a new subscriber in the US (outside Pennsylvania), and agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms</a>. <a href="/terms.html#cancel" target="_blank" rel="noopener">Cancel online</a> any time before renewal.</p>`:`<p>New memberships are paused for now. Your free reading is still yours.</p>${cont('render(17)','Open my reading')}<p id="saleError" role="alert"></p>`}</div>
+ <div class="pay locked"><div id="wallets"></div><button type="button" id="byCard">Pay by card</button><div id="cardForm" hidden></div></div>
+ <button type="button" class="link" id="retryPayment" hidden>Reload payment</button>
+ <p class="fine">Total today ${price.first}, tax included. <a href="/terms.html#cancel" target="_blank" rel="noopener">Cancel online</a> any time.</p>
+ <p class="fine">By paying you confirm you’re 18 or older, a new subscriber in the US (outside Pennsylvania), and agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms</a>.</p>`:`<p>New memberships are paused for now. Your free reading is still yours.</p>${cont('render(17)','Open my reading')}<p id="saleError" role="alert"></p>`}</div>
  </div>
  <article class="panel"><small class="folio">01　/　YOUR PALM</small><h2>Four lines, <em>four questions</em></h2>
  <div class="scanFrame"></div>
@@ -962,6 +963,9 @@ function offer() {
   const y=scrollY;offer();scrollTo(0,y)
  })
  previewChapters()
+ const shot=$('.bookShot canvas').getContext('2d')
+ shot.setTransform(1,0,0,1,-32,0)
+ bookSnapshot(shot,0,190,0)
  mountPhoto($('.hero .scanFrame'),false)(1)
  const thumb=$('.panel .scanFrame'), copy=photo.canvas.cloneNode()
  copy.getContext('2d').drawImage(photo.canvas,0,0)
@@ -1083,23 +1087,24 @@ function loadWhopElements(){
     document.head.append(script)
   })
 }
-// The payment form sits on the paywall itself. It stays locked until the reader
-// agrees to the renewal, and a tap on it points to the box that is missing.
-const whopLook={theme:{appearance:'dark',accentColor:'orange'},classes:{
+// Wallet buttons sit under the price and the card form opens on request. Both stay
+// locked until the reader picks the plan, which carries the renewal terms.
+const payTheme={appearance:'dark',accentColor:'orange'},gone={display:'none'}
+const cardLook={theme:payTheme,classes:{
   'whop-CheckoutPayButton':{backgroundColor:'#ffd0a6',color:'#2a1827',borderRadius:'18px'},
   'whop-CheckoutTotal':{color:'#ffcfac'},
-  'whop-CheckoutCompanyPurchase':{display:'none'}
+  'whop-CheckoutExpress':gone,'whop-CheckoutExpressDivider':gone,'whop-CheckoutCompanyPurchase':gone
 }}
 async function mountPayment(){
-  const box=$('.payBox')
+  const box=$('.pay')
   if(!box||closeVesperaPay)return
-  const target=$('#vespera-payment'),status=$('#payStatus'),retry=$('#retryPayment'),agree=$('#accept')
-  let handle,timer,attempt=0
+  const wallets=$('#wallets'),card=$('#cardForm'),byCard=$('#byCard'),status=$('#payStatus'),retry=$('#retryPayment'),agree=$('#accept')
+  let handles=[],order,attempt=0
+  const drop=()=>{handles.forEach(h=>{try{h.destroy()}catch{}});handles=[]}
   closeVesperaPay=()=>{
     closeVesperaPay=null
     attempt++
-    clearTimeout(timer)
-    try{handle?.destroy()}catch{}
+    drop()
     clearPayCopy()
   }
   const seen=new IntersectionObserver(entries=>{
@@ -1107,7 +1112,7 @@ async function mountPayment(){
   })
   seen.observe(box)
   const lock=()=>{
-    target.inert=!agree.checked
+    wallets.inert=card.inert=!agree.checked
     box.classList.toggle('locked',!agree.checked)
     if(!agree.checked)return
     agree.closest('label').classList.remove('missing')
@@ -1116,77 +1121,112 @@ async function mountPayment(){
   }
   agree.onchange=lock
   lock()
-  box.onclick=()=>{
-    if(agree.checked)return
-    agree.closest('label').classList.add('missing')
-    status.dataset.ask='1'
-    status.textContent='Tick the box above first, then pay.'
-    agree.closest('label').scrollIntoView({block:'center',behavior:'smooth'})
+  box.onclick=e=>{
+    if(!agree.checked){
+      agree.closest('label').classList.add('missing')
+      status.dataset.ask='1'
+      status.textContent='Tap your 7-day plan first, then pay.'
+      agree.closest('label').scrollIntoView({block:'center',behavior:'smooth'})
+    }else if(e.target===byCard)openCard()
   }
   retry.onclick=open
   open()
-  async function open(){
-    retry.hidden=true
-    const current=++attempt
-    const active=()=>box.isConnected&&attempt===current
-    clearTimeout(timer)
-    try{handle?.destroy()}catch{}
-    handle=null
-    target.replaceChildren()
+  // One order for both ways to pay: whichever finishes carries the same mark.
+  async function prepare(){
+    const res=await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(12000)})
+    if(!res.ok)throw Error()
+    const {plan}=await res.json()
+    if(!/^plan_[a-zA-Z0-9]+$/.test(plan))throw Error()
+    const hex=bytes=>[...new Uint8Array(bytes)].map(b=>b.toString(16).padStart(2,'0')).join('')
+    const id=crypto.randomUUID(),secret=hex(crypto.getRandomValues(new Uint8Array(32)))
+    const mark=hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(secret)))
+    return {plan,id,secret,mark}
+  }
+  function checkout(current,appearance,onReady){
+    const active=()=>box.isConnected&&attempt===current,{plan,id,secret,mark}=order
+    const handle=window.WhopElements().checkout.create({
+      plan,locale:'en',appearance,metadata:{vespera_claim:mark},returnUrl:location.origin+'/quiz-palm?vespera_return='+id,
+      onLoadingChange(loading){if(active()&&!loading)onReady()},
+      onComplete(result){
+        if(!active()||result?.result!=='payment')return
+        status.textContent='Payment received. Opening your reading…'
+        status.scrollIntoView({block:'center'})
+        paid=true
+        countScreen('paid')
+        const matched=/^pay_\w+$/.test(result.paymentId||'')
+        if(matched){
+          writeClaim({id,secret,from:visitSource,counted:true,payment:result.paymentId,until:Date.now()+86400000})
+          claimPurchase(secret,result.paymentId)
+        }
+        // Whop leaves this page only after an off-site step such as bank approval.
+        setTimeout(()=>{
+          if(!active())return
+          render(17)
+          if(matched)paymentNotice('You’re in. One look at your lines, and your reading opens.',false)
+          else paymentNotice('Your key is in your Whop order. Copy it, check your lines below, then paste it on the next screen to open all 22 pages.')
+        },1600)
+      }
+    })
+    handles.push(handle)
+    return handle
+  }
+  function failed(message){
+    drop()
     clearPayCopy()
-    status.textContent='Opening secure payment…'
+    order=null
+    card.hidden=true
+    byCard.hidden=true
+    retry.hidden=false
+    status.textContent=message
+  }
+  async function open(){
+    const current=++attempt,active=()=>box.isConnected&&attempt===current
+    drop()
+    clearPayCopy()
+    retry.hidden=true
+    byCard.hidden=false
+    byCard.disabled=true
+    card.hidden=true
+    wallets.replaceChildren()
+    box.classList.remove('noWallet')
+    status.textContent=''
     let message='Payment isn’t available right now and you haven’t been charged. Please try again in a few minutes.'
     try{
-      const res=await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(12000)})
-      if(!res.ok)throw Error()
-      const {plan}=await res.json()
-      if(!/^plan_[a-zA-Z0-9]+$/.test(plan)||!active())throw Error()
-      const id=crypto.randomUUID()
-      message='This tab needs temporary storage to keep your photo during checkout. Allow site storage and try again.'
-      const hex=bytes=>[...new Uint8Array(bytes)].map(b=>b.toString(16).padStart(2,'0')).join('')
-      const secret=hex(crypto.getRandomValues(new Uint8Array(32)))
-      const mark=hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(secret)))
+      const next=await prepare()
       if(!active())return
-      savePayCopy(id)
-      writeClaim({id,secret,from:visitSource,until:Date.now()+86400000})
+      order=next
+      message='This tab needs temporary storage to keep your photo during checkout. Allow site storage and try again.'
+      savePayCopy(order.id)
+      writeClaim({id:order.id,secret:order.secret,from:visitSource,until:Date.now()+86400000})
       message='Payment didn’t load. Check your connection or content blocker and try again.'
       await loadWhopElements()
       if(!active())return
-      timer=setTimeout(()=>{if(active()){status.textContent='Still loading? Check your connection, then reload payment.';retry.hidden=false}},20000)
-      handle=window.WhopElements().checkout.create({
-        plan,locale:'en',appearance:whopLook,metadata:{vespera_claim:mark},returnUrl:location.origin+'/quiz-palm?vespera_return='+id,
-        onLoadingChange(loading){if(active()&&!loading){clearTimeout(timer);retry.hidden=true;box.classList.add('ready');if(!status.dataset.ask)status.textContent=''}},
-        onComplete(result){
-          if(!active()||result?.result!=='payment')return
-          clearTimeout(timer)
-          retry.hidden=true
-          status.textContent='Payment received. Opening your reading…'
-          status.scrollIntoView({block:'center'})
-          paid=true
-          countScreen('paid')
-          const matched=/^pay_\w+$/.test(result.paymentId||'')
-          if(matched){
-            writeClaim({id,secret,from:visitSource,counted:true,payment:result.paymentId,until:Date.now()+86400000})
-            claimPurchase(secret,result.paymentId)
-          }
-          // Whop leaves this page only after an off-site step such as bank approval.
-          setTimeout(()=>{
-            if(!active())return
-            render(17)
-            if(matched)paymentNotice('You’re in. One look at your lines, and your reading opens.',false)
-            else paymentNotice('Your key is in your Whop order. Copy it, check your lines below, then paste it on the next screen to open all 22 pages.')
-          },1600)
-        }
-      })
-      // Whop asks for an emailed code when an address is prefilled, so the box stays empty.
-      handle.create('checkout').mount('#vespera-payment')
+      byCard.disabled=false
+      // A phone without a wallet gets no button here, so the card becomes the main one.
+      const check=()=>{if(active())box.classList.toggle('noWallet',(wallets.firstElementChild?.offsetHeight||0)<30)}
+      const settle=()=>{check();setTimeout(check,700);setTimeout(check,2500)}
+      checkout(current,{theme:payTheme},settle)
+        .create('expressCheckout',{layout:'vertical',onReady:settle,onError:()=>{if(active())box.classList.add('noWallet')}}).mount('#wallets')
+      setTimeout(check,6000)
     }catch{
-      if(!active())return
-      clearTimeout(timer)
-      try{handle?.destroy()}catch{}
-      clearPayCopy()
-      retry.hidden=false
-      status.textContent=message
+      if(active())failed(message)
+    }
+  }
+  function openCard(){
+    if(!order||!card.hidden)return
+    const current=attempt
+    byCard.hidden=true
+    card.hidden=false
+    card.classList.add('loading')
+    card.replaceChildren()
+    const slow=setTimeout(()=>{if(attempt===current&&box.isConnected){status.textContent='Still loading? Check your connection, then reload payment.';retry.hidden=false}},20000)
+    try{
+      // Whop asks for an emailed code when an address is prefilled, so the box stays empty.
+      checkout(current,cardLook,()=>{clearTimeout(slow);card.classList.remove('loading');retry.hidden=true}).create('checkout').mount('#cardForm')
+      card.scrollIntoView({block:'start',behavior:'smooth'})
+    }catch{
+      clearTimeout(slow)
+      failed('Payment didn’t load. Check your connection or content blocker and try again.')
     }
   }
 }

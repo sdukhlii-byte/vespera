@@ -64,10 +64,6 @@
 .edition .folio{display:block;font:600 11px O;letter-spacing:2px;color:#edbe9c}
 .edition #plans{padding:28px 0 0}
 .edition #plans .planCard{border:1px solid #e6b28c;border-radius:22px;background:linear-gradient(145deg,#412b38,#261d2c);margin:0 auto}
-.edition .ticket{display:flex;justify-content:space-between;align-items:center;text-align:left;gap:6px;border-bottom:1px solid #fff2;padding-bottom:15px}
-.ticket b{font:600 clamp(15px,4.3vw,19px) O}
-.ticket small{display:block;margin-top:3px;letter-spacing:0;font:14px O}
-.ticket strong{font:clamp(34px,10vw,44px) P}
 .edition .planCard ul{margin:16px 0 11px;text-align:left;padding-bottom:8px}
 .edition .panel{padding:28px 17px;margin:22px auto;border-radius:22px}
 .edition .panel .scanFrame{width:min(66%,240px);margin:12px auto 22px}
@@ -92,7 +88,6 @@
 .editionNote span,.edition .booklet i{font-family:S,serif}
 .emailSheet [role=status]:empty{display:none}
 .emailSheet small a{color:#ffd2af}
-#retryPayment[hidden]{display:none}
 .binding{min-height:96svh;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;padding:16px 0}
 .binding>b{display:flex;align-items:center;gap:6px;font:24px P}
 .binding>b svg{width:26px;height:26px}
@@ -152,15 +147,43 @@ dialog.reading[open]{position:fixed;inset:0;margin:auto;padding:env(safe-area-in
 .reading header button{width:76px;white-space:nowrap;letter-spacing:0}
 .reading section,.room .shelf{animation:none;padding:0}
 .reading article{padding:30px clamp(18px,6vw,42px)}
-#plans .agree{display:flex;gap:12px;align-items:flex-start;font:16px/1.45 O;color:#fff1e6;cursor:pointer;margin:6px 0 0;padding:10px;border-radius:12px}
-#plans .agree b{color:#ffcfac;font-weight:600}
-#plans .agree input{appearance:auto;flex:none;width:24px;height:24px;min-height:0;margin:0;padding:0;accent-color:#ffd0a6}
-#plans .agree.missing{outline:2px solid #ffca9e;background:#ffc58c14}
-.payBox{background:#111;border-radius:16px;overflow:hidden;min-height:420px;margin:10px calc(clamp(16px,5vw,25px)*-1 + 6px)}
-.payBox.ready{min-height:0}
-.payBox.locked{cursor:pointer}.payBox.locked #vespera-payment{pointer-events:none}
-#plans .planCard .fine{font-size:13px;color:#d9c6d1;margin:12px 0 0}
-#plans .planCard #payStatus{color:#ffd2ae;margin:8px 0;text-align:center}
-.edition #plans .planCard h3{font:clamp(26px,7.4vw,32px)/1.1 P;color:#fff4ea;margin:0;text-align:left}
-.edition #plans .planCard ul{margin:12px 0 0;padding:0;border:0}
-.edition #plans .planCard li{margin:6px 0}
+.edition #plans .planCard{padding:26px 20px 20px;text-align:center}
+.edition #plans .planCard h3{font:clamp(27px,7.6vw,33px)/1.1 P;color:#fff4ea;margin:22px 0 0}
+.edition #plans .planCard .lead{font:15px/1.45 O;color:#ecdce3;text-align:center;margin:8px auto 0;max-width:290px}
+.edition #plans .planCard ul{margin:16px auto 20px;padding:0;border:0;width:fit-content;text-align:left}
+.edition #plans .planCard li{margin:7px 0;font:15px/1.4 O;color:#fff4ea}
+.edition #plans .planCard li:before{content:'✓';color:#ffca9e}
+.bookShot{position:relative;width:236px;height:212px;margin:0 auto}
+.bookShot .cover,.bookShot .page{position:absolute;width:140px;height:196px;border-radius:4px 9px 9px 4px;box-shadow:0 14px 28px #0d0610a8}
+.bookShot .cover{left:14px;top:4px;transform:rotate(-5deg);background:radial-gradient(circle at 50% 42%,var(--cover),#241628 78%);border:1px solid #d9a483;color:#ffe2c0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:16px 8px}
+.bookShot .cover small{font:600 9px O;letter-spacing:3px;color:#ffd9b5}
+.bookShot .cover i{font:38px S,serif;width:68px;height:68px;line-height:66px;border:1px solid #ffdcaa88;border-radius:50%;box-shadow:0 0 0 5px #ffc18814}
+.bookShot .cover b{font:400 20px/1.05 P}
+.bookShot .page{right:8px;top:12px;transform:rotate(6deg);background:#fbf2e7;padding:12px 10px}
+.bookShot .page canvas{display:block;width:100%;border-radius:6px}
+.bookShot .page i{display:block;height:4px;border-radius:2px;background:#d9c3b4;margin:10px 0 0}
+.bookShot .page i:last-child{width:60%}
+#plans .plan{display:flex;align-items:center;gap:12px;text-align:left;cursor:pointer;padding:15px 14px;border:1.5px solid #ffd0a680;border-radius:16px;background:#ffffff0a;margin:0;transition:border-color .15s,background .15s}
+#plans .plan input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;margin:0;padding:0}
+#plans .plan .tick{flex:none;width:26px;height:26px;border:2px solid #ffd0a6;border-radius:50%;display:grid;place-items:center}
+#plans .plan .tick:after{content:'✓';font:700 15px/1 O;color:#2a1827;opacity:0}
+#plans .plan input:checked~.tick{background:#ffd0a6}#plans .plan input:checked~.tick:after{opacity:1}
+#plans .plan:has(input:checked){border-color:#ffd0a6;background:#ffd0a61f}
+#plans .plan:has(input:focus-visible){outline:2px solid #fff;outline-offset:2px}
+#plans .plan .terms{flex:1;font:14.5px/1.4 O;color:#f6e8e4}
+#plans .plan .terms b{display:block;font:600 17px/1.3 O;color:#fff4ea}
+#plans .plan strong{font:38px/1 P;color:#ffcfac}
+#plans .plan.missing{border-color:#fff;box-shadow:0 0 0 4px #ffd0a655;animation:nudge .4s}
+@keyframes nudge{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@media(prefers-reduced-motion:reduce){#plans .plan.missing{animation:none}}
+.pay{margin-top:12px}.pay.locked{cursor:pointer}.pay.locked #wallets,.pay.locked #cardForm{pointer-events:none}
+#wallets{min-height:55px}.pay.noWallet #wallets{min-height:0;height:0;overflow:hidden}
+#byCard{display:block;width:100%;min-height:55px;margin:10px 0 0;border-radius:14px;border:1.5px solid #ffd0a6;background:none;color:#ffe3cb;font:600 17px O;cursor:pointer}
+#byCard:disabled{opacity:.5}.pay.noWallet #byCard{margin:0;background:linear-gradient(100deg,#ffd7a8,#f0b295);color:#2a1827}
+#byCard[hidden],#cardForm[hidden],#retryPayment[hidden]{display:none}
+#cardForm{background:#111;border-radius:16px;overflow:hidden;margin:12px -12px 0;scroll-margin-top:12px}
+#cardForm.loading{min-height:320px}
+#plans .planCard .fine{font:13px/1.45 O;color:#d9c6d1;margin:12px 0 0;text-align:center}
+#plans .planCard .fine+.fine{margin-top:6px;color:#bfa9b6;font-size:12.5px}
+#plans .planCard #payStatus{color:#ffd2ae;margin:10px 0 0;text-align:center}
+#plans .planCard #saleError{margin:10px 0 0;text-align:center}
