@@ -51,6 +51,52 @@ async function makeBook(full){
  }catch(e){status.textContent=e.message||'Please try again.'}
  finally{delete status.dataset.busy;buttons.forEach(b=>b.disabled=false)}
 }
+// These opening paragraphs appear both on the paywall and on pages 5–8.
+function chapterOpening(index,metrics=lineStats()){
+ const [,arc,quality]=metrics[index]
+ const comparisons=[
+  ['Your heart line runs almost straight.','Your heart line bends gently across your palm.','Your heart line sweeps across your palm in a broad arc.'],
+  ['Your head line takes a direct path.','Your head line follows a gentle curve.','Your head line follows a pronounced curve.'],
+  ['Your life line has very little bend.','Your life line makes a gentle arc.','Your life line makes a wide sweep.'],
+  ['Your fate line traces an almost straight path.','Your fate line bends slightly along its course.','Your fate line takes a winding path.']
+ ]
+ const lead=quality===1?'Your '+names[index].toLowerCase()+' line is faint here. Treat its shape as an open question.':comparisons[index][arc>45?2:arc>12?1:0]
+ const focus=goals.indexOf(s.goals[0])
+ const themes=[
+  'At home, who notices when you’re tired of being the one who keeps the peace?',
+  'Think of the colleague whose opinion you value. What would you ask for if you knew a “no” wouldn’t harm the relationship?',
+  'Think of a small thing you do for someone every day. Would they know you meant it as a way of saying “I love you”?',
+  'Picture an ordinary Tuesday with a partner. What small gesture would make you feel chosen again?',
+  'When you imagine arriving somewhere new, who is the first person you want to tell? What would you want them to see?',
+  'Remember a teacher who made it safe to get something wrong. Who gives you that feeling now?',
+  'Think of the friend you can call without rehearsing what to say. What makes that friendship feel so easy?',
+  'Think of a time a child brought you a small worry. Did you reach for a solution or sit beside them and listen?'
+ ]
+ const sun=signs[chart.trio[1]],moon=signs[chart.trio[0]]
+ const thought=[
+  themes[focus]||'When someone you love is struggling, do you offer a plan or make room for a pause?',
+  'Picture a decision you keep revisiting. Write the answer you would give a friend, then the one you would choose for yourself. Where do they differ?',
+  'In this reading, the arc is a prompt about rhythm. Which part of an ordinary day leaves you with more energy than you had going in?',
+  'Read it alongside your '+sun+' Sun and '+moon+' Moon. Think of one turn you took because it felt right, even before you could explain it.'
+ ]
+ return lead+' '+thought[index]
+}
+ function bookPaths(g,k,only=-1){
+ photo.curves.forEach((arr,i)=>{
+ if(only>=0&&i!==only)return
+ g.strokeStyle=lineColors[i];g.lineWidth=2.5/k;g.lineCap='round';g.setLineDash(arr.weak?[3/k,5/k]:[])
+ g.stroke(new Path2D(smooth(arr)));g.setLineDash([])
+ })
+ }
+ function bookSnapshot(g,y,h,idx=-1){
+ let src=photo.canvas,pts=idx<0?photo.pts:photo.curves[idx],X=pts.map(p=>p[0]),Y=pts.map(p=>p[1])
+ let k=Math.min(348/(Math.max(...X)-Math.min(...X)+8),(h-20)/(Math.max(...Y)-Math.min(...Y)+8))
+ if(idx>=0)k*=.84
+ const cx=(Math.max(...X)+Math.min(...X))/2,cy=(Math.max(...Y)+Math.min(...Y))/2
+ g.save();g.beginPath();g.roundRect(32,y,368,h,16);g.clip();g.fillStyle='#332433';g.fillRect(32,y,368,h)
+ g.translate(216,y+h/2);g.scale(k,k);g.translate(-cx,-cy);g.drawImage(src,0,0);bookPaths(g,k,idx);g.restore()
+ }
+
 // Build a PDF locally, including photographs. Each print page is drawn at 2.5x.
 async function drawBook(chapters,notify=()=>{}){
  await document.fonts.ready
@@ -73,6 +119,7 @@ async function drawBook(chapters,notify=()=>{}){
  size-=.25
  }while(size>8)
  lines.forEach((v,i)=>text(v,34,y+size*1.36*i,size,font,color))
+ return y+lines.length*size*1.36
  }
  function stroke(x,y,x2,y2){g.strokeStyle=line;g.lineWidth=.65;g.beginPath();g.moveTo(x,y);g.lineTo(x2,y2);g.stroke()}
  function page(n,dark=false){
@@ -97,22 +144,7 @@ async function drawBook(chapters,notify=()=>{}){
  return
  }
  const pts=photo.curves.flat(),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),cx=(Math.max(...xs)+Math.min(...xs))/2,cy=(Math.max(...ys)+Math.min(...ys))/2,k=r*.8/Math.max(...pts.map(p=>Math.hypot(p[0]-cx,p[1]-cy)))
- g.save();g.translate(x,y);g.scale(k,k);g.translate(-cx,-cy);paths(k);g.restore()
- }
- function paths(k,only=-1){
- photo.curves.forEach((arr,i)=>{
- if(only>=0&&i!==only)return
- g.strokeStyle=lineColors[i];g.lineWidth=2.5/k;g.lineCap='round';g.setLineDash(arr.weak?[3/k,5/k]:[])
- g.stroke(new Path2D(smooth(arr)));g.setLineDash([])
- })
- }
- function snapshot(y,h,idx=-1){
- let src=photo.canvas,pts=idx<0?photo.pts:photo.curves[idx],X=pts.map(p=>p[0]),Y=pts.map(p=>p[1])
- let k=Math.min(348/(Math.max(...X)-Math.min(...X)+8),(h-20)/(Math.max(...Y)-Math.min(...Y)+8))
- if(idx>=0)k*=.84
- const cx=(Math.max(...X)+Math.min(...X))/2,cy=(Math.max(...Y)+Math.min(...Y))/2
- g.save();g.beginPath();g.roundRect(32,y,368,h,16);g.clip();g.fillStyle='#332433';g.fillRect(32,y,368,h)
- g.translate(216,y+h/2);g.scale(k,k);g.translate(-cx,-cy);g.drawImage(src,0,0);paths(k,idx);g.restore()
+ g.save();g.translate(x,y);g.scale(k,k);g.translate(-cx,-cy);bookPaths(g,k);g.restore()
  }
  page(1,true);wheel(216,252,144);text('Your palm & sky',216,475,48,'P',ink,'center')
  text(astro[0]+' Sun   /   '+astro[1]+' Moon',216,519,18,'P',gold,'center')
@@ -123,7 +155,7 @@ async function drawBook(chapters,notify=()=>{}){
  astro.forEach((v,i)=>{text(['SUN','MOON','RISING'][i],91+124*i,503,10,'O',gold,'center');text(v,91+124*i,533,21,'P',ink,'center',116)})
  if(s.unknown)text('The Moon may change signs during your birth day.',32,580,11)
  await finish()
- page(3,true);text('Your palm map',32,108,36,'P');snapshot(133,362)
+ page(3,true);text('Your palm map',32,108,36,'P');bookSnapshot(g,133,362)
  names.forEach((v,i)=>text(v,45+i*92,529,15,'O',lineColors[i]))
  paragraph('Dotted lines are uncertain. The traces follow the photograph and any edits you made before saving.',559,590,12);await finish()
  page(4);text('Reading the lines',32,106,35,'P')
@@ -132,8 +164,12 @@ async function drawBook(chapters,notify=()=>{}){
  await finish()
  for(const [i,chapter] of (chapters||[]).entries()){
  page(i+5,i%3===0);text(titles[i],32,105,34,'P')
- if(i<4)snapshot(125,155,i);else wheel(216,203,72,i===4?0:i===5?1:i===6?-1:i%10)
- paragraph(chapter.body,317,481,14);stroke(32,508,400,508);text('FOR REFLECTION',34,531,10,'O',gold)
+ if(i<4)bookSnapshot(g,125,155,i);else wheel(216,203,72,i===4?0:i===5?1:i===6?-1:i%10)
+ if(i<4){
+  const nextY=paragraph(chapterOpening(i,metrics),303,367,14,'P',gold)
+  paragraph(chapter.body,nextY+6,490,14)
+ }else paragraph(chapter.body,317,481,14)
+ stroke(32,508,400,508);text('FOR REFLECTION',34,531,10,'O',gold)
  paragraph(chapter.question,558,590,17,'P')
  await finish()
  }

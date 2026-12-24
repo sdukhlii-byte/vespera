@@ -99,3 +99,35 @@
 #payZone .planCard label.missing{outline:1px solid #f4ba93;outline-offset:4px;border-radius:8px;background:#ffc58c0a}
 #retryPayment[hidden]{display:none}
 #payZone .missing input{outline:2px solid #ffca9e;outline-offset:2px}
+.binding{min-height:96svh;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;padding:16px 0}
+.binding>b{display:flex;align-items:center;gap:6px;font:24px P}
+.binding>b svg{width:26px;height:26px}
+.orrery{width:min(94%,44svh,360px)}
+.orrery svg{width:100%;display:block}
+.binding h1{font:clamp(34px,10vw,44px)/1.04 P;margin:15px 0}
+.binding small{font:600 11px O;letter-spacing:1.5px;color:#edbe9c}
+.binding p{font:15px O;color:#e4ceda;min-height:2.6em}
+.binding .link{font-size:14px}
+@media(prefers-reduced-motion:no-preference){
+ .revolve{animation:orbitBind 4s cubic-bezier(.27,.2,.39,1) both}
+ .revolve.reverse{animation-direction:reverse;animation-duration:3.3s}
+ .inkTrace{stroke-dasharray:1;animation:drawBind 1.05s ease-in-out both}
+ @keyframes drawBind{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+ @keyframes orbitBind{from{transform:rotate(-60deg)}to{transform:rotate(315deg)}}
+}
+.edition .hero .link{font:15px O;margin:0;padding:4px 12px}
+#excerpt{padding:24px 4px 8px;scroll-margin-top:8px}
+#excerpt h2{margin-bottom:16px}
+.leafTabs{display:flex;gap:5px;margin:0 0 16px}
+.leafTabs button{flex:1;display:flex;justify-content:center;align-items:center;gap:5px;min-height:44px;background:#302332;border:1px solid #fff2;border-radius:20px;font:500 14px O;padding:0;color:#ffebdb}
+.leafTabs button:before{content:'';width:6px;height:6px;border-radius:50%;background:var(--ink)}
+.leafTabs button[aria-pressed=true]{border-color:var(--ink);background:#49323d;color:white}
+.leaf{border-radius:5px;background:linear-gradient(95deg,#efdfce,#fbf2e7 6%,#fff8ee 58%,#f7e9da);color:#281c28;padding:18px clamp(15px,5vw,24px);text-align:left;box-shadow:0 4px 0 -1px #b49b87,0 8px 0 -3px #f4e3cc,0 15px 35px #0e081958;transform-origin:left center}
+.leaf>div{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #cfb29f;padding-bottom:9px}
+.leaf b{font:23px P}
+.leaf small,.leaf aside{font:600 10px O;letter-spacing:1.3px;color:#85432f}
+.leaf h3{margin:16px 0 12px;font:clamp(26px,8vw,33px)/1.06 P;color:#271927}
+.leaf canvas{display:block;width:100%;height:auto;aspect-ratio:368/155}
+.edition .leaf p{font:500 clamp(20px,5.5vw,23px)/1.23 P;color:#312031;margin:16px 0;min-height:6.15em}
+.leaf aside{border-top:1px solid #cfb29f;padding-top:12px}
+.leafNote{font:14px/1.5 O;color:#e4d1d9;margin:22px 4px 0}

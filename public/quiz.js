@@ -685,25 +685,60 @@ ${cont("s.practice=true;next()", "Include the practice")}
 
 </article>`;
 }
-function analyzing() {
-  const [m, d, y] = s.date,
-    z = chart.trio[1];
-  main.innerHTML = `<div class="night"><h1>Analyzing information about you…</h1><div class="analysisBox"><div class="orb"><i class="glyph">${sym(z)}</i></div><h2>${signs[z]}</h2>${["Gender", "Date of birth", "Status", "Color"].map((l, i) => `<div class="datum" style="animation-delay:${i * 0.45}s"><b>${l}</b><span>${[["Female", "Male", "Non-binary"][s.gender], d + " " + months[m - 1].slice(0, 3) + ", " + y, s.status, s.color][i]}</span></div>`).join("")}</div></div>`;
-  later(() => {
-    let hand = handArt
-      .split('<g transform="translate(')[0]
-      .replace("0 0 320 230", "93 45 126 168")
-      .replace(/<path stroke-width="4.5".*?\/>/, "")
-      .replace('stroke-width="1.8"', 'stroke-width="2.3"');
-    $(".night").innerHTML =
-      "<h1>Mapping your<br>palm lines…</h1>" +
-      hand +
-      '<path class="draw" pathLength="1" style="animation-delay:1.55s" d="M134 134Q152 149 140 175" stroke="#c892ff" stroke-width="2.6" fill="none"/></svg></div>';
-  }, 3600);
-  later(() => {
-    $(".night").innerHTML = '<div class="loader"></div>';
-  }, 7200);
-  later(next, 7950);
+function analyzing(){
+ const pts=photo.curves.flat(),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1])
+ const cx=(Math.max(...xs)+Math.min(...xs))/2,cy=(Math.max(...ys)+Math.min(...ys))/2
+ const k=82/Math.max(1,...pts.map(p=>Math.hypot(p[0]-cx,p[1]-cy)))
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+ const sun=signs[chart.trio[1]],moon=signs[chart.trio[0]]
+ main.innerHTML=`<div class="binding"><b>${sigil} Vespera</b>
+ <div class="orrery" aria-hidden="true">
+ <svg viewBox="-160 -160 320 320">
+ <defs><radialGradient id="halo"><stop stop-color="#7b4447" stop-opacity=".65"/><stop offset="1" stop-color="#381f39" stop-opacity="0"/></radialGradient>
+ <radialGradient id="pearl" cx="30%" cy="24%" r="80%"><stop stop-color="#ffefd7"/><stop offset=".49" stop-color="#f2bc8f"/><stop offset="1" stop-color="#71374b"/></radialGradient></defs>
+ <circle r="160" fill="url(#halo)"/>
+ <g fill="none" stroke="#fdd1ac"><circle r="141" opacity=".27"/><circle r="122" opacity=".42" stroke-dasharray="1 5.388" stroke-width="5"/><circle r="104" opacity=".3"/></g>
+ <g class="revolve"><circle cy="-141" r="10" fill="url(#pearl)"/><circle cy="141" r="3" fill="#ffdbad"/></g>
+ <g class="revolve reverse"><circle cx="104" r="5" fill="url(#pearl)"/><path d="M-104 -11Q-103 0 -95 0Q-104 1 -104 11Q-105 0 -113 0Q-104 -1 -104 -11" fill="#ffdab6"/></g>
+ <g transform="scale(${k}) translate(${-cx} ${-cy})" fill="none" stroke-linecap="round">
+ ${photo.curves.map((arr,i)=>`<path class="inkTrace" d="${smooth(arr)}" stroke="${lineColors[i]}" stroke-width="${2.6/k}" pathLength="1" style="animation-delay:${i*.36}s"/>`).join('')}</g></svg></div>
+ <div><small class="folio">${sun} SUN　✦　${moon} MOON</small>
+ <h1>Preparing your<br><em>personal edition</em></h1>
+ <p role="status">Tracing your four lines…</p></div>
+ <button class="link" onclick="render(16)">Skip animation</button></div>`
+ if(!reduced){
+  later(()=>$('.binding p').textContent='Pairing your palm with your birth chart…',1150)
+  later(()=>$('.binding p').textContent='Your first pages are ready',2240)
+ }
+ later(next,reduced?150:2950)
+}
+function previewChapters(){
+ const root=$('#excerpt'),paper=root.querySelector('.leaf'),metrics=lineStats()
+ const controls=root.querySelectorAll('.leafTabs button')
+ let index=0,origin
+ const show=i=>{
+  index=(i+4)%4
+  controls.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===index)))
+  paper.querySelector('small').textContent='PAGE 0'+(index+5)+'   /   22'
+  paper.querySelector('h3').textContent='Your '+names[index].toLowerCase()+' line'
+  paper.querySelector('p').textContent=chapterOpening(index,metrics)
+  const canvas=paper.querySelector('canvas'),g=canvas.getContext('2d')
+  g.setTransform(2,0,0,2,-64,0)
+  g.clearRect(32,0,368,155)
+  bookSnapshot(g,0,155,index)
+  canvas.setAttribute('aria-label',names[index]+' line on your palm. '+description(metrics[index]))
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+   paper.animate?.([{opacity:.55,transform:'perspective(900px) rotateY(-7deg)'},{opacity:1,transform:'none'}],{duration:270,easing:'ease-out'})
+ }
+ controls.forEach((b,j)=>b.onclick=()=>show(j))
+ paper.addEventListener('touchstart',e=>{origin=e.touches.length===1?e.touches[0]:null},{passive:true})
+ paper.addEventListener('touchend',e=>{
+  if(!origin)return
+  const dx=e.changedTouches[0].clientX-origin.clientX,dy=e.changedTouches[0].clientY-origin.clientY
+  if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.5)show(index+(dx<0?1:-1))
+  origin=null
+ },{passive:true})
+ show(0)
 }
 function offer() {
  const live=membership.available, sun=signs[chart.trio[1]],moon=signs[chart.trio[0]]
@@ -722,7 +757,18 @@ function offer() {
  <div class="planet"><div class="scanFrame"></div>
  ${['Love & bonds','Your direction','Turning points','Money habits'].map((l,i)=>`<div class="tag t${i}" style="animation-delay:${i*.22+.15}s"><i>${art[3][i]}</i>${l}<small><span>Personal reading</span> ${art[5][0]}</small></div>`).join('')}</div>
  <div class="editionNote"><span>${sym(chart.trio[1])}</span> ${sun} Sun <i>✦</i> <span>${sym(chart.trio[0])}</span> ${moon} Moon</div>
- ${cont('jumpPlans()','See my full reading')}</div>
+ ${cont("document.getElementById('excerpt').scrollIntoView()",'Read my preview')}
+ ${link('View membership','jumpPlans()')}</div>
+ <div id="excerpt">
+ <small class="folio">INSIDE YOUR REPORT</small>
+ <h2>Read your <em>first lines</em></h2>
+ <div class="leafTabs" role="group" aria-label="Choose a chapter">${names.map((name,i)=>`<button style="--ink:${lineColors[i]}">${name}</button>`).join('')}</div>
+ <article class="leaf"><div><b>Vespera</b><small></small></div>
+ <h3></h3><canvas width="736" height="310" role="img"></canvas>
+ <p aria-live="polite"></p>
+ <aside>✧　CHAPTER EXCERPT</aside></article>
+ <div class="leafNote">Your complete chapters include a personal reading and a question to reflect on.</div>
+ </div>
  <div id="plans">
  <small class="folio">YOUR PERSONAL EDITION</small>
  <h2>Unlock your <em>22-page</em><br>palm &amp; birth chart report</h2>
@@ -750,6 +796,7 @@ function offer() {
  ${link('Get my free summary','render(18)')}${link('Restart','reset()')}
  <small>For reflection and entertainment</small>${policies}
  ${live?`<div class="purchase" hidden>${cont('openPlan()',label)}<small>7 days, then $19.99 every 30 days until canceled.</small></div>`:''}</article>`
+ previewChapters()
  mountPhoto($('.hero .scanFrame'),false)(1)
  const thumb=$('.panel .scanFrame'), copy=photo.canvas.cloneNode()
  copy.getContext('2d').drawImage(photo.canvas,0,0)
