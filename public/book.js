@@ -101,6 +101,9 @@ async function makeBook(full){
   clearPayCopy()
   rememberMe()
   countScreen('book')
+  $('main>.club[role=status]')?.remove()
+  // A refresh from here belongs in My Vespera. The scan is no longer in this tab.
+  history.replaceState({...history.state,book:true},'')
   document.querySelectorAll(".access > .link,.access > .primary").forEach(b=>b.hidden=true)
   if($('#member')){$("#member").hidden=true;$('#code').value=''}
  }

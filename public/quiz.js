@@ -1,4 +1,4 @@
-const policies='<div class="policies"><a href="/">Home</a><a href="#cookie-settings" data-cookies>Cookies</a><a href="/member.html" target="_blank" rel="noopener">My Vespera</a><a href="/privacy.html" target="_blank" rel="noopener">Privacy</a><a href="/terms.html" target="_blank" rel="noopener">Terms & refunds</a><a href="/terms.html#cancel" target="_blank" rel="noopener">Cancel plan</a></div>'
+const policies='<div class="policies"><a href="/">Home</a><a href="#cookie-settings" data-cookies>Cookies</a><a href="/member.html" target="_blank" rel="noopener">My Vespera</a><a href="/privacy.html" target="_blank" rel="noopener">Privacy</a><a href="/terms.html" target="_blank" rel="noopener">Terms & refunds</a></div>'
 const $ = (s) => document.querySelector(s),
   main = $("main"),
   range = (n) => Array.from({ length: n }, (_, i) => i),
@@ -45,6 +45,8 @@ function reset() {
 // evicts the page does not send the reader back to the first question.
 const quizStorage = "vespera.quiz.v1";
 let paid = false;
+// Refreshed on the price page or after it: recoverCheckout brings the scan back.
+let reopen = 0;
 // A member back for the next reading: no price, no first questions, straight to the scan.
 const again = checkoutReturn.has("again") || !!accessFromLink;
 const meStorage = "vespera.me.v1";
@@ -138,8 +140,13 @@ function saveAnswers() {
     );
   } catch {}
 }
+// The answer on the open screen is kept too, not only the finished ones.
+for (const event of ["pagehide", "visibilitychange"])
+  addEventListener(event, () => step > 1 && step < 12 && saveAnswers());
 function start() {
+  if (!backFromWhop && !again && history.state?.book) return location.replace("/member.html");
   const resume = !backFromWhop && history.state?.step;
+  if (resume > 15) reopen = resume;
   let saved;
   if (resume > 1)
     try {
@@ -672,6 +679,8 @@ function profile() {
 }
 function render(n, how = "go") {
   if (typeof closeVesperaPay === "function") closeVesperaPay();
+  // The copy kept for checkout goes once the reader leaves for an earlier screen.
+  if (step > 15 && n < 16 && !paid) clearPayCopy();
   if ($("body > dialog").open) $("body > dialog").close();
   // Animated screens are never a destination for Back.
   if (how === "pop") n = { 12: 11, 15: 14 }[n] || n;
@@ -699,7 +708,7 @@ function render(n, how = "go") {
   if(step===15&&(n===16||paid&&n===17))measure('quiz_completed')
   if(n===9||n===10)warmHand()
   if((n===11||n===13)&&!membership.available)loadMembership()
-  if(n===16&&!backFromWhop)measure('paywall_viewed')
+  if(n===16&&!backFromWhop&&!reopen)measure('paywall_viewed')
   if(n<17||!paid)countScreen('s'+n)
   step = n;
   document.body.dataset.step = n;
@@ -1220,6 +1229,10 @@ async function recoverCheckout(){
       if(payCopy())try{await restoreScan();render(18);paymentNotice(paidNotice,false)}catch{}
       return
     }
+    if(reopen&&!waiting?.payment){
+      try{await restoreScan();if(step<12)render(reopen,'init')}catch{}
+      reopen=0
+    }
     // Paid earlier in this browser, but the reading was never written.
     if(waiting?.payment)claimPurchase(waiting.secret,waiting.payment)
     else{
@@ -1363,7 +1376,6 @@ async function mountPayment(){
     document.removeEventListener('visibilitychange',recheck)
     attempt++
     drop()
-    if(!paid)clearPayCopy()
   }
   const seen=new IntersectionObserver(entries=>{
     if(entries.some(e=>e.isIntersecting)){seen.disconnect();countScreen('plan')}

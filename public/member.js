@@ -54,12 +54,12 @@ function show(data){
   card.insertAdjacentHTML('beforeend','<h2>Your palm &amp; sky</h2><button class="primary readNow">Read my chapters</button><p>Text edition · Your illustrated pages stay in the browser where you created them.</p>')
   scanCard(card,book)
   const read=card.querySelector('.readNow')
-  read.onclick=()=>Reading.open(book)
+  read.onclick=()=>openBook(book)
   Reading.load(book.device).then(pages=>{
    if(!pages||!card.isConnected)return
    read.textContent='Read my report'
    card.querySelector('p').textContent='22 illustrated pages · Saved in this browser. Download the PDF to keep a permanent copy.'
-   read.onclick=()=>Reading.open({...book,pages})
+   read.onclick=()=>openBook({...book,pages})
   })
   const download=document.createElement('button')
   download.type='button'
@@ -88,6 +88,17 @@ function show(data){
 function forget(...names){
   for(const name of names)for(const store of ['localStorage','sessionStorage'])try{window[store].removeItem('vespera.'+name+'.v1')}catch{}
 }
+// Back closes an open book first, as it does in the quiz.
+let hiding=false
+if(history.state?.book)history.replaceState(null,'')
+function openBook(book){
+ if(!history.state?.book)history.pushState({book:true},'')
+ Reading.open(book)
+ document.querySelector('dialog.reading').addEventListener('close',()=>{if(!hiding&&history.state?.book&&!document.querySelector('dialog.reading'))history.back()})
+}
+addEventListener('popstate',()=>Reading.close())
+addEventListener('pagehide',()=>{hiding=true})
+addEventListener('pageshow',()=>{hiding=false})
 const form=el('enter'),submit=form.querySelector('button')
 let locked=false,expires,token=''
 function clearView(){
@@ -202,7 +213,7 @@ async function openSaved(view){
    if(r.status===202){await new Promise(done=>setTimeout(done,3000));continue}
    if(!r.ok)throw Error((await r.json()).error)
    const book=await openLibrary(key)
-   if(book)Reading.open(book)
+   if(book)openBook(book)
    return
   }
   throw Error()
