@@ -1199,6 +1199,15 @@ async function restoreScan(id){
   photo={canvas,curves,pts:copy.pts}
 }
 const paidNotice='You’re in. All 22 pages are opening now.'
+// Paid, but this browser has no photo: My Vespera opens the reading from the saved numbers.
+async function openInLibrary(){
+  paymentNotice('Your payment is in. Opening your reading…',false)
+  const key=await purchase?.ready
+  if(step!==1)return
+  if(key)return location.replace('/member.html#access='+encodeURIComponent(key))
+  main.querySelector('.club')?.remove()
+  paymentNotice('Your payment is safe, but we couldn’t open your reading here. Tap the link in your Vespera email. Please don’t pay again.')
+}
 async function recoverCheckout(){
   const query=checkoutReturn
   const id=query.get('vespera_return')
@@ -1206,7 +1215,11 @@ async function recoverCheckout(){
   if(waiting?.from)window.visitSource=waiting.from
   if(!backFromWhop){
     payCopy() // Drops an expired one.
-    if(accessFromLink)return
+    if(accessFromLink){
+      // My Vespera sent the reader here, and this browser still has the paid scan.
+      if(payCopy())try{await restoreScan();render(18);paymentNotice(paidNotice,false)}catch{}
+      return
+    }
     // Paid earlier in this browser, but the reading was never written.
     if(waiting?.payment)claimPurchase(waiting.secret,waiting.payment)
     else{
@@ -1223,7 +1236,7 @@ async function recoverCheckout(){
       render(18)
       paymentNotice(paidNotice,false)
     }catch{
-      if(step===1)paymentNotice('Your payment is safe. This browser doesn’t have your scan, so answer the questions and scan your palm once more. All 22 pages then open by themselves.',false)
+      if(step===1)await openInLibrary()
     }
     return
   }
@@ -1257,7 +1270,7 @@ async function recoverCheckout(){
     }
   }catch{
     reset()
-    if(claiming)paymentNotice('Payment received, but this browser lost your photo. Scan your palm once more and all 22 pages open by themselves.',false)
+    if(claiming)await openInLibrary()
     else paymentNotice('We couldn’t bring this scan back. If you already paid, don’t pay again. Open the link in your Vespera email, or scan your palm once more and use the key from your order.')
   }
 }
@@ -1444,6 +1457,8 @@ async function mountPayment(){
       savePayCopy(order.id)
       writeClaim({id:order.id,secret:order.secret,from:visitSource,until:Date.now()+86400000})
       rememberOrder(order.secret)
+      // Only the numbers a reading is written from. They let it open on any device after payment.
+      fetch('/api/pending',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({mark:order.mark,facts:facts()})}).catch(()=>{})
       message='Payment didn’t load. Check your connection or content blocker and try again.'
       await loadWhopElements()
       if(!active())return
