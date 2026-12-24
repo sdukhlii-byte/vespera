@@ -1,10 +1,16 @@
 import {createHash,timingSafeEqual} from 'node:crypto'
-export const offer={initial:4.99,days:7,renewal:19.99,period:30,currency:'usd'}
+// $1 for 7 days, then $19.99 every 14 days. The site sells only while Whop agrees.
+export const offer={initial:1,days:7,renewal:19.99,period:14,currency:'usd'}
+// Closed to new buyers. Members who joined on it keep their access: $19.99 every 30 days.
+const earlier='plan_O5zfII7ZBQbyW'
 const claimWindow=86400000
 export const hash=s=>createHash('sha256').update(s).digest('hex')
 export function gateway(env,send=fetch){
- const {WHOP_API_KEY:key,WHOP_PRODUCT_ID:product='prod_5TsW2MNjC6rWw',WHOP_VARIANT_ID:variant='plan_O5zfII7ZBQbyW'}=env
+ const {WHOP_API_KEY:key,WHOP_PRODUCT_ID:product='prod_5TsW2MNjC6rWw',WHOP_VARIANT_ID:chosen}=env
+ // A leftover setting for the closed plan must not stop sales.
+ const variant=chosen&&chosen!==earlier?chosen:'plan_IPqCge8Azuv6N'
  const ready=!!(key&&env.DATA_DIR&&env.OPENAI_API_KEY&&/^prod_[a-zA-Z0-9]+$/.test(product)&&/^plan_[a-zA-Z0-9]+$/.test(variant))
+ const ours=p=>[variant,earlier].includes(p.variant_id??p.plan_id??p.plan?.id)
  const live=ready&&env.WHOP_SALES==='enabled'
  async function get(path){
   const res=await send('https://api.whop.com/api/v1/'+path,{headers:{Authorization:'Bearer '+key,'Api-Version-Date':'2026-08-21-1'},signal:AbortSignal.timeout(8000),redirect:'error'})
@@ -66,9 +72,9 @@ export function gateway(env,send=fetch){
  function access(m,token){
   if(!m)return null
   const end=Date.parse(m.current_period_end),start=Date.parse(m.current_period_start)
-  if((token&&m.license_key!==token)||(m.product_id??m.product?.id)!==product||(m.variant_id??m.plan_id??m.plan?.id)!==variant||!/^mem_[a-zA-Z0-9]+$/.test(m.id)||!['active','trialing'].includes(m.status)||!(start<=Date.now()&&end>Date.now())||[m.expires_at,m.cancels_at].some(x=>x&&Date.parse(x)<=Date.now()))return null
+  if((token&&m.license_key!==token)||(m.product_id??m.product?.id)!==product||!ours(m)||!/^mem_[a-zA-Z0-9]+$/.test(m.id)||!['active','trialing'].includes(m.status)||!(start<=Date.now()&&end>Date.now())||[m.expires_at,m.cancels_at].some(x=>x&&Date.parse(x)<=Date.now()))return null
   const id='whop:'+hash(m.id)
-  return {id,ref:m.id,code:id+':'+start,end,cancel:!!m.cancel_at_period_end,manage:/^https:\/\/whop\.com\/billing\//.test(m.manage_url)?m.manage_url:'https://whop.com/@me/settings/orders/'}
+  return {id,ref:m.id,code:id+':'+start,end,every:(m.variant_id??m.plan_id??m.plan?.id)===earlier?'30 days':'2 weeks',cancel:!!m.cancel_at_period_end,manage:/^https:\/\/whop\.com\/billing\//.test(m.manage_url)?m.manage_url:'https://whop.com/@me/settings/orders/'}
  }
  async function active(ref){
   if(!ready)throw Error('Missing configuration')
@@ -76,11 +82,11 @@ export function gateway(env,send=fetch){
   return !!(m?.id===ref&&access(m))
  }
  async function payments(after){
-  const query=new URLSearchParams({account_id:env.WHOP_ACCOUNT_ID||'biz_B4dCMYRvqajFVH',variant_id:variant,first:'100',order:'created_at',direction:'desc'})
+  const query=new URLSearchParams({account_id:env.WHOP_ACCOUNT_ID||'biz_B4dCMYRvqajFVH',first:'100',order:'created_at',direction:'desc'})
   if(after)query.set('after',after)
   const page=await get('payments?'+query)
   if(!Array.isArray(page.data))throw Error('Whop response')
-  return {rows:page.data.filter(p=>(p.product_id??p.product?.id)===product&&(p.variant_id??p.plan_id??p.plan?.id)===variant),next:page.page_info?.has_next_page?page.page_info.end_cursor:null}
+  return {rows:page.data.filter(p=>(p.product_id??p.product?.id)===product&&ours(p)),next:page.page_info?.has_next_page?page.page_info.end_cursor:null}
  }
  async function membership(ref){
   if(!/^mem_[a-zA-Z0-9]+$/.test(ref))return null
@@ -94,7 +100,7 @@ export function gateway(env,send=fetch){
   const p=await get('payments/'+payment)
   const mark=String(p?.metadata?.vespera_claim||'')
   if(!p||p.id!==payment||mark.length!==64||!timingSafeEqual(Buffer.from(mark),Buffer.from(hash(secret))))return null
-  if((p.product_id??p.product?.id)!==product||(p.variant_id??p.plan_id??p.plan?.id)!==variant)return null
+  if((p.product_id??p.product?.id)!==product||!ours(p))return null
   if(p.status!=='paid'||!p.paid_at)return ['draft','open','authorized','pending'].includes(p.status)&&!['failed','blocked','canceled'].includes(p.substatus)?{pending:true}:null
   if(['refunded','auto_refunded','dispute_lost','open_dispute','dispute_needs_response','dispute_under_review'].includes(p.substatus)||Date.now()-Date.parse(p.paid_at)>claimWindow)return null
   const ref=p.membership_id??p.membership?.id

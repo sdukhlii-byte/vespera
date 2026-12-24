@@ -1,14 +1,14 @@
 .brandMark,.sigil{display:inline-block;width:1.28em;height:1.28em;flex:none;background:url('/vespera.svg') center/contain no-repeat;vertical-align:middle}
-.brand,.room nav .brand,.reading .brand,.hero.night>b:first-child,.binding>b:first-child,#payZone>.brand{display:inline-flex;align-items:center;gap:.22em;white-space:nowrap;letter-spacing:-.043em;font-weight:400;color:#fff4e5;line-height:1}
+.brand,.room nav .brand,.reading .brand,.hero.night>b:first-child,.binding>b:first-child{display:inline-flex;align-items:center;gap:.22em;white-space:nowrap;letter-spacing:-.043em;font-weight:400;color:#fff4e5;line-height:1}
 .brandMark,.sigil{filter:drop-shadow(0 2px 6px #f4a16e24)}
 .room nav a:not(.brand){font:14px O;color:#f5cbaa}
 .room nav .brand{font-size:30px}
-#payZone>.brand,.mail>.brand{font:26px P}
+.mail>.brand{font:26px P}
 header b:has(.sigil){font:28px P;letter-spacing:-.043em;gap:.2em;justify-content:center}
 header b .sigil,.hero.night .sigil,.binding .sigil{width:1.28em;height:1.28em}
 .reading header .brand{font:24px P;letter-spacing:-.043em}
 @media(max-width:360px){.reading header .brand{font-size:20px}.room nav .brand,header b:has(.sigil){font-size:25px}.room nav a:not(.brand){font-size:12px}}
-.hero.night>b:first-child,#payZone>.brand,.mail>.brand,.binding>b:first-child{align-self:center;justify-content:center}
+.hero.night>b:first-child,.mail>.brand,.binding>b:first-child{align-self:center;justify-content:center}
 #bookStatus[data-busy]::before{content:"";display:block;width:52px;height:52px;margin:14px auto;background:url(/vespera.svg) center/contain no-repeat}
 @media(prefers-reduced-motion:no-preference){
  .brandReveal mask path{stroke-dasharray:1;animation:drawCrescent 1.15s ease-in-out both}
