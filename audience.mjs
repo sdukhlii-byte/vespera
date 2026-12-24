@@ -64,9 +64,10 @@ export function audience(db,env,whop,mailReady,send=fetch){
   if(!mailReady()||row.delivered||Date.now()-row.paid>24*hour)return
   const renew=!!row.renewed
   const subject=renew?'Your Vespera membership has renewed':'Your Vespera membership is active'
+  const library='https://vesperalines.com/member.html'+(member.key?'#access='+member.key:'')
   const textContent=[renew?'Your renewal includes a new 22-page reading.':'Your first 22-page reading is included.',
-   renew?'Sign in to My Vespera and tap Scan my palm again. We’ll lay the new lines over your last ones and show what moved: https://vesperalines.com/member.html':'Your reading opens in the browser where you paid. If you closed the tab, start a new scan there: https://vesperalines.com/quiz-palm',
-   'On another device, use the license key from your Whop order to open your library at https://vesperalines.com/member.html',
+   renew?'Open My Vespera and tap Scan my palm again. We’ll lay the new lines over your last ones and show what moved: '+library:'Open your reading here, on any device. There’s nothing to type: '+library,
+   member.key?'This link opens your library, so keep it to yourself.':'Sign in with the license key from your Whop order.',
    member.cancel?'Your membership is set to end on '+new Date(member.end).toISOString().slice(0,10)+' UTC.':'Next renewal: $19.99, tax included, on '+new Date(member.end).toISOString().slice(0,10)+' UTC, then every '+member.every+' until canceled.',
    'Manage or cancel before renewal in Whop Orders: https://whop.com/@me/settings/orders/','Vespera · '+replyAddress(env)].join('\n\n')
   await api.request('smtp/email','POST',{sender:{email:env.REMINDER_FROM,name:'Vespera'},to:[{email:row.email}],subject,textContent,replyTo:{email:replyAddress(env),name:'Vespera Support'},htmlContent:htmlMail(subject,textContent),headers:{idempotencyKey:row.message}})

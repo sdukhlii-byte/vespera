@@ -2,11 +2,13 @@
 <script>
 const accessFromLink=new URLSearchParams(location.hash.slice(1)).get('access')
 const checkoutReturn=new URLSearchParams(location.search)
-if(checkoutReturn.has('vespera_return'))history.replaceState(null,'',location.pathname)
+// Whop adds the payment to whichever address it sends the buyer back to.
+const backFromWhop=['vespera_return','payment','payment_id','paid'].some(k=>checkoutReturn.has(k))
+if(backFromWhop)history.replaceState(null,'',location.pathname)
 else if(accessFromLink)history.replaceState(null,'',location.pathname+location.search)
 </script>
 <template id="whop-analytics"><script>!function(w,d,s,u,n,a,b){if(w[n])return;a=w[n]={q:[],t:+new Date,s:[],o:u,track:function(){a.q.push([+new Date].concat([].slice.call(arguments)))},setScope:function(){a.s=[].slice.call(arguments).filter(function(x){return typeof x==="string"});a.q.push([+new Date,"setScope"].concat(a.s))},scope:function(){var c=[].slice.call(arguments);return{track:function(){a.q.push([+new Date].concat([].slice.call(arguments)).concat([{__scope:c}]))}}}};b=d.createElement(s);b.async=1;b.src=u+"/s.js";d.getElementsByTagName(s)[0].parentNode.insertBefore(b,d.getElementsByTagName(s)[0])}(window,document,"script","https://t.whop.tw","whop");whop.setScope("biz_B4dCMYRvqajFVH");whop.track("page");</script></template>
 
-<link rel="stylesheet" href="style.css?v=251224j">
+<link rel="stylesheet" href="style.css?v=251224m">
 <link rel="stylesheet" href="member.css?v=251224j"><script defer src="/cookies.js?v=251224j"></script><style>@media(max-width:939px){body[data-step="1"]:has(#consent-panel) .intro{flex:0 1 25svh;min-height:70px}body[data-step="1"]:has(#consent-panel) .instrument{width:min(34svh,100%)}}</style><link rel="icon" href="/vespera.svg" type="image/svg+xml"><link rel="stylesheet" href="/brand.css?v=3"></head><body><main></main><dialog></dialog>
-<script src="count.js?v=251224j"></script><script src="reader.js?v=251224j"></script><script src="astro.js?v=251224j"></script><script src="today.js?v=251224j"></script><script src="tz.js?v=251224j"></script><script src="sky.js?v=251224j"></script><script src="palm.js?v=251224j"></script><script src="book.js?v=251224j"></script><script src="insight.js?v=251224j"></script><script src="quiz.js?v=251224l"></script></body></html>
+<script src="count.js?v=251224j"></script><script src="reader.js?v=251224j"></script><script src="astro.js?v=251224j"></script><script src="today.js?v=251224j"></script><script src="tz.js?v=251224j"></script><script src="sky.js?v=251224j"></script><script src="palm.js?v=251224j"></script><script src="book.js?v=251224n"></script><script src="insight.js?v=251224j"></script><script src="quiz.js?v=251224n"></script></body></html>

@@ -1,20 +1,20 @@
 const escape=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const labels={
  'https://vesperalines.com/quiz-palm':'Start a new scan',
- 'https://vesperalines.com/member.html':'Open My Vespera',
  'https://whop.com/@me/settings/orders/':'Whop Orders'
 }
 function link(url){
  const confirm=url.includes('#confirm='),stop=url.includes('#stop=')
- const label=confirm?'Confirm my reminders':stop?'Stop reminders':labels[url]
+ const member=url.startsWith('https://vesperalines.com/member.html')
+ const label=confirm?'Confirm my reminders':stop?'Stop reminders':member?'Open My Vespera':labels[url]
  if(!label)return escape(url)
- const style=confirm||url.endsWith('member.html')?'display:inline-block;background:#ffd2aa;color:#291b28;padding:14px 22px;border-radius:12px;font-weight:bold;text-decoration:none':'color:#82412c;text-decoration:underline'
+ const style=confirm||member?'display:inline-block;background:#ffd2aa;color:#291b28;padding:14px 22px;border-radius:12px;font-weight:bold;text-decoration:none':'color:#82412c;text-decoration:underline'
  return '<a style="'+style+'" href="'+escape(url)+'">'+label+'</a>'
 }
 export function htmlMail(subject,text){
  const paragraphs=text.split('\n\n').map(line=>{
   const parts=line.split(/(https:\/\/(?:vesperalines\.com|whop\.com)\/[^\s]+)/g)
-  return '<p style="margin:0 0 18px">'+parts.map((s,i)=>i%2?(s.endsWith('member.html')&&parts[0]?' <br><br>':'')+link(s):escape(s).replaceAll('\n','<br>')).join('')+'</p>'
+  return '<p style="margin:0 0 18px">'+parts.map((s,i)=>i%2?(s.startsWith('https://vesperalines.com/member.html')&&parts[0]?' <br><br>':'')+link(s):escape(s).replaceAll('\n','<br>')).join('')+'</p>'
  }).join('')
  return `<!doctype html><html lang="en"><body style="margin:0;background:#f6eee7;padding:18px 10px">
  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background:#fffaf4;border-radius:18px;overflow:hidden">

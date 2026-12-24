@@ -149,9 +149,10 @@ export function service(env=process.env,run=generate,send=fetch){
   if(count>=40||claimHits.size>5000)return respond(429,{error:'Please wait a minute.'})
   claimHits.set(ip,count+1)
   let found
-  try{found=await whop.purchase(String(payload?.payment),String(payload?.secret))}
+  try{found=payload?.payment?await whop.purchase(String(payload.payment),String(payload.secret)):await whop.find(payload?.secrets)}
   catch{return respond(503,{error:'Whop is temporarily unavailable. Please retry shortly.'})}
   if(!found)return respond(403,{error:'Unable to match this payment.'})
+  if(found.key)crm?.tick() // The email with the access link leaves now, not at the next minute.
   return found.key?respond(200,{key:found.key}):respond(202,{pending:true})
  }
  if(path==='/api/reminder-link')return practice.action(payload||{},respond)
