@@ -675,6 +675,8 @@ function render(n, how = "go") {
   if ($("body > dialog").open) $("body > dialog").close();
   // Animated screens are never a destination for Back.
   if (how === "pop") n = { 12: 11, 15: 14 }[n] || n;
+  // Nobody who has paid sees the price again.
+  if (paid && n === 16) n = 17;
   if (n > 2 && !s.date.every(Boolean)) n = 1;
   else if (n > 4 && !s.place) n = 4;
   else if (n > 11 && !photo) n = 11;
@@ -1138,18 +1140,22 @@ function jumpPlans() {
 var closeVesperaPay
 const payStorage='vespera.checkout.v1'
 function clearPayCopy(){
-  try{sessionStorage.removeItem(payStorage)}catch{}
+  for(const store of ['localStorage','sessionStorage'])try{window[store].removeItem(payStorage)}catch{}
 }
 function savePayCopy(id){
   const {gender,date,time,place,unknown,status,goals,color,element,practice,email}=s
   const curves=photo.curves.map(points=>({points,weak:!!points.weak,adjusted:!!points.adjusted}))
   const quiz={gender,date,time,place,unknown,status,goals,color,element,practice,email}
-  // Large photos can exceed the tab quota, so step the quality down before giving up.
-  for(const quality of [.95,.8,.6])try{
-    return sessionStorage.setItem(payStorage,JSON.stringify({
-      id,expires:Date.now()+1800000,quiz,image:photo.canvas.toDataURL('image/jpeg',quality),pts:photo.pts,curves
+  // Any tab of this browser can finish a paid reading. Large photos can exceed the
+  // quota, so step the quality down, then keep the copy in this tab only.
+  clearPayCopy()
+  let failure
+  for(const store of ['localStorage','sessionStorage'])for(const quality of [.95,.8,.6])try{
+    return window[store].setItem(payStorage,JSON.stringify({
+      id,expires:Date.now()+86400000,quiz,image:photo.canvas.toDataURL('image/jpeg',quality),pts:photo.pts,curves
     }))
-  }catch(e){if(quality===.6)throw e}
+  }catch(e){failure=e}
+  throw failure
 }
 function paymentNotice(message,withOrders=true){
   const note=document.createElement('div')
@@ -1166,10 +1172,19 @@ function paymentNotice(message,withOrders=true){
   orders.textContent='Get my key'
   note.append(orders)
 }
-// Bring back the photo and answers this tab held when the buyer left to pay.
+function payCopy(){
+  for(const store of ['localStorage','sessionStorage'])try{
+    const copy=JSON.parse(window[store].getItem(payStorage))
+    if(copy?.expires>Date.now())return copy
+    window[store].removeItem(payStorage)
+  }catch{}
+  return null
+}
+// Bring back the photo and answers this browser held when the buyer left to pay.
+// They stay saved until the paid reading is written.
 async function restoreScan(id){
-  const copy=JSON.parse(sessionStorage.getItem(payStorage))
-  if(!copy||id&&copy.id!==id||copy.expires<Date.now()||!copy.image.startsWith('data:image/jpeg;base64,'))throw Error()
+  const copy=payCopy()
+  if(!copy||id&&copy.id!==id||!copy.image.startsWith('data:image/jpeg;base64,'))throw Error()
   const img=new Image()
   img.src=copy.image
   await Promise.all([img.decode(),membershipLoaded])
@@ -1183,19 +1198,20 @@ async function restoreScan(id){
   calc()
   photo={canvas,curves,pts:copy.pts}
 }
-const paidNotice='You’re in. One look at your lines, and your reading opens.'
+const paidNotice='You’re in. All 22 pages are opening now.'
 async function recoverCheckout(){
   const query=checkoutReturn
   const id=query.get('vespera_return')
   const waiting=readClaim()
   if(waiting?.from)window.visitSource=waiting.from
   if(!backFromWhop){
-    if(accessFromLink)return clearPayCopy()
+    payCopy() // Drops an expired one.
+    if(accessFromLink)return
     // Paid earlier in this browser, but the reading was never written.
     if(waiting?.payment)claimPurchase(waiting.secret,waiting.payment)
     else{
       const from=step,key=await findOrder()
-      if(!key)return clearPayCopy()
+      if(!key)return
       if(step!==from)return openOrder(key)
       openOrder(key)
       countScreen('paid')
@@ -1203,13 +1219,11 @@ async function recoverCheckout(){
     const from=step
     try{
       await restoreScan()
-      clearPayCopy()
       if(step!==from)return
-      render(17)
+      render(18)
       paymentNotice(paidNotice,false)
     }catch{
-      clearPayCopy()
-      if(step===1)paymentNotice('Your paid reading is waiting. Answer the questions, scan your palm and all 22 pages open by themselves.',false)
+      if(step===1)paymentNotice('Your payment is safe. This browser doesn’t have your scan, so answer the questions and scan your palm once more. All 22 pages then open by themselves.',false)
     }
     return
   }
@@ -1230,7 +1244,6 @@ async function recoverCheckout(){
   if(claiming&&['succeeded','success'].includes(outcome)&&!waiting?.counted)countScreen('paid')
   try{
     await restoreScan(id)
-    clearPayCopy()
     if(step!==1)return
     paid=!declined
     if(declined){
@@ -1238,12 +1251,11 @@ async function recoverCheckout(){
       jumpPlans()
       $('#saleError').textContent='That payment didn’t go through. Check Whop Orders before you try again. Your reading is still here.'
     }else{
-      render(17)
+      render(claiming?18:17)
       if(claiming)paymentNotice(paidNotice,false)
       else paymentNotice('Your key is in your Whop order. Copy it, check your lines below, then paste it on the next screen to open all 22 pages.')
     }
   }catch{
-    clearPayCopy()
     reset()
     if(claiming)paymentNotice('Payment received, but this browser lost your photo. Scan your palm once more and all 22 pages open by themselves.',false)
     else paymentNotice('We couldn’t bring this scan back. If you already paid, don’t pay again. Open the link in your Vespera email, or scan your palm once more and use the key from your order.')
@@ -1327,8 +1339,8 @@ async function mountPayment(){
     if(!key||paid||!box.isConnected)return
     openOrder(key)
     countScreen('paid')
-    render(17)
-    paymentNotice('You’re in. One look at your lines, and your reading opens.',false)
+    render(18)
+    paymentNotice(paidNotice,false)
   }
   addEventListener('pageshow',recheck)
   document.addEventListener('visibilitychange',recheck)
@@ -1338,7 +1350,7 @@ async function mountPayment(){
     document.removeEventListener('visibilitychange',recheck)
     attempt++
     drop()
-    clearPayCopy()
+    if(!paid)clearPayCopy()
   }
   const seen=new IntersectionObserver(entries=>{
     if(entries.some(e=>e.isIntersecting)){seen.disconnect();countScreen('plan')}
@@ -1394,8 +1406,8 @@ async function mountPayment(){
         // Whop leaves this page only after an off-site step such as bank approval.
         setTimeout(()=>{
           if(!active())return
-          render(17)
-          if(matched)paymentNotice('You’re in. One look at your lines, and your reading opens.',false)
+          render(matched?18:17)
+          if(matched)paymentNotice(paidNotice,false)
           else paymentNotice('Your key is in your Whop order. Copy it, check your lines below, then paste it on the next screen to open all 22 pages.')
         },1600)
       }
