@@ -23,3 +23,9 @@ export function htmlMail(subject,text){
  <tr><td align="center" style="padding:18px;border-top:1px solid #ecddd2;color:#684e54;font:14px Arial,sans-serif"><a style="color:#684e54" href="https://vesperalines.com/member.html">My Vespera</a>　·　<a style="color:#684e54" href="https://vesperalines.com/privacy.html">Privacy</a></td></tr>
  </table></body></html>`
 }
+
+// Leave unset once the domain mailbox accepts inbound mail.
+export function replyAddress(env){
+ const email=env.BREVO_REPLY_TO?.trim()
+ return /^[^\s@<>]{1,64}@[a-z0-9.-]{1,180}\.[a-z]{2,24}$/i.test(email||'')?email:env.REMINDER_FROM
+}

@@ -255,7 +255,7 @@ test('Practice access, progress, confirmation, revocation and unsubscribe',async
  db.prepare('INSERT INTO library VALUES (?,?,?,?,?)').run('a','r','{"practice":true}',Date.now(),Date.now()+86400000)
  const messages=[]
  let active=true
- const store=practiceStore(db,{BREVO_API_KEY:'local',REMINDER_FROM:'reminder@example.org'},
+ const store=practiceStore(db,{BREVO_API_KEY:'local',REMINDER_FROM:'reminder@example.org',BREVO_REPLY_TO:'support@example.org'},
   {active:async ref=>active&&ref==='mem_1'},async (url,options)=>{
    assert.equal(url,'https://api.brevo.com/v3/smtp/email')
    messages.push(JSON.parse(options.body))
@@ -287,6 +287,7 @@ test('Practice access, progress, confirmation, revocation and unsubscribe',async
  await store.tick()
  assert.equal(messages.length,2)
  assert.match(messages[1].subject,/Day 2/)
+ assert.ok(messages.every(m=>m.replyTo.email==='support@example.org'&&m.sender.email==='reminder@example.org'))
  assert.ok(messages[1].htmlContent.includes('vespera-mail.png')&&messages[1].htmlContent.includes('#stop='))
  store.action({action:'stop',token:messages[1].textContent.match(/#stop=([a-f0-9]{48})/)[1]},reply)
  assert.equal(store.state('r').mail,'off')
@@ -360,6 +361,7 @@ test('Brevo segments and service mail follow paid Whop receipts across restarts'
  rows.unshift({...p,id:'pay_2',paid_at:new Date(Date.now()+1).toISOString(),billing_reason:'subscription_cycle'})
  await store.tick()
  assert.equal(messages.length,2)
+ assert.ok(messages.every(m=>m.replyTo.email===m.sender.email))
  for(const m of messages)assert.ok(m.htmlContent.includes('vespera-mail.png')&&m.htmlContent.includes('https://whop.com/@me/settings/orders/')&&m.textContent.includes('$19.99'))
  assert.deepEqual(updates.at(-1).listIds,[7,11])
  member.cancel=true

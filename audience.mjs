@@ -1,4 +1,4 @@
-import {htmlMail} from './mail.mjs'
+import {htmlMail,replyAddress} from './mail.mjs'
 import {randomUUID} from 'node:crypto'
 import {brevo} from './crm.mjs'
 const hour=3600000
@@ -68,8 +68,8 @@ export function audience(db,env,whop,mailReady,send=fetch){
    'Return to your quiz tab to review your lines and read online. Downloading the PDF is optional. If you closed the tab, start a new scan at https://vesperalines.com/quiz-palm before generating your first reading.',
    'Find your Vespera license key in Whop Orders. Use it to unlock the report and open your chapter library at https://vesperalines.com/member.html',
    member.cancel?'Your membership is set to end on '+new Date(member.end).toISOString().slice(0,10)+' UTC.':'Next renewal: $19.99 plus applicable tax on '+new Date(member.end).toISOString().slice(0,10)+' UTC, then every 30 days until canceled.',
-   'Manage or cancel before renewal in Whop Orders: https://whop.com/@me/settings/orders/','Vespera · support@vesperalines.com'].join('\n\n')
-  await api.request('smtp/email','POST',{sender:{email:env.REMINDER_FROM,name:'Vespera'},to:[{email:row.email}],subject,textContent,htmlContent:htmlMail(subject,textContent),headers:{idempotencyKey:row.message}})
+   'Manage or cancel before renewal in Whop Orders: https://whop.com/@me/settings/orders/','Vespera · '+replyAddress(env)].join('\n\n')
+  await api.request('smtp/email','POST',{sender:{email:env.REMINDER_FROM,name:'Vespera'},to:[{email:row.email}],subject,textContent,replyTo:{email:replyAddress(env),name:'Vespera Support'},htmlContent:htmlMail(subject,textContent),headers:{idempotencyKey:row.message}})
   sql('UPDATE receipts SET delivered=1 WHERE pid=?').run(row.pid)
  }
  async function reconcile(person){

@@ -1,4 +1,4 @@
-import {htmlMail} from './mail.mjs'
+import {htmlMail,replyAddress} from './mail.mjs'
 import {randomBytes,randomUUID} from 'node:crypto'
 import {hash} from './whop.mjs'
 
@@ -22,7 +22,7 @@ export function practiceStore(db,env,whop,send=fetch){
  async function mail(email,subject,textContent){
   const r=await send('https://api.brevo.com/v3/smtp/email',{method:'POST',redirect:'error',signal:AbortSignal.timeout(12000),
    headers:{'api-key':env.BREVO_API_KEY,'Content-Type':'application/json'},
-   body:JSON.stringify({sender:{name:'Vespera',email:env.REMINDER_FROM},to:[{email}],subject,textContent,htmlContent:htmlMail(subject,textContent),headers:{idempotencyKey:randomUUID()}})})
+   body:JSON.stringify({sender:{name:'Vespera',email:env.REMINDER_FROM},to:[{email}],subject,textContent,replyTo:{email:replyAddress(env),name:'Vespera Support'},htmlContent:htmlMail(subject,textContent),headers:{idempotencyKey:randomUUID()}})})
   if(!r.ok)throw Error('Mail service unavailable')
  }
  function action({token,action},reply){
