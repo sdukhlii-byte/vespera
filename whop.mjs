@@ -1,4 +1,6 @@
 import {createHash,timingSafeEqual} from 'node:crypto'
+import {readFileSync,writeFileSync} from 'node:fs'
+import {join} from 'node:path'
 // $1 for 7 days, then $19.99 every 14 days. The site sells only while Whop agrees.
 export const offer={initial:1,days:7,renewal:19.99,period:14,currency:'usd'}
 // Closed to new buyers. Members who joined on it keep their access: $19.99 every 30 days.
@@ -48,6 +50,44 @@ export function gateway(env,send=fetch){
  async function checkout(){
   if(!live)return null
   return planIssues(await get(planPath),true).length?null:variant
+ }
+ // Whop drops the first week for anyone it takes for an earlier buyer, even under a new
+ // email, and asks $20.99 where the page says $1. A checkout configuration can keep the
+ // week for everyone. One is made, remembered on the volume and reused. Without it the
+ // site sells through the plain variant.
+ let link={id:'',until:0},making
+ const isLink=s=>/^ch_[a-zA-Z0-9]{1,80}$/.test(s||'')
+ const rightLink=c=>isLink(c?.id)&&c.trial_eligibility==='always'&&c.mode==='payment'&&c.variant?.id===variant&&Number(c.variant.initial_price)===offer.initial&&Number(c.variant.trial_period_days)===offer.days&&Number(c.variant.renewal_price)===offer.renewal&&Number(c.variant.billing_period)===offer.period
+ const note=join(env.DATA_DIR||'.','checkout-link.txt')
+ async function configuration(path,body){
+  const res=await send('https://api.whop.com/api/v1/checkout_configurations'+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+key,'Api-Version-Date':'2026-12-23',...body&&{'Content-Type':'application/json'}},body:body&&JSON.stringify(body),signal:AbortSignal.timeout(8000),redirect:'error'})
+  if(res.status===404&&!body)return null
+  if(!res.ok)throw Object.assign(Error('Whop unavailable'),{status:res.status})
+  return res.json()
+ }
+ async function renewLink(){
+  let id=link.id
+  if(!id)try{id=readFileSync(note,'utf8').trim()}catch{}
+  try{
+   if(isLink(id)){
+    if(rightLink(await configuration('/'+id))){link={id,until:Date.now()+600000};return}
+    link={id:'',until:0}
+   }
+   const made=await configuration('',{account_id:env.WHOP_ACCOUNT_ID||'biz_B4dCMYRvqajFVH',mode:'payment',variant_id:variant,trial_eligibility:'always',redirect_url:'https://vesperalines.com/quiz-palm?paid=1'})
+   if(!rightLink(made))throw Error('terms')
+   link={id:made.id,until:Date.now()+600000}
+   try{writeFileSync(note,made.id)}catch{}
+   console.log('Vespera checkout: first week for every buyer')
+  }catch(e){
+   // Keep a link that worked a moment ago, and do not ask Whop again for every visitor.
+   link.until=Date.now()+60000
+   console.warn('Vespera checkout link unavailable: '+(e.status||e.message))
+  }
+ }
+ async function checkoutLink(){
+  if(!live)return ''
+  if(link.until<Date.now())await (making??=renewLink().finally(()=>{making=null}))
+  return link.id
  }
  async function verifyConnection(){
   if(!key)return {configured:false}
@@ -147,5 +187,5 @@ export function gateway(env,send=fetch){
   }
   return recent
  }
- return {ready,live,checkout,purchase,find,orderMark,check,verifyConnection,active,payments,membership}
+ return {ready,live,checkout,checkoutLink,purchase,find,orderMark,check,verifyConnection,active,payments,membership}
 }
