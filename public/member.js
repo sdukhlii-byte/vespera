@@ -51,6 +51,7 @@ function show(data){
   const card=document.createElement('div');card.className='tile'
   card.innerHTML='<small>'+day(book.created).toUpperCase()+' · '+sign[book.facts.chart[1]].toUpperCase()+' SUN</small>'
   card.insertAdjacentHTML('beforeend','<h2>Your palm &amp; sky</h2><button class="primary readNow">Read my chapters</button><p>Text edition · Your illustrated pages stay in the browser where you created them.</p>')
+  scanCard(card,book)
   const read=card.querySelector('.readNow')
   read.onclick=()=>Reading.open(book)
   Reading.load(book.device).then(pages=>{
@@ -135,9 +136,14 @@ form.onsubmit=e=>{e.preventDefault();const key=el('pass').value.trim();if(key)op
 addEventListener('pagehide',clearView)
 addEventListener('pageshow',e=>{if(e.persisted)openLibrary()})
 // The link in the welcome email signs the reader in without typing the key.
-const mailed=new URLSearchParams(location.hash.slice(1)).get('access')
-if(mailed)history.replaceState(null,'',location.pathname)
-openLibrary(mailed||undefined)
+function mailedKey(){
+ const key=new URLSearchParams(location.hash.slice(1)).get('access')
+ if(key)history.replaceState(null,'',location.pathname)
+ return key||undefined
+}
+openLibrary(mailedKey())
+// The same link opened again in a tab that already shows this page.
+addEventListener('hashchange',()=>{const key=mailedKey();if(key)openLibrary(key)})
 
 // The key travels in the address fragment, which never reaches a server and is removed on arrival.
 function scanAgain(){location.href='/quiz-palm?again=1'+(token?'#access='+encodeURIComponent(token):'')}
@@ -151,6 +157,27 @@ function nextScan(data,shelf){
   tile.innerHTML='<small>NEXT READING</small><h2>Opens '+day(data.end)+'</h2><p>Scan the same hand in the same light, and we’ll lay the new lines over these.</p>'
  }else return
  shelf.querySelector('h1').after(tile)
+}
+// The member's own palm on the card: from this browser first, from Vespera if they kept it there.
+async function scanCard(card,book){
+ const mine=token
+ let blob=await Reading.scan(book.device)
+ // Readings opened before scans were kept apart have the palm map page.
+ if(!blob){const pages=await Reading.load(book.device);if(pages)blob=new Blob([pages[2]],{type:'image/jpeg'})}
+ const local=!!blob
+ if(!blob&&book.scan)blob=await Reading.kept(book.device,mine)
+ if(!blob||!card.isConnected)return
+ const url=URL.createObjectURL(blob),figure=document.createElement('figure'),img=new Image()
+ figure.className='palmScan'
+ img.alt='Your palm on '+day(book.created)
+ img.onload=img.onerror=()=>URL.revokeObjectURL(url)
+ img.src=url
+ figure.append(img)
+ card.querySelector('h2').after(figure)
+ const keep=document.createElement('div')
+ keep.className='keep'
+ card.append(keep)
+ if(blob.size<=400000||book.scan)Reading.keeper(keep,book.device,local?blob:null,book.scan,mine)
 }
 function thenAndNow(before,after,shelf){
  const rows=palmShifts(before.facts.lines,after.facts.lines),moved=rows.filter(r=>r.moved).length

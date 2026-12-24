@@ -574,3 +574,52 @@ test('A license key may start with anything Whop chooses',()=>{
  const shape=readFileSync(new URL('./public/book.js',import.meta.url),'utf8')
  assert.ok(shape.includes('/^[a-zA-Z0-9]{1,24}(?:-[a-zA-Z0-9]{4,24}){2,8}$/'))
 })
+
+test('A palm scan is kept only on request and opens only for its member',async t=>{
+ const dir=mkdtempSync(join(tmpdir(),'vespera-scan-'))
+ const member=(n,key)=>({id:'mem_'+n,product_id:'prod_1',variant_id:'plan_1',status:'active',license_key:key,current_period_start:new Date(Date.now()-1e4),current_period_end:new Date(Date.now()+1e9)})
+ const people={'V-AAAA00-AAAA0000-AAAA00W':member(1,'V-AAAA00-AAAA0000-AAAA00W'),'V-BBBB00-BBBB0000-BBBB00W':member(2,'V-BBBB00-BBBB0000-BBBB00W')}
+ const env={DATA_DIR:dir,WHOP_API_KEY:'fake',WHOP_PRODUCT_ID:'prod_1',WHOP_VARIANT_ID:'plan_1',OPENAI_API_KEY:'fake'}
+ const chapters=Array.from({length:17},()=>({body:'A quiet line of text that is long enough to pass.',question:'What next?'}))
+ const api=service(env,async()=>chapters,async url=>{const m=people[decodeURIComponent(url.split('/').pop())];return m?Response.json(m):new Response('',{status:404})})
+ const server=createServer((q,r)=>api(q,r,q.url)).listen(0,'127.0.0.1');await once(server,'listening')
+ t.after(()=>{server.close();rmSync(dir,{recursive:true,force:true})})
+ const post=async(path,body,key,headers={})=>{
+  const r=await fetch('http://127.0.0.1:'+server.address().port+'/api/'+path,{method:'POST',headers:{'Content-Type':'application/json',...(key?{Authorization:'Bearer '+key}:{}),...headers},body:JSON.stringify(body)})
+  return {status:r.status,data:await r.json(),cookie:r.headers.get('set-cookie')?.split(';')[0]}
+ }
+ const [a,b]=Object.keys(people)
+ const facts={chart:[1,2,3],unknown:false,goals:[0],lines:[[100,20,0],[100,20,0],[100,60,0],[50,8,1]],practice:false}
+ const made=await post('report',facts,a);assert.equal(made.status,200)
+ const reading=made.data.device.id
+ const photo=Buffer.concat([Buffer.from([0xff,0xd8,0xff,0xe0]),Buffer.alloc(120000,7)]).toString('base64')
+ const save={action:'save',reading,image:photo,agree:true}
+ assert.equal((await post('library',{},a)).data.books[0].scan,false)
+ assert.equal((await post('scan',{...save,agree:false},a)).status,400)
+ assert.equal((await post('scan',{...save,image:Buffer.alloc(900,1).toString('base64')},a)).status,400)
+ assert.equal((await post('scan',{...save,image:'<script>'},a)).status,400)
+ assert.equal((await post('scan',save)).status,401)
+ assert.equal((await post('scan',save,b)).status,404)
+ assert.equal((await post('scan',save,a,{'Sec-Fetch-Site':'cross-site'})).status,403)
+ assert.equal((await post('scan',{action:'open',reading},a)).status,404)
+ assert.equal((await post('scan',save,a)).status,200)
+ const library=await post('library',{},a,{'X-Vespera-Library':'open'})
+ assert.equal(library.data.books[0].scan,true)
+ assert.equal((await post('scan',{action:'open',reading},a)).data.image,photo)
+ // The short library session opens it too, and nobody else does.
+ assert.equal((await post('scan',{action:'open',reading},null,{Cookie:library.cookie})).data.image,photo)
+ assert.equal((await post('scan',{action:'open',reading},b)).status,404)
+ assert.equal((await post('scan',{action:'delete',reading},b)).status,404)
+ const disk=new DatabaseSync(join(dir,'readings.sqlite'))
+ const row=disk.prepare('SELECT data FROM scans').get()
+ assert.equal(Buffer.from(row.data).includes(Buffer.alloc(64,7)),false)
+ assert.equal((await post('scan',{action:'delete',reading},a)).status,200)
+ assert.equal(disk.prepare('SELECT COUNT(*) n FROM scans').get().n,0)
+ assert.equal((await post('library',{},a)).data.books[0].scan,false)
+ // A reset license key leaves a copy nobody can open, so it goes.
+ await post('scan',save,a)
+ const fresh='V-CCCC00-CCCC0000-CCCC00W';people[fresh]=member(1,fresh);delete people[a]
+ assert.equal((await post('scan',{action:'open',reading},fresh)).status,404)
+ assert.equal(disk.prepare('SELECT COUNT(*) n FROM scans').get().n,0)
+ disk.close()
+})

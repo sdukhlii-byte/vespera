@@ -48,13 +48,67 @@ const Reading=(()=>{
  const key=d=>crypto.subtle.importKey('raw',Uint8Array.from(atob(d.key),a=>a.charCodeAt(0)),'AES-GCM',false,['encrypt','decrypt'])
  async function save({device:d,pages}){
   try{
-   const iv=crypto.getRandomValues(new Uint8Array(12))
    const lengths=new Uint32Array(pages.map(p=>p.length))
-   const bytes=await new Blob([lengths,...pages]).arrayBuffer()
-   const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},await key(d),bytes)
-   await store(d.id,{data,iv,expires:d.expires})
+   await seal(d,d.id,new Blob([lengths,...pages]))
    return true
   }catch{return false}
+ }
+ async function seal(d,id,blob){
+  const iv=crypto.getRandomValues(new Uint8Array(12))
+  const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},await key(d),await blob.arrayBuffer())
+  await store(id,{data,iv,expires:d.expires})
+ }
+ // The palm photo with its four lines, for the card in My Vespera.
+ const saveScan=(d,blob)=>seal(d,d.id+':scan',blob).then(()=>true,()=>false)
+ async function scan(d){
+  try{
+   const {data,iv}=await store(d.id+':scan')
+   return new Blob([await crypto.subtle.decrypt({name:'AES-GCM',iv},await key(d),data)],{type:'image/jpeg'})
+  }catch{return null}
+ }
+ // Saved on every device only after the member asks for it.
+ async function keep(d,action,blob,token){
+  const body={action,reading:d.id}
+  if(blob){
+   body.agree=true
+   body.image=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result.split(',')[1]);r.onerror=reject;r.readAsDataURL(blob)})
+  }
+  const headers={'Content-Type':'application/json'}
+  if(token)headers.Authorization='Bearer '+token
+  const r=await fetch('/api/scan',{method:'POST',headers,body:JSON.stringify(body),signal:AbortSignal.timeout(30000)})
+  if(!r.ok)throw Error((await r.json().catch(()=>({}))).error||'Please try again.')
+  return r.json()
+ }
+ async function kept(d,token){
+  try{
+   const {image}=await keep(d,'open',null,token)
+   return new Blob([Uint8Array.from(atob(image),a=>a.charCodeAt(0))],{type:'image/jpeg'})
+  }catch{return null}
+ }
+ const promise='We store your palm photo with its lines, encrypted, only to show it to you here. It goes when this reading expires, after 90 days, or the moment you delete it. <a href="/privacy.html#scan" target="_blank" rel="noopener">Privacy</a>'
+ // One button that saves the scan for every device, or takes it back.
+ function keeper(box,d,blob,saved,token){
+  const paint=note=>{
+   if(!saved&&!blob){ // Deleted from a device that had no copy of its own.
+    box.innerHTML='<p class="fine" role="status">Your scan is deleted.</p>'
+    box.parentElement.querySelector('.palmScan')?.remove()
+    return
+   }
+   box.innerHTML='<button type="button" class="keepScan">'+(saved?'Delete my scan from Vespera':'Keep my scan on all my devices')+'</button><p class="fine">'+(saved?'Your scan is saved. Open My Vespera on any device to see it.':promise)+'</p><p class="fine" role="status"></p>'
+   box.lastChild.textContent=note||''
+   const button=box.querySelector('button')
+   button.onclick=async()=>{
+    if(saved&&button.dataset.sure!=='1'){button.dataset.sure='1';button.textContent='Tap again to delete it';return}
+    button.disabled=true
+    box.lastChild.textContent=saved?'Deleting…':'Saving…'
+    try{
+     await keep(d,saved?'delete':'save',saved?null:blob,token)
+     saved=!saved
+     paint(saved?'':'Deleted. This browser still has its own copy.')
+    }catch(e){button.disabled=false;box.lastChild.textContent=/fetch|abort|time/i.test(e.message)?'No connection. Please try again.':e.message}
+   }
+  }
+  paint()
  }
  async function load(d){
   try{
@@ -128,5 +182,5 @@ const Reading=(()=>{
   document.body.append(modal)
   render(i);modal.showModal();document.documentElement.classList.add('readingOpen')
  }
- return {open,save,load,close:()=>current?.close()}
+ return {saveScan,scan,kept,keeper,open,save,load,close:()=>current?.close()}
 })()
