@@ -378,3 +378,39 @@ test('Brevo segments and service mail follow paid Whop receipts across restarts'
  assert.equal(messages.length,2)
  assert.ok(updates.every(x=>!('emailBlacklisted' in x)&&x.unlinkListIds.every(i=>i>=6&&i<=11)))
 })
+
+test('Quiz copy has no leftover disclaimers or preset birth data',()=>{
+ const read=f=>readFileSync(new URL('./public/'+f,import.meta.url),'utf8')
+ const shown=['index.html','quiz-palm.html','quiz.js','palm.js','book.js','reader.js'].map(read).join('\n')
+ assert.doesNotMatch(shown,/entertainment|100% accurate|rare spark/i)
+ assert.doesNotMatch(read('quiz.js'),/"Valencia"/)
+ assert.match(read('terms.html'),/symbolic entertainment/)
+ // Price, renewal and cancellation stay next to the pay button.
+ assert.match(read('quiz.js'),/Renews at \$19\.99 every 30 days after day 7 until you cancel/)
+})
+test('City search puts the likely city first',()=>{
+ const cities=JSON.parse(gunzipSync(readFileSync(new URL('./public/places.bin',import.meta.url))))
+ const source=readFileSync(new URL('./public/sky.js',import.meta.url),'utf8')
+ const part=source.slice(source.indexOf('let loading, cityNames'),source.indexOf('function loadPlaces'))
+ const country=new Intl.DisplayNames(['en'],{type:'region'}),place=c=>[c[0],c[4],country.of(c[1])].filter(Boolean).join(', ')
+ const find=new Function('cities','country','place',part+';cityNames=cities.map(c=>plainName(c[0]));return findCities')(cities,country,place)
+ for(const [query,expected] of [['houston','Houston, Texas'],['los angeles','Los Angeles, California'],['miami','Miami, Florida'],['austin, tx','Austin, Texas'],['portland maine','Portland, Maine'],['st louis','St. Louis, Missouri'],['washington','Washington, District of Columbia'],['malaga','Málaga, Andalusia'],['kiev','Kyiv, Kyiv City']])
+  assert.ok(place(find(query)[0]).startsWith(expected),query+' → '+place(find(query)[0]))
+})
+test('A Whop hiccup does not close sales for visitors',async()=>{
+ const dir=mkdtempSync(join(tmpdir(),'vespera-config-'))
+ let fail=true,calls=0
+ const plan={id:'plan_O5zfII7ZBQbyW',product:{id:'prod_5TsW2MNjC6rWw'},currency:'usd',billing_type:'recurring',initial_price:4.99,renewal_price:19.99,billing_period:30,trial_period_days:7,release_method:'buy_now',visibility:'visible',unlimited_stock:true}
+ const api=service({WHOP_API_KEY:'k',WHOP_SALES:'enabled',OPENAI_API_KEY:'x',DATA_DIR:dir},undefined,async()=>{calls++;if(fail)throw Error('offline');return Response.json(plan)})
+ const config=async()=>{let body;await api({method:'GET',headers:{}},{writeHead(){},setHeader(){},end(v){body=JSON.parse(v)}},'/api/config');return body.available}
+ const now=Date.now
+ try{
+  assert.equal(await config(),false)
+  fail=false;Date.now=()=>now()+6000
+  const before=calls
+  assert.deepEqual(await Promise.all([config(),config()]),[true,true])
+  assert.equal(calls,before+1)
+  fail=true;Date.now=()=>now()+70000
+  assert.equal(await config(),true)
+ }finally{Date.now=now}
+})

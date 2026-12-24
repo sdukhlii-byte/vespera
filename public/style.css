@@ -1859,3 +1859,21 @@ section:has(#matches button) .geo {
 .emailSheet input{font-size:16px}
 .emailSheet{padding-bottom:max(18px,env(safe-area-inset-bottom))}
 .metrics .feature{font-size:13px;padding:8px 0}
+
+/* Quiz fixes, December 2026 */
+.club a{color:#ffd2ae}
+.envelope{display:grid;place-items:center}
+.envelope svg{width:34px;height:34px;margin:0;position:static}
+#ageNote{color:#ffc0a8;font-size:14px;min-height:1.5em;margin:6px 0 0}
+#notice.problem{color:#ffe0bf;border:1px solid #e6b28c;border-radius:14px;padding:12px 14px;background:#3a2735}
+.reading .mode[hidden]{display:block!important;visibility:hidden}
+.sale.edition .booklet div{background:radial-gradient(circle,var(--cover,#744857),#301f32 72%)}
+.opening h1{text-wrap:balance}
+@media(max-width:939px){.opening h1{font-size:clamp(31px,9.3vw,42px)}}
+@media(max-height:620px) and (max-width:939px){.opening h1{font-size:28px}.opening .small{margin-top:7px}}
+@media(max-height:620px) and (max-width:939px){body:has(#consent-panel) .opening .kicker{display:none}body:has(#consent-panel) .gender button{height:72px}}
+@media(min-width:940px){
+ .opening h1{text-wrap:balance}
+ [data-step="1"] .policies{justify-content:flex-start}
+}
+@media(max-height:800px){main .map{width:min(210px,56vw,25vh)}}

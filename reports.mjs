@@ -82,13 +82,14 @@ export function service(env=process.env,run=generate,send=fetch){
  const emailHits=new Map()
  setInterval(()=>emailHits.clear(),60000).unref()
  let cachedUntil=0,available=false
+ // Visitors who arrive together share one check. A Whop hiccup keeps the last
+ // known answer and retries soon, so it does not close sales for a minute.
+ let checking
+ const refresh=()=>checking??=whop.checkout().then(plan=>{available=!!plan;cachedUntil=Date.now()+60000},()=>{cachedUntil=Date.now()+5000}).finally(()=>{checking=null})
  return async(req,res,path)=>{
  const respond=(status,value)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(value))}
  if(path==='/api/config'&&req.method==='GET'){
- if(whop.live&&cachedUntil<Date.now()){
- cachedUntil=Date.now()+60000
- available=!!await whop.checkout().catch(()=>null)
- }
+ if(whop.live&&cachedUntil<Date.now())await refresh()
  return respond(200,{enabled,plans,offer,available,whop:whop.ready})
  }
  if(path==='/api/checkout'&&req.method==='POST'&&req.headers['content-type']==='application/json'){
@@ -160,7 +161,7 @@ export function service(env=process.env,run=generate,send=fetch){
  if(!row)return respond(403,{error:'Access expired.'})
  if(!validFacts(payload))return respond(400,{error:'Check the scan and birth chart.'})
  const fingerprint=createHash('sha256').update(JSON.stringify(payload,Object.keys(payload).sort())).digest('hex')
- if(row.fingerprint&&row.fingerprint!==fingerprint)return respond(409,{error:'This code belongs to a different reading.'})
+ if(row.fingerprint&&row.fingerprint!==fingerprint)return respond(409,{error:'This key already opened a reading this period. Find it in My Vespera.'})
  if(row.body){remember();return respond(200,{device:device(code,row.expires),chapters:JSON.parse(row.body)})}
  if(!db.prepare('UPDATE reports SET busy=?,fingerprint=? WHERE code=? AND busy<? AND body IS NULL').run(Date.now()+180000,fingerprint,code,Date.now()).changes)return respond(202,{pending:true})
  try{
