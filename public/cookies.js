@@ -1,16 +1,13 @@
 (()=>{
  const key='vespera-consent-v1',gpc=navigator.globalPrivacyControl===true
- // US law lets a site measure ads until the visitor says no, so nobody there is asked first.
- // Everywhere else the answer comes before the pixels.
- const zone=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch{return ''}})()
- const inUS=/^(US\/|America\/(New_York|Detroit|Chicago|Menominee|Denver|Boise|Phoenix|Los_Angeles|Anchorage|Juneau|Sitka|Metlakatla|Yakutat|Nome|Adak|Louisville|Indianapolis|Fort_Wayne|Indiana\/|Kentucky\/|North_Dakota\/)|Pacific\/Honolulu$)/.test(zone)
+ // The pixels run until the visitor turns them off in cookie settings. Global Privacy Control turns them off too.
  function choice(){
   if(gpc)return 'essential'
   try{
    const {until,value}=JSON.parse(localStorage.getItem(key))
    if(until>Date.now()&&['analytics','essential'].includes(value))return value
   }catch{}
-  if(inUS)return 'analytics'
+  return 'analytics'
  }
  const pixel=document.getElementById('whop-analytics')
  let loaded=false
