@@ -506,7 +506,7 @@ function profile() {
     '<small>Modality</small></div><div class="orb"><i class="glyph">' +
     sym(z) +
     "</i></div><div><em>" +
-    (pol ? "♀" : "♂") +
+    (pol ? "♀︎" : "♂︎") +
     "</em><br>" +
     (pol ? "Feminine" : "Masculine") +
     "<small>Polarity</small></div></div><details><summary>Your details</summary>" +
@@ -887,6 +887,7 @@ function offer() {
   'What your heart line says <em>when nobody’s asking</em>',
   'It’s complicated. <em>Your lines aren’t.</em>'
  ][statusList.indexOf(s.status)]||'Your first lines <em>are in</em>'
+ const match=compare()
  const chapters=[
  ['Your heart line','Do they know how you show it?'],
  ['Your head line','When do you trust your first answer?'],
@@ -919,16 +920,17 @@ function offer() {
  <div class="club planCard">
  ${live?`<div class="ticket"><div><b>My Vespera</b><small>First 7 days</small></div><strong>$4.99</strong></div>`:''}
  <ul><li><b>All 22 pages</b> · Your four lines, your Sun, Moon and rising sign, then love, home, work and money. Read online, keep the PDF.</li><li><b>Today’s Moon, daily</b> · Its phase and sign next to your ${moon} Moon.</li><li><b>A new practice every Monday</b> · Drawn from your own pages.</li><li><b>A fresh reading each renewal</b> · Scan again and set it beside your last 90 days of chapters.</li></ul>
- <p>${live?renewal+' Cancel online, no calls.':'New memberships are paused for now. Your free five pages are still yours.'}</p>
+ <p>${live?renewal+' Cancel online, no calls.':'New memberships are paused for now. Your free reading is still yours.'}</p>
  ${cont('openPlan()',label)}<p id="saleError" role="alert"></p></div>
  </div>
  <article class="panel"><small class="folio">01　/　YOUR PALM</small><h2>Four lines, <em>four questions</em></h2>
  <div class="scanFrame"></div>
  ${lineStats().map((row,i)=>`<div class="lineRow" style="--ink:${lineColors[i]}"><b>${chapters[i][0]}</b><small>${description(row)}</small><p>${chapters[i][1]}</p></div>`).join('')}
  ${link('Adjust my lines','render(17)')}</article>
- <article class="panel"><small class="folio">02　/　YOUR SKY</small><h2>The sky <em>you were given</em></h2>${trio()}
- <p>${skyPull()} Your Sun and your Moon each get a page of their own.</p>
- ${cont('jumpPlans()','Read both pages')}</article>
+ <article class="panel"><small class="folio">02　/　HAND AND SKY</small><h2>${agreement(match)}</h2>
+ <p>Each line on your palm has a planet that speaks for the same thing. Here is where yours line up.</p>
+ ${match.map(r=>`<div class="matchRow" style="--ink:${r.color}"><div><b>${r.line} line</b><small>${r.planet}</small></div><span class="verdict ${r.verdict===null?'':r.verdict?'yes':'no'}">${r.word}</span></div>`).join('')}
+ ${cont('jumpPlans()','Tell me why')}</article>
  <article class="panel"><small class="folio">03　/　MY VESPERA</small>
  <h2>Same sign, different hand, <em>different book</em></h2>
  <div class="booklet"><div style="--cover:${coverColors[s.color]||'#744857'}"><small>✧　VESPERA</small><b>${sun}</b><i>${sym(chart.trio[1])}</i><small>PALM &amp; SKY　 /　22 PAGES</small></div></div>
@@ -938,7 +940,7 @@ function offer() {
  <details><summary>How do I open my 22 pages?</summary>They open by themselves. Pay, check your lines, and start reading. You also get a key that opens My Vespera on any other device. Illustrated pages stay in this browser, so download the PDF to keep them.</details>
  <details><summary>How do I cancel?</summary>Open Whop Orders and cancel before the next renewal. You keep access until the end of the period you paid for.</details>
  <details><summary>Who sees my photo?</summary>Nobody but you. It never leaves this device. Even the pages with your palm on them stay in your browser.</details></div>
- ${link('Read my free five pages','render(18)')}${link('Start over','reset()')}${policies}
+ ${link('Read my free reading','render(18)')}${link('Start over','reset()')}${policies}
  ${live?`<div class="purchase" hidden>${cont('openPlan()',label)}<small>$4.99 for 7 days, then $19.99 every 30 days until you cancel.</small></div>`:''}</article>`
  if(!live)loadMembership().then(()=>{
   if(!membership.available||step!==16||!$('.sale'))return
@@ -989,7 +991,7 @@ function paymentNotice(message,withOrders=true){
   orders.href='https://whop.com/@me/settings/orders/'
   orders.target='_blank'
   orders.rel='noopener'
-  orders.textContent='Get my key ↗'
+  orders.textContent='Get my key'
   note.append(orders)
 }
 async function recoverCheckout(){
