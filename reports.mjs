@@ -17,25 +17,26 @@ const strings=(...names)=>({type:'object',additionalProperties:false,required:na
 const list=(items,n)=>({type:'array',minItems:n,maxItems:n,items})
 // Longest text each field may have. A page shrinks its type a little, never past these.
 const limits={hook:120,body:980,turn:420,action:300,question:150}
-// Every chapter has a job in the story and its own everyday setting, so no two repeat.
+// Every chapter has a name in the answer, a job in the story, a scene and an action of its own.
+// The names tie each text to its page: a plain list once came back shifted by one.
 const plots=[
- 'Heart line. How they show love. Setting: a message typed, softened and sent, or not sent.',
- 'Head line. How they decide. Setting: a decision that has stayed open for weeks, in tabs, notes or lists.',
- 'Life line. Where their strength goes. Setting: a weekday evening after everyone has asked for something.',
- 'Fate line. How they hold or change direction. Setting: explaining their choices to a relative at a table.',
- 'Sun sign. The side people meet first. Setting: walking into a room where they know two people.',
- 'Moon sign. What they need when nobody is watching. Setting: the first ten minutes at home, door closed.',
- 'Rising sign: the first impression. If it is Unknown, write about being hard to place, and never guess the sign. Setting: a stranger’s wrong guess about them.',
- 'Heart line and head line together. When feeling and reason want different things. Setting: a purchase, a trip or a favor they agreed to too fast or too late.',
- 'Life line and fate line together. Pace against direction. Setting: a Sunday spent on the wrong thing for good reasons.',
- 'Relationships. What closeness asks of them, for someone single or not. Setting: a small silence in a car or a kitchen.',
- 'Home and family. The role they were handed. Setting: a family chat, a holiday, a chore that is always theirs.',
- 'Working life. What they are good at and what they hide behind it. Setting: a meeting where they knew the answer.',
- 'Money habits. What spending or saving protects. Setting: a small purchase they explained to someone, or to themselves. No advice about money products.',
- 'A turning point. The climax. The thread stops working for them, and they have to choose. Name the moment plainly, slow it down, and show both sides of the door.',
- 'One realistic dilemma. Two good options, each with a price, laid out fairly. Do not choose for them. Give them a way to tell which price they would rather pay.',
- 'A seven-day practice. Why seven small moves work better on this reader than one big promise.',
- 'Personal letter. Speak from one person to another. Use two line observations and one goal, return to the thread, and let it loosen. End on one clear thing to do, said simply.'
+ ['heart_line','How they show love.','late at night, a message to someone close, softened twice before it is sent.','send one sentence in its first version.'],
+ ['head_line','How they decide.','a lunch break with a decision that has stayed open for weeks, and two lists that say different things.','decide one small open thing within ten minutes and tell nobody until it is done.'],
+ ['life_line','Where their strength goes.','a weekday evening when one more person asks for one more favor.','turn down one request with two words and no reason.'],
+ ['fate_line','How they hold or change direction.','a relative at a family table asks what the plan is.','write their direction in one line and put it where only they will see it.'],
+ ['sun_sign','The Sun sign: the side people meet first.','arriving at a party where they know two people.','give an opinion in a group before hearing anyone else’s.'],
+ ['moon_sign','The Moon sign: what they need when nobody is watching.','the first ten minutes after the front door closes.','protect ten quiet minutes, with something for the body to do.'],
+ ['rising_sign','The rising sign: the first impression. If it is Unknown, write about being hard to place and never guess the sign.','a stranger in a line or on a train takes them for someone they are not.','ask one friend what they thought of them the first day they met.'],
+ ['heart_and_head','The heart line and the head line together: when feeling and reason want different things.','something booked or agreed to after midnight, and the confirmation email the next morning.','answer the next invitation with “I’ll tell you tomorrow” and use the night.'],
+ ['life_and_fate','The life line and the fate line together: pace against direction.','a Sunday when everything got done except the one thing that mattered.','book one hour in the calendar for that one thing and treat it like a doctor’s visit.'],
+ ['relationships','Love and closeness, for someone single or not. What being close asks of them.','a silence in a parked car, engine off, nobody getting out.','ask someone close one question and listen to the end without fixing anything.'],
+ ['home_and_family','Home and family: the role they were handed and never applied for.','the family group chat before a holiday, and the job that is always theirs.','hand one job to someone else, with a day attached, and let them do it badly.'],
+ ['working_life','Work: what they are good at, and what they hide behind it.','a meeting where they knew the answer and heard somebody else say it.','speak within the first five minutes of the next meeting or class.'],
+ ['money_habits','Money: what spending or saving protects. No advice about financial products.','a small purchase they explained to the cashier, or to themselves on the way home.','buy or skip one small thing and explain it to nobody.'],
+ ['turning_point','The climax of the book. The habit that used to protect them stops working, and they have to choose.','return to the message from the first chapter. The first version is still in the drafts, and the reply to the soft version has just arrived. Slow this moment down to seconds. Show what happens if they put the phone away and what happens if they don’t.','leave the screen: call, or go and say it in person.'],
+ ['dilemma','A realistic dilemma: two good options, each with a price, laid out fairly. Do not choose for them. Give them one way to tell which price they would rather pay.','someone they love needs them on the same day they had promised to themselves.','write both prices on paper, sleep, and cross one out in the morning.'],
+ ['practice','Why seven small moves work better on this reader than one big promise.','a notebook or an app from an earlier fresh start, last opened on day nine.','choose a fixed minute of the day for the seven moves and tie it to something they already do.'],
+ ['letter','A personal letter, from one person to another, written as “I” to “you”. Use two line observations and one goal, come back to the message in the drafts, and let the whole thing loosen.','no new scene.','one clear thing to do today, said simply, and different from every action above.']
 ]
 export function validFacts(f){
  const nums=(a,n,m)=>Array.isArray(a)&&a.length===n&&a.every(v=>Number.isInteger(v)&&v>=0&&v<=m)
@@ -44,49 +45,54 @@ export function validFacts(f){
 export async function generate(f,key,send=fetch,previous=null){
  const signs='Aries Taurus Gemini Cancer Leo Virgo Libra Scorpio Sagittarius Capricorn Aquarius Pisces Unknown'.split(' ')
  const input={moon:signs[f.chart[0]],sun:signs[f.chart[1]],ascendant:f.unknown?'Unknown':signs[f.chart[2]],approximateTime:f.unknown,goals:f.goals.map(j=>['family harmony','career','wellbeing','marriage','travel','education','friends','children'][j])}
- const describe=lines=>lines.map(([span,arc,quality],i)=>({line:topics[i],spanPercentOfKnuckleWidth:span,arcExcessPercent:arc/10,source:['estimated','indistinct','adjusted by reader'][quality]}))
- input.lines=describe(f.lines)
- if(previous)input.previousReading={daysAgo:previous.days,lines:describe(previous.lines)}
+ // Shapes go out in the same words the page prints, so a chapter cannot contradict its own picture.
+ const shape=arc=>arc>45?'wide curve':arc>12?'gentle curve':'nearly straight',size=span=>span>110?'long':span<60?'short':'medium length'
+ input.lines=f.lines.map(([span,arc,quality],i)=>({line:topics[i],shape:shape(arc),length:size(span),...(quality===1?{trace:'faint in the photo, an open question'}:{})}))
+ if(previous)input.sinceLastScan={daysAgo:previous.days,lines:f.lines.map((now,i)=>{
+  const then=previous.lines[i],longer=now[0]/Math.max(1,then[0]),bend=now[1]-then[1]
+  return topics[i]+': '+(now[2]===1||then[2]===1?'cannot be compared':[longer>=1.2?'longer':longer<=.8?'shorter':'',bend>=15?'more curved':bend<=-15?'straighter':''].filter(Boolean).join(' and ')||'steady')
+ })}
  input.thread=bookThread(f.lines)
  input.alreadyPrinted=f.lines.map((line,i)=>topics[i]+': '+lineSecret(i,line).join(' '))
- const plan=plots.slice();if(!f.practice)plan[15]='An evening reflection. One quiet habit for the end of the day that fits this hand.'
- const style=`You write Vespera books: a palm and birth chart reading that someone paid for and reads on a phone at night. American English. Address the reader as you. The voice is a sharp, kind friend who notices things and says them plainly.
+ const plan=plots.map(p=>p.slice())
+ if(!f.practice)plan[15]=['practice','An evening reflection: one quiet habit for the end of the day that fits this hand.','the last light they switch off at night.','keep one question by the bed and answer it with one line.']
+ const style=`You write Vespera books: a palm and birth chart reading that someone paid for and reads on a phone at night. American English, always with contractions. Address the reader as you. The voice is a sharp, kind friend who notices things and says them plainly. If a sentence would sound odd said out loud across a table, write it again.
 
-THE STORY. All ${sections} chapters are one story about the thread in the input. Chapters 1 to 4 plant it in the lines. 5 to 7 show who the reader is in public and in private. 8 to 13 show what the thread costs and gives on ordinary days. 14 is where it turns. 15 puts a real choice on the table. 16 makes it small enough to do. 17 closes it. Let the thread show through scenes. Never call it a thread, a theme or a tension, and never quote it.
+THE STORY. All ${sections} chapters are one story about the thread in the input. The four line chapters plant it. The three sign chapters show who the reader is in public and in private. The next six show what the thread costs and gives on ordinary days. In turning_point it breaks open. The last three let the reader out. Let it show through scenes. Never call it a thread, a theme or a tension, and never quote it.
 
 EVERY CHAPTER HAS
 hook: one statement of 40 to 95 characters that the reader would screenshot. Specific and a little uncomfortable. Not a question.
-body: exactly two paragraphs separated by a blank line, 95 to 130 words together. The first says what the line or sign shows, using the supplied measurements in everyday words, and what palm readers or astrologers have long made of it. The second is a scene from an ordinary day with a place, an object and something somebody says or almost says.
-In chapters 1 to 4 the page already opens with the shape of the line, its traditional meaning and the text in alreadyPrinted. Start after it. Do not repeat or reword it: go one step deeper and add something it leaves out.
-turn: 35 to 55 words. The other side: what this costs, what people get wrong about them, or where the strength flips. This is the page’s dramatic moment.
-action: 20 to 38 words. One thing to do this week. Say who, what and when. Free, under fifteen minutes, slightly brave.
+body: exactly two paragraphs separated by a blank line, 95 to 130 words together. The first says what this line, pair of lines, sign or part of life shows in this hand, and what palm readers or astrologers have long made of it. The second is the scene given for the chapter, with one object you can see and one thing somebody says or almost says.
+In the four line chapters the page already opens with the shape of the line, its traditional meaning and the text in alreadyPrinted. Start after it. Do not repeat or reword it: go one step deeper and add something it leaves out.
+turn: 35 to 55 words. The page’s dramatic moment: what this costs, what people get wrong about the reader, or where the strength flips. Land on a short last sentence.
+action: 20 to 38 words. The action given for the chapter, made concrete for this reader: who, what and when this week. Free, under fifteen minutes unless the chapter says otherwise.
 question: under 110 characters. One they cannot answer with yes or no.
 
-HOW IT SOUNDS. Short sentences next to longer ones. Real objects: a coat, a receipt, a second mug. Offer scenes as likely, not as known facts: “You may know this one”, “Picture”, “It might be”. Use each of those once at most. No “symbolically”, “may suggest”, “in concrete life”, “journey”, “energy”, “universe”, “embrace”, “navigate”, “structure” or “align”. No dashes used as punctuation. No lists of three adjectives. No two chapters open the same way or share an image. No percentages or measurements as numbers.
+STAY IN YOUR CHAPTER. Write each chapter only about its own subject, with its own scene and its own action. The scenes, objects and spoken lines of one chapter never appear in another, except that turning_point and letter return to the message from heart_line. Only heart_line, turning_point and letter are about messages. Mention the chosen goals where they belong naturally, and lean on the first one, but do not make every chapter about it. Name the signs in at most half of the chapters after rising_sign, and the shapes of the lines only where the chapter is about them.
+
+HOW IT SOUNDS. Short sentences next to longer ones, everyday words, real things. Offer scenes as likely, not as known facts, and vary how you do it. At most one sentence per chapter may say that something is not one thing but another. No “symbolically”, “may suggest”, “journey”, “energy”, “universe”, “embrace”, “navigate”, “align”, “costume”, “permission”, “hold space” or “show up”. No abstract nouns doing things, such as “fairness becomes a way to delay ownership”: say what the person does. No dashes used as punctuation. No lists of three adjectives. No two chapters open the same way. No numbers for lines.
 
 EXAMPLE OF THE VOICE, never reuse its content.
 hook: You apologize first so the room can breathe again.
 turn: It works, which is the problem. Everyone relaxes, and the thing that needed saying goes back in the drawer. After enough years people stop knowing there is a drawer. They call you easygoing. You’re keeping a list.
 action: The next time “it’s fine” is on its way out, say “give me a minute” instead. Go to the window, count four breaths, then say one sentence about what isn’t fine.
 
-WHAT STAYS TRUE. This is a reading for reflection. Drama comes from honesty and choices. Never use warnings, predictions, dates, illness, death, betrayal or loss. Never state facts about the reader’s life, partner, children, job, health, lifespan, fertility or wealth. No medical, legal or investment advice. Arc excess is path length over chord minus one, in percent: low is straight, high is a wide curve. An indistinct line is uncertain, not absent, so write that chapter as an open question. Never claim to see a photo. Mention no planets or signs beyond the input. Never give a rising sign when it is Unknown. Honor the chosen goals, and lean on the first one.${previous?' The reader has an earlier scan in previousReading. In each of the four line chapters, compare the two in one plain sentence, naming the change or the steadiness. Treat differences under 20 percent of span or 1.5 points of arc excess as steady, and an indistinct line as not comparable. Never call a change proof of anything. Write new scenes, and let the letter mention what stayed and what moved.':''}
-
-ALL CHAPTERS
-${plan.map((v,i)=>i+1+'. '+v).join('\n')}`
+WHAT STAYS TRUE. This is a reading for reflection. Drama comes from honesty and choices. Never use warnings, predictions, dates, illness, death, betrayal or loss. Never state facts about the reader’s life, partner, children, job, health, lifespan, fertility or wealth. No medical, legal or investment advice. Describe each line only with the shape and length in the input: a gentle curve is never called straight, broad or wide. A faint line is uncertain, not absent, so treat it as an open question. Never claim to see a photo. Mention no planets or signs beyond the input. Never give a rising sign when it is Unknown.${previous?' The reader has scanned before. In each of the four line chapters, say in one plain sentence what sinceLastScan gives for that line. Never call a change proof of anything. Write new scenes, and let the letter mention what stayed and what moved.':''}`
  // Three parts are written side by side from the same outline, so the reader waits for one.
- const parts=await Promise.all([[0,6],[6,12],[12,sections]].map(([from,to])=>write(from,to,style,input,key,send)))
+ const parts=await Promise.all([[0,6],[6,12],[12,sections]].map(([from,to])=>write(from,to,style,plan,input,key,send)))
  const chapters=parts.flatMap(p=>p.chapters)
  chapters[15].week=parts[2].week
  chapters[16].thread=input.thread
  return chapters
 }
-async function write(from,to,style,input,key,send){
- const last=to===sections,n=to-from
- const part={type:'object',additionalProperties:false,required:['chapters',...(last?['week']:[])],properties:{chapters:list(strings('hook','body','turn','action','question'),n),...(last?{week:list(strings('title','step'),7)}:{})}}
- const instructions=style+`\n\nWRITE NOW: chapters ${from+1} to ${to} only, in order, ${n} in total. The others are being written from this same outline.`+(last?' Also write week: seven moves, one a day, that build on each other from very small to slightly brave, with day seven looking back. title is 2 to 4 words, step is one instruction of 12 to 22 words.':'')
+async function write(from,to,style,plan,input,key,send){
+ const last=to===sections,mine=plan.slice(from,to),names=mine.map(p=>p[0])
+ const brief=([name,job,scene,action])=>`${name}. ${job}\n  Scene: ${scene}\n  Action: ${action}`
+ const part={type:'object',additionalProperties:false,required:[...names,...(last?['week']:[])],properties:{...Object.fromEntries(names.map(n=>[n,strings('hook','body','turn','action','question')])),...(last?{week:list(strings('title','step'),7)}:{})}}
+ const instructions=style+`\n\nOTHER CHAPTERS, written by someone else from this outline. Leave their scenes, objects and actions to them.\n${plan.filter(p=>!mine.includes(p)).map(brief).join('\n')}\n\nWRITE THESE ${mine.length} CHAPTERS NOW\n${mine.map(brief).join('\n')}`+(last?'\nweek. Seven moves, one a day, that build on each other from very small to slightly brave. Each is a different kind of thing to do, only one of them is a message, none repeats a chapter’s action, and day seven looks back. title: 2 to 4 words, only the first word capitalized. step: one instruction for that day alone, 12 to 22 words.':'')
  let failure
  for(const [i,model] of models.entries())try{
-  const response=await send('https://api.openai.com/v1/responses',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},signal:AbortSignal.timeout(i?60000:95000),body:JSON.stringify({model,store:false,instructions,input:JSON.stringify(input),reasoning:{effort:'none'},max_output_tokens:7000,text:{format:{type:'json_schema',name:'vespera',schema:part,strict:true}}})})
+  const response=await send('https://api.openai.com/v1/responses',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},signal:AbortSignal.timeout(i?60000:95000),body:JSON.stringify({model,store:false,instructions,input:JSON.stringify(input),reasoning:{effort:i?'none':'low'},max_output_tokens:9000,text:{format:{type:'json_schema',name:'vespera',schema:part,strict:true}}})})
   if(!response.ok){
    const detail=await response.json().catch(()=>null)
    console.warn('OpenAI status',response.status,detail?.error?.code,detail?.error?.param)
@@ -95,26 +101,35 @@ async function write(from,to,style,input,key,send){
   const data=await response.json(),usage=data.usage
   if(usage)console.log(JSON.stringify({model,input:usage.input_tokens,output:usage.output_tokens,estimatedUSD:(usage.input_tokens*price[model][0]+usage.output_tokens*price[model][1])/1e6}))
   if(data.status!=='completed')throw Error('incomplete')
-  return tidy(JSON.parse(data.output.flatMap(x=>x.content||[]).find(x=>x.type==='output_text').text),n,last)
+  return tidy(JSON.parse(data.output.flatMap(x=>x.content||[]).find(x=>x.type==='output_text').text),names,last)
  }catch(e){
   failure=e
   console.warn('Book part '+(from+1)+' failed on '+model+': '+e.message)
  }
  throw failure
 }
+// One voice for the whole book: curly quotes, contractions, no dashes as punctuation.
+export function polish(text){
+ return text.replace(/\r/g,'').replace(/[ \t]+/g,' ').replace(/ *\n\s*/g,'\n').trim()
+  .replace(/(^|[\s(\[“‘])"/g,'$1“').replace(/"/g,'”').replace(/(^|[\s(\[“])'/g,'$1‘').replace(/'/g,'’')
+  .replace(/\s*[—–]\s*/g,', ')
+  .replace(/\b(do|does|did|is|are|was|were|has|have|had|would|could|should) not\b/gi,'$1n’t').replace(/\b([Cc])annot\b/g,'$1an’t')
+}
 // A sentence too many should not cost a buyer the book: cut at the last full sentence.
-function tidy(result,n,last){
+function tidy(result,names,last){
  const cut=(v,max)=>{
-  const t=typeof v==='string'?v.replace(/\r/g,'').replace(/[ \t]+/g,' ').replace(/ *\n\s*/g,'\n').trim():''
+  const t=typeof v==='string'?polish(v):''
   if(!t)throw Error('invalid structure')
   if(t.length<=max)return t
   const end=Math.max(...['. ','? ','! ','.\n','.”'].map(e=>t.lastIndexOf(e,max-2)+(e==='.”'?1:0)))
   return end>max*.5?t.slice(0,end+1):t.slice(0,t.lastIndexOf(' ',max-1))+'…'
  }
- if(result?.chapters?.length!==n||last&&result.week?.length!==7)throw Error('invalid structure')
- const chapters=result.chapters.map(c=>Object.fromEntries(Object.entries(limits).map(([name,max])=>[name,cut(c[name],max)])))
+ if(names.some(n=>!result?.[n])||last&&result.week?.length!==7)throw Error('invalid structure')
+ const chapters=names.map(n=>Object.fromEntries(Object.entries(limits).map(([name,max])=>[name,cut(result[n][name],max)])))
  if(chapters.some(c=>c.body.length<200))throw Error('invalid structure')
- return {chapters,week:last?result.week.map(d=>({title:cut(d.title,40),step:cut(d.step,170)})):null}
+ // "Name One Want" reads as a slide. Keep the first capital and any "I".
+ const title=v=>cut(v,40).replace(/ [A-Z](?=[a-z])/g,m=>m.toLowerCase())
+ return {chapters,week:last?result.week.map(d=>({title:title(d.title),step:cut(d.step,170)})):null}
 }
 export function service(env=process.env,run=generate,send=fetch){
  const whop=gateway(env,send)

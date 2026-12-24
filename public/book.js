@@ -159,7 +159,7 @@ function chapterOpening(index,metrics=lineStats()){
 }
  function bookPaths(g,k,only=-1){
  photo.curves.forEach((arr,i)=>{
- if(only>=0&&i!==only)return
+ if(Array.isArray(only)?!only.includes(i):only>=0&&i!==only)return
  g.strokeStyle=lineColors[i];g.lineWidth=2.5/k;g.lineCap='round';g.setLineDash(arr.weak?[3/k,5/k]:[])
  g.stroke(new Path2D(smooth(arr)));g.setLineDash([])
  })
@@ -242,21 +242,27 @@ async function drawBook(chapters,notify=()=>{},pages=[]){
  text(birth,32,634,11,'O',gold);text(n+'   /   '+total,400,634,11,'O',ink,'right')
  }
  async function finish(){
- const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.9))
+ const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.84))
  pages.push(new Uint8Array(await blob.arrayBuffer()))
  }
  function arc(x,y,r){g.strokeStyle=line;g.lineWidth=.65;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.stroke()}
- function wheel(x,y,r,idx=-1){
+ // Signs are drawn from our own outlines. iPhones set the text form off its center.
+ function glyph(sign,x,y,size,color){
+ g.save();g.translate(x,y);g.scale(size/8,size/8);g.fillStyle=color
+ const [,move,d]=paths[sym(sign)[0]].match(/transform="([^"]+)" d="([^"]+)"/),[a,b,c,e]=move.match(/-?[\d.]+/g).map(Number)
+ g.scale(a,b);g.translate(c,e);g.fill(new Path2D(d));g.restore()
+ }
+ function wheel(x,y,r,idx=-1,only=-1){
  for(const f of [.68,.93,1])arc(x,y,r*f)
  for(let i=0;i<72;i++){let a=i*Math.PI/36,k=i%6?.958:.86;stroke(x+Math.sin(a)*r*k,y+Math.cos(a)*r*k,x+Math.sin(a)*r,y+Math.cos(a)*r)}
  if(idx>=0){
  const a=chart.points[idx%chart.points.length]*Math.PI/180
  g.fillStyle=gold;g.beginPath();g.arc(x+r*.68*Math.cos(a),y+r*.68*Math.sin(a),6,0,Math.PI*2);g.fill()
- text(sym(Math.floor(chart.points[idx%10]/30)),x,y+13,42,'S',gold,'center')
+ glyph(Math.floor(chart.points[idx]/30),x,y,r*.6,gold)
  return
  }
  const pts=photo.curves.flat(),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),cx=(Math.max(...xs)+Math.min(...xs))/2,cy=(Math.max(...ys)+Math.min(...ys))/2,k=r*.8/Math.max(...pts.map(p=>Math.hypot(p[0]-cx,p[1]-cy)))
- g.save();g.translate(x,y);g.scale(k,k);g.translate(-cx,-cy);bookPaths(g,k);g.restore()
+ g.save();g.translate(x,y);g.scale(k,k);g.translate(-cx,-cy);bookPaths(g,k,only);g.restore()
  }
  // The same sealed card the reader saw before paying, now on the front of their own book.
  async function cover(){
@@ -268,7 +274,7 @@ async function drawBook(chapters,notify=()=>{},pages=[]){
  try{
   art.src=url;await art.decode();g.drawImage(art,46,66,340,333)
   // The signs need the page's own font, which a picture cannot load.
-  const k=340/300;[[91,1],[209,0]].forEach(([x,j])=>text(sym(chart.trio[j]),46+x*k,66+247*k,17,'S','#ffdcb4','center'))
+  const k=340/300;[[91,1],[209,0]].forEach(([x,j])=>glyph(chart.trio[j],46+x*k,66+242*k,15,'#ffdcb4'))
  }catch{wheel(216,232,140)}finally{URL.revokeObjectURL(url)}
  text('Your palm & sky',216,456,46,'P',ink,'center')
  text(astro[0]+' Sun   /   '+astro[1]+' Moon',216,494,18,'P',gold,'center')
@@ -284,7 +290,7 @@ async function drawBook(chapters,notify=()=>{},pages=[]){
    const y=168+110*i
    text(r.line+' line',34,y,22,'P');text(r.word,398,y,12,'O',r.verdict?'#3d7a5c':gold,'right')
    text(r.planet,34,y+18,12,'O',gold)
-   paragraph(chapters||i<2?r.insight:'Open in the full reading.',y+39,y+76,13.5)
+   paragraph(chapters&&r.verdict===null?'This line is quiet in your photo, so it stays an open question. Page '+(5+i*2)+' asks it.':chapters||i<2?r.insight:'Open in the full reading.',y+39,y+76,13.5)
    if(i<3)stroke(34,y+84,398,y+84)
   })
   await finish()
@@ -318,7 +324,16 @@ async function drawBook(chapters,notify=()=>{},pages=[]){
  for(const [i,chapter] of chapters.entries()){
  const n=5+i*2,dark=i%3===0,parts=chapter.body.split('\n').filter(Boolean),opening=i<4&&chapterOpening(i,metrics)
  page(n,dark);text(titles[i],32,102,33,'P')
- if(i<4)bookSnapshot(g,118,132,i);else wheel(216,182,60,i===4?0:i===5?1:i===6?-1:i%10)
+ if(i<4)bookSnapshot(g,118,132,i)
+ else{
+  // Each page shows what it is about: a planet and its sign, or the lines it compares.
+  const [planet,only]={4:[0],5:[1],6:[-2],7:[-1,[0,1]],8:[-1,[2,3]],9:[3],10:[1],11:[6],12:[5],13:[9],14:[-1],15:[2],16:[-1]}[i]
+  if(planet===-2){
+   if(s.unknown)wheel(216,174,54);else{for(const f of [.68,.93,1])arc(216,174,54*f);glyph(chart.trio[2],216,174,34,gold)}
+  }else wheel(216,174,54,planet,only)
+  const caption=planet>=0?'Sun Moon Mercury Venus Mars Jupiter Saturn Uranus Neptune Pluto'.split(' ')[planet]+' in '+signs[Math.floor(chart.points[planet]/30)]:planet===-2?(s.unknown?'':signs[chart.trio[2]]+' rising'):{7:'Heart and head',8:'Life and fate'}[i]||'Your four lines'
+  text(caption.toUpperCase(),216,247,9,'O',gold,'center')
+ }
  stack(opening?[
   {text:opening.hook,size:23,font:'P',color:gold},
   {text:opening.lead+' '+opening.secret,size:14.5},
@@ -326,7 +341,7 @@ async function drawBook(chapters,notify=()=>{},pages=[]){
  ]:[
   {text:chapter.hook,size:23,font:'P',color:gold},
   ...parts.map(text=>({text,size:14.5}))
- ],i<4?268:260,594)
+ ],i<4?268:264,594)
  await finish()
  page(n+1,dark)
  stack([
