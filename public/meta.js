@@ -1,7 +1,7 @@
 // Meta pixel for the Vespera ads. cookies.js starts it when the visitor's
 // choice allows ads measurement. Only the events below are sent, never answers or photos.
 (()=>{
- const id='1309048631407264',custom=['QuizComplete']
+ const id='1641050298066028',custom=['QuizComplete']
  let on=false
  const cookie=name=>document.cookie.split('; ').find(v=>v.startsWith(name+'='))?.slice(name.length+1)
  window.metaStart=allowed=>{
