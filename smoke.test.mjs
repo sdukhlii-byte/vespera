@@ -83,10 +83,10 @@ test('Private orders, anonymous model input and one generation per invoice',asyn
     assert.equal(JSON.parse(request.input).sun,'Capricorn')
     await gate.promise
     // The strong model refuses one part, and the smaller one finishes it.
-    if(request.model==='gpt-5.4'&&/chapters 7 to 12 only/.test(request.instructions))return Response.json({},{status:500})
-    const shape=request.text.format.schema.properties
-    const body='A line that is long enough to pass the check on a page of this book. '.repeat(3)
-    const text=JSON.stringify({chapters:Array.from({length:shape.chapters.minItems},()=>({hook:'A plain hook.',body:body+'\n\n'+body,turn:'Too long. '.repeat(60),action:'Call someone.',question:'What stands out?'})),...(shape.week?{week:Array(7).fill({title:'One move',step:'Do it before lunch.'})}:{})})
+    if(request.model==='gpt-5.4'&&request.text.format.schema.required[0]==='rising_sign')return Response.json({},{status:500})
+    assert.equal(JSON.parse(request.input).lines[0].shape,'gentle curve')
+    const body='This line is not "long" - it is long enough to pass the check on a page. '.repeat(3)
+    const text=JSON.stringify(Object.fromEntries(request.text.format.schema.required.map(name=>[name,name==='week'?Array(7).fill({title:'Name One Move',step:'Do it before lunch.'}):{hook:'About '+name,body:body+'\n\n'+body,turn:'Too long. '.repeat(60),action:'Call someone.',question:'What stands out?'}]).reverse()))
     return Response.json({status:'completed',output:[{content:[{type:'output_text',text}]}]})
   }))
   const server=createServer((req,res)=>api(req,res,req.url)).listen(0,'127.0.0.1')
@@ -108,6 +108,10 @@ test('Private orders, anonymous model input and one generation per invoice',asyn
   const result=await (await post('report',code,facts)).json()
   assert.equal(result.chapters.length,17)
   assert.equal(result.chapters[15].week.length,7)
+  assert.equal(result.chapters[15].week[0].title,'Name one move')
+  // Each text lands on its own page, whatever order it came back in.
+  assert.deepEqual([0,6,7,10,16].map(i=>result.chapters[i].hook),['heart_line','rising_sign','heart_and_head','home_and_family','letter'].map(n=>'About '+n))
+  assert.match(result.chapters[0].body,/^This line isn’t “long”/)
   assert.equal(result.chapters[16].thread,'You adjust so quietly that the people close to you believe nothing changed.')
   assert.ok(result.chapters.every(c=>c.turn.length<=420&&c.turn.endsWith('long.')&&c.body.split('\n').length===2))
   assert.equal(Buffer.from(result.device.key,'base64').length,32)
