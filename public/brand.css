@@ -9,3 +9,15 @@ header b .sigil,.hero.night .sigil,.binding .sigil{width:1.28em;height:1.28em}
 .reading header .brand{font:24px P;letter-spacing:-.043em}
 @media(max-width:360px){.reading header .brand{font-size:20px}.room nav .brand,header b:has(.sigil){font-size:25px}.room nav a:not(.brand){font-size:12px}}
 .hero.night>b:first-child,#payZone>.brand,.mail>.brand,.binding>b:first-child{align-self:center;justify-content:center}
+#bookStatus[data-busy]::before{content:"";display:block;width:52px;height:52px;margin:14px auto;background:url(/vespera.svg) center/contain no-repeat}
+@media(prefers-reduced-motion:no-preference){
+ .brandReveal mask path{stroke-dasharray:1;animation:drawCrescent 1.15s ease-in-out both}
+ .brandReveal>g>path:nth-of-type(2){transform-origin:40px 42px;animation:formV .72s .48s both}
+ .brandReveal>g>path:nth-of-type(3){transform-origin:41px 17px;animation:eveningStar 1.4s 1s both}
+ .brandReveal>g>circle{transform-origin:61px 10px;animation:formV .55s 1.42s both}
+ #bookStatus[data-busy]::before{animation:markGlow 1.7s ease-in-out infinite alternate}
+ @keyframes drawCrescent{from{stroke-dashoffset:1;opacity:0}to{stroke-dashoffset:0;opacity:1}}
+ @keyframes formV{from{opacity:0;transform:translateY(4px) scale(.8)}to{opacity:1;transform:none}}
+ @keyframes eveningStar{0%{opacity:0;transform:rotate(-50deg) scale(.15)}44%{opacity:1;transform:rotate(0) scale(1.24);filter:drop-shadow(0 0 4px #ffcd8b)}100%{opacity:1;transform:none}}
+ @keyframes markGlow{from{opacity:.68;transform:scale(.91)}to{opacity:1;filter:drop-shadow(0 0 8px #f49f6080)}}
+}

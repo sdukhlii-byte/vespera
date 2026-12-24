@@ -107,7 +107,9 @@ function chapterOpening(index,metrics=lineStats()){
 
 // Build a PDF locally, including photographs. Each print page is drawn at 2.5x.
 async function drawBook(chapters,notify=()=>{},pages=[]){
- await document.fonts.ready
+ const logo=new Image()
+ logo.src='/vespera-mail.png'
+ await Promise.all([document.fonts.ready,logo.decode().catch(()=>{})])
  const width=432,height=660,c=document.createElement('canvas'),scale=2.5
  c.width=width*scale;c.height=height*scale
  const g=c.getContext('2d');g.scale(scale,scale)
@@ -133,7 +135,12 @@ async function drawBook(chapters,notify=()=>{},pages=[]){
  function page(n,dark=false){
  notify(n);bg=dark?'#1e1422':'#fbf2e7';ink=dark?'#fff1df':'#261827';gold=dark?'#f2bc94':'#904632';line=dark?'#745061':'#d6b7a5'
  g.fillStyle=bg;g.fillRect(0,0,width,height)
- text('Vespera',32,40,22,'P');text(chapters?'PERSONAL EDITION':'PALM & SKY',400,37,10,'O',gold,'right')
+ const branded=logo.complete&&logo.naturalWidth>0
+ if(branded){
+  g.save();g.beginPath();g.arc(46,32,15,0,Math.PI*2);g.clip()
+  g.drawImage(logo,31,17,30,30);g.restore()
+ }
+ text('Vespera',branded?66:32,40,22,'P');text(chapters?'PERSONAL EDITION':'PALM & SKY',400,37,10,'O',gold,'right')
  stroke(32,54,400,54);stroke(32,607,400,607)
  text(birth,32,634,11,'O',gold);text(n+'   /   '+total,400,634,11,'O',ink,'right')
  }

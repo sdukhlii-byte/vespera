@@ -10,6 +10,7 @@ import { createHash } from "node:crypto";
 const root = new URL("./public/", import.meta.url);
 const types = {
   ".html": "text/html; charset=utf-8",
+  ".png": "image/png",
   ".svg": "image/svg+xml",
   ".css": "text/css; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -40,7 +41,7 @@ for (const entry of readdirSync(root, { withFileTypes: true })) {
   files.set("/" + entry.name, { raw, compressed, etag, type: types[ext] });
 }
 for (const name of [
-  "vespera.svg", "brand.css", "index.html", "quiz-palm.html", "cookies.js", "home.css", "moon.js",
+  "vespera-mail.png", "vespera.svg", "brand.css", "index.html", "quiz-palm.html", "cookies.js", "home.css", "moon.js",
   "style.css",
   "astro.js",
   "tz.js",

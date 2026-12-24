@@ -686,12 +686,9 @@ ${cont("s.practice=true;next()", "Include the practice")}
 </article>`;
 }
 function analyzing(){
- const pts=photo.curves.flat(),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1])
- const cx=(Math.max(...xs)+Math.min(...xs))/2,cy=(Math.max(...ys)+Math.min(...ys))/2
- const k=82/Math.max(1,...pts.map(p=>Math.hypot(p[0]-cx,p[1]-cy)))
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  const sun=signs[chart.trio[1]],moon=signs[chart.trio[0]]
- main.innerHTML=`<div class="binding"><b>${sigil} Vespera</b>
+ main.innerHTML=`<div class="binding"><b>Vespera</b>
  <div class="orrery" aria-hidden="true">
  <svg viewBox="-160 -160 320 320">
  <defs><radialGradient id="halo"><stop stop-color="#7b4447" stop-opacity=".65"/><stop offset="1" stop-color="#381f39" stop-opacity="0"/></radialGradient>
@@ -700,11 +697,23 @@ function analyzing(){
  <g fill="none" stroke="#fdd1ac"><circle r="141" opacity=".27"/><circle r="122" opacity=".42" stroke-dasharray="1 5.388" stroke-width="5"/><circle r="104" opacity=".3"/></g>
  <g class="revolve"><circle cy="-141" r="10" fill="url(#pearl)"/><circle cy="141" r="3" fill="#ffdbad"/></g>
  <g class="revolve reverse"><circle cx="104" r="5" fill="url(#pearl)"/><path d="M-104 -11Q-103 0 -95 0Q-104 1 -104 11Q-105 0 -113 0Q-104 -1 -104 -11" fill="#ffdab6"/></g>
- <g transform="scale(${k}) translate(${-cx} ${-cy})" fill="none" stroke-linecap="round">
- ${photo.curves.map((arr,i)=>`<path class="inkTrace" d="${smooth(arr)}" stroke="${lineColors[i]}" stroke-width="${2.6/k}" pathLength="1" style="animation-delay:${i*.36}s"/>`).join('')}</g></svg></div>
+ <g transform="translate(-79 -79) scale(1.975)" class="brandReveal">
+ <defs><mask id="crescentReveal" maskUnits="userSpaceOnUse" x="0" y="0" width="80" height="80"><path pathLength="1" d="M25 7.4 A34 34 0 1 0 70.7 23" stroke="white" fill="none" stroke-width="20" stroke-linecap="round"/></mask></defs>
+  <defs>
+  <linearGradient id="vesperaGold" x1="0" x2=".8" y1="0" y2="1">
+   <stop stop-color="#ffbf90"/><stop offset=".43" stop-color="#fff1c8"/><stop offset=".74" stop-color="#f8c298"/><stop offset="1" stop-color="#e99d83"/>
+  </linearGradient>
+ </defs>
+ <g fill="url(#vesperaGold)">
+  <path mask="url(#crescentReveal)" d="M25 7.4A35 35 0 1 0 70.7 23C79.8 48.5 58.2 73.6 32 67.9C4.3 61.9 1.8 23.2 25 7.4Z"/>
+  <path d="M16 20h21v1.8c-5.3.3-6.1 1.7-4.3 6.1L43 51.6l10.1-24c1.7-4 .2-5.4-4.8-5.8V20h16.3v1.8c-4.3.6-5.7 2-7.9 6.8L41.4 63h-2.2L23.1 27.3c-1.6-3.6-2.8-5-7.1-5.5Z"/>
+  <path d="M41 1C42.3 12.6 44.2 15.1 54 17C44.2 18.7 42.3 21.3 41 33C39.7 21.3 37.7 18.7 28 17C37.7 15.1 39.7 12.6 41 1Z"/>
+  <circle cx="61" cy="10" r="3"/>
+ </g>
+</g></svg></div>
  <div><small class="folio">${sun} SUN　✦　${moon} MOON</small>
  <h1>Preparing your<br><em>personal edition</em></h1>
- <p role="status">Tracing your four lines…</p></div>
+ <p role="status">Gathering your palm lines…</p></div>
  <button class="link" onclick="render(16)">Skip animation</button></div>`
  if(!reduced){
   later(()=>$('.binding p').textContent='Pairing your palm with your birth chart…',1150)

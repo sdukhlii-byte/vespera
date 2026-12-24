@@ -21,6 +21,9 @@ test("Vespera HTTP and client assets", { timeout: 15000 }, async (t) => {
     if(page === "terms.html") assert.ok(body.includes("support@example.org?subject=Vespera%20refund"));
   }
   const home = await get("/?utm_source=smoke");
+  const mailIcon=await get('/vespera-mail.png')
+  assert.equal(mailIcon.headers.get('content-type'),'image/png')
+  assert.equal(Buffer.from(await mailIcon.arrayBuffer()).subarray(1,4).toString(),'PNG')
   const icon=await get('/vespera.svg')
   assert.equal(icon.headers.get('content-type'),'image/svg+xml')
   assert.match(await icon.text(),/<title>Vespera<\/title>/)
@@ -273,7 +276,9 @@ test('Practice access, progress, confirmation, revocation and unsubscribe',async
   const count=messages.length
   await store.tick()
   assert.equal(messages.length,count)
+  assert.ok(messages.at(-1).htmlContent.includes('vespera-mail.png'))
   const token=messages.at(-1).textContent.match(/#confirm=([a-f0-9]{48})/)[1]
+  assert.ok(messages.at(-1).htmlContent.includes('#confirm='+token))
   assert.equal(store.action({action:'confirm',token},reply).status,200)
   assert.equal(store.action({action:'confirm',token},reply).status,410)
  }
@@ -282,6 +287,7 @@ test('Practice access, progress, confirmation, revocation and unsubscribe',async
  await store.tick()
  assert.equal(messages.length,2)
  assert.match(messages[1].subject,/Day 2/)
+ assert.ok(messages[1].htmlContent.includes('vespera-mail.png')&&messages[1].htmlContent.includes('#stop='))
  store.action({action:'stop',token:messages[1].textContent.match(/#stop=([a-f0-9]{48})/)[1]},reply)
  assert.equal(store.state('r').mail,'off')
  await confirm()
@@ -354,6 +360,7 @@ test('Brevo segments and service mail follow paid Whop receipts across restarts'
  rows.unshift({...p,id:'pay_2',paid_at:new Date(Date.now()+1).toISOString(),billing_reason:'subscription_cycle'})
  await store.tick()
  assert.equal(messages.length,2)
+ for(const m of messages)assert.ok(m.htmlContent.includes('vespera-mail.png')&&m.htmlContent.includes('https://whop.com/@me/settings/orders/')&&m.textContent.includes('$19.99'))
  assert.deepEqual(updates.at(-1).listIds,[7,11])
  member.cancel=true
  db.exec('UPDATE audience SET checked=0')
