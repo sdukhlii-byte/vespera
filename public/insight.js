@@ -230,7 +230,7 @@ function freeReading(box) {
  <section class="task"><small class="folio">BEFORE SUNDAY</small><p>${weekTask()}</p></section>
  <section class="next"><h2>That was <em>two lines of four</em></h2>
  <p>The full reading opens the other two, then goes room by room: love, home, work, money, a turning point, and a letter that ties it all together.</p>
- ${live ? cont("render(16);jumpPlans()", "Open the full reading · " + price.first) + `<p class="terms">${price.first} for 7 days, then ${price.then} every ${price.every} until you cancel. Tax included.</p>` : ""}
+ ${live ? cont("render(16);jumpPlans()", "Open the full reading · " + price.first) + `<p class="terms">${price.first} for 7 days, then ${price.then} every ${price.every}. Cancel any time. Tax included.</p>` : ""}
  <button class="link" id="savePdf">Save this reading as a PDF</button></section>
  <details class="hasKey"><summary>I already have a key</summary><div id="save"></div></details>
  ${link("Start over", "reset()")}</div>${policies}`;

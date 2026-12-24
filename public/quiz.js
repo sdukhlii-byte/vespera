@@ -925,19 +925,19 @@ function offer() {
  <div class="leafNote">The full page goes on with the rest of this line and one question to sit with.</div>
  </div>
  <div id="plans">
- <h2>Now open <em>the whole reading</em></h2>
+ <h2>The rest is <em>still sealed</em></h2>
  <div class="club planCard">
- <div class="bookShot" aria-hidden="true"><div class="page"><canvas width="420" height="588"></canvas></div><div class="cover" style="--cover:${coverColors[s.color]||'#744857'}"><small>VESPERA</small><i>${sym(chart.trio[1])}</i><b>Your palm<br>&amp; sky</b></div></div>
+ ${sealedCard(sym(chart.trio[1]),sym(chart.trio[0]))}
  <h3>Your 22-page reading</h3>
- <p class="lead">Written from the lines in your palm and your ${sun} Sun and ${moon} Moon.</p>
- <ul><li>All four palm lines, one by one</li><li>Love, home, work and money</li><li>Where your hand and your sky disagree</li><li>A letter to you at the end</li></ul>
- ${live?`<label class="plan"><input id="accept" type="checkbox"><span class="tick"></span><span class="terms"><b>First 7 days</b>Then ${price.then} every ${price.every} until I cancel. I agree.</span><strong>${price.first}</strong></label>
+ <p class="lead">Written for one hand and one sky. Another ${sun} would get a different book.</p>
+ <ul><li>How you love, and what you leave unsaid</li><li>What you do with money and work</li><li>The turning point in your fate line</li><li>A letter written only to you</li></ul>
+ ${live?`<label class="plan"><input id="accept" type="checkbox"><span class="tick"></span><span class="terms"><b>7 days, all 22 pages</b>Then ${price.then} every ${price.every}. Cancel any time, keep the PDF.</span><strong>${price.first}</strong></label>
  <p id="saleError" role="alert"></p>
  <p id="payStatus" role="status"></p>
  <div class="pay locked"><div id="wallets"></div><button type="button" id="byCard">Pay by card</button><div id="cardForm" hidden></div></div>
  <button type="button" class="link" id="retryPayment" hidden>Reload payment</button>
- <p class="fine">Total today ${price.first}, tax included. <a href="/terms.html#cancel" target="_blank" rel="noopener">Cancel online</a> any time.</p>
- <p class="fine">By paying you confirm you’re 18 or older, a new subscriber in the US (outside Pennsylvania), and agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms</a>.</p>`:`<p>New memberships are paused for now. Your free reading is still yours.</p>${cont('render(17)','Open my reading')}<p id="saleError" role="alert"></p>`}</div>
+ <p class="fine">Only ${price.first} today, tax included. Your plan renews until you cancel. <a href="/terms.html#cancel" target="_blank" rel="noopener">It’s done online</a>, no calls.</p>
+ <p class="fine">By paying you agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms</a> and confirm you’re 18+ and a new US subscriber (outside Pennsylvania).</p>`:`<p>New memberships are paused for now. Your free reading is still yours.</p>${cont('render(17)','Open my reading')}<p id="saleError" role="alert"></p>`}</div>
  </div>
  <article class="panel"><small class="folio">01　/　YOUR PALM</small><h2>Four lines, <em>four questions</em></h2>
  <div class="scanFrame"></div>
@@ -957,13 +957,12 @@ function offer() {
  <details><summary>How do I cancel?</summary>Open Whop Orders and cancel before the next renewal. You keep access until the end of the period you paid for.</details>
  <details><summary>Who sees my photo?</summary>Nobody but you. It never leaves this device. Even the pages with your palm on them stay in your browser.</details></div>
  ${link('Read my free reading','render(18)')}${link('Start over','reset()')}${policies}
- ${live?`<div class="purchase" hidden>${cont('jumpPlans()',label)}<small>${price.first} for 7 days, then ${price.then} every ${price.every} until you cancel.</small></div>`:''}</article>`
+ ${live?`<div class="purchase" hidden>${cont('jumpPlans()',label)}<small>${price.first} for 7 days, then ${price.then} every ${price.every}. Cancel any time.</small></div>`:''}</article>`
  if(!live)loadMembership().then(()=>{
   if(!membership.available||step!==16||!$('.sale'))return
   const y=scrollY;offer();scrollTo(0,y)
  })
  previewChapters()
- pagePreview($('.bookShot canvas'))
  mountPhoto($('.hero .scanFrame'),false)(1)
  const thumb=$('.panel .scanFrame'), copy=photo.canvas.cloneNode()
  copy.getContext('2d').drawImage(photo.canvas,0,0)
@@ -978,28 +977,30 @@ function offer() {
   mountPayment()
  }
 }
-// The page behind the cover: the reader's four lines laid on a drawn hand, no photo.
-const handOutline='M135 208L133 182Q116 158 111 139Q103 128 105 117L102 108Q103 100 110 105Q116 109 122 131Q128 144 132 131Q136 120 136 101L137 65Q138 56 145 60Q148 62 148 72L149 110Q152 119 155 108L162 59Q164 50 171 55Q174 56 172 71L168 111Q168 116 171 113L183 65Q187 58 193 64Q195 67 192 76L182 120Q182 127 186 122L200 87Q205 80 210 86Q211 88 209 95L195 136Q193 158 181 181L179 208'
-// Moves a photo point to the drawing by matching wrist, index and little finger.
-function ontoDrawing(point){
- const [a,b,c]=[0,5,17].map(i=>photo.pts[i]),[A,B,C]=[[157,190],[143,120],[188,133]]
- const u=sub(b,a),v=sub(c,a),p=sub(point,a),det=u[0]*v[1]-u[1]*v[0]
- const m=(p[0]*v[1]-p[1]*v[0])/det,n=(u[0]*p[1]-u[1]*p[0])/det
- return [0,1].map(k=>A[k]+m*(B[k]-A[k])+n*(C[k]-A[k]))
-}
-async function pagePreview(canvas){
- await document.fonts.load('30px P').catch(()=>{})
- if(!canvas.isConnected)return
- const g=canvas.getContext('2d'),k=2.05
- g.fillStyle='#fbf2e7';g.fillRect(0,0,420,588)
- g.fillStyle='#3a2434';g.font='34px P';g.textAlign='center';g.fillText('Your palm map',268,76)
- g.save();g.translate(276-157*k,104-52*k);g.scale(k,k);g.lineCap=g.lineJoin='round'
- g.strokeStyle='#9c7a68';g.lineWidth=1.5;g.stroke(new Path2D(handOutline))
- g.lineWidth=2.6
- photo.curves.forEach((line,i)=>{g.strokeStyle=['#d2574f','#c08a1e','#17907f','#8a62c4'][i];g.stroke(new Path2D(smooth(line.map(ontoDrawing))))})
- g.restore()
- g.fillStyle='#dcc8ba'
- ;[214,226,190,130].forEach((w,i)=>{g.beginPath();g.roundRect(156,462+i*25,w,7,4);g.fill()})
+// The sealed card on the offer: a brand drawing, with the reader's own signs on it.
+function sealedCard(sun,moon){
+ const ray=(n,a,b)=>range(n).map(i=>{const v=i*2*Math.PI/n,r=i%2?b:b*.86;return `M${(Math.cos(v)*a).toFixed(1)} ${(Math.sin(v)*a).toFixed(1)}L${(Math.cos(v)*r).toFixed(1)} ${(Math.sin(v)*r).toFixed(1)}`}).join('')
+ const star=(x,y,r)=>`<path transform="translate(${x} ${y}) scale(${r})" d="M0-10C.9-2.2 2.2-.9 10 0C2.2.9.9 2.2 0 10C-.9 2.2-2.2.9-10 0C-2.2-.9-.9-2.2 0-10Z"/>`
+ const card=(turn,fill)=>`<g transform="translate(${turn*1.2} 9) rotate(${turn} 150 264)"><rect x="66" y="16" width="168" height="248" rx="14" fill="${fill}" stroke="#d9a483" stroke-opacity=".55"/><rect x="74" y="24" width="152" height="232" rx="9" fill="none" stroke="#d9a483" stroke-opacity=".28"/></g>`
+ return `<svg class="sealed" viewBox="0 0 300 294" aria-hidden="true">
+ <defs>
+ <linearGradient id="sGold" x1="0" y1="0" x2=".7" y2="1"><stop stop-color="#fff0c9"/><stop offset=".5" stop-color="#f8c298"/><stop offset="1" stop-color="#d98f76"/></linearGradient>
+ <radialGradient id="sNight" cx=".5" cy=".55" r=".75"><stop stop-color="#6d3552"/><stop offset=".5" stop-color="#36203f"/><stop offset="1" stop-color="#170f1f"/></radialGradient>
+ <radialGradient id="sGlow"><stop stop-color="#ffe6b4" stop-opacity=".95"/><stop offset=".3" stop-color="#ffb67c" stop-opacity=".5"/><stop offset="1" stop-color="#ff9a6a" stop-opacity="0"/></radialGradient>
+ <clipPath id="sClip"><rect x="66" y="16" width="168" height="248" rx="14"/></clipPath>
+ </defs>
+ ${card(-9,'#2a1a30')}${card(9,'#2a1a30')}
+ <rect x="66" y="16" width="168" height="248" rx="14" fill="url(#sNight)"/>
+ <g clip-path="url(#sClip)"><path transform="translate(150 158)" d="${ray(56,42,128)}" stroke="#f3bd93" stroke-opacity=".3" stroke-width=".8"/></g>
+ <rect x="66" y="16" width="168" height="248" rx="14" fill="none" stroke="url(#sGold)" stroke-width="1.6"/>
+ <rect x="73" y="23" width="154" height="234" rx="9" fill="none" stroke="url(#sGold)" stroke-opacity=".6" stroke-width=".8"/>
+ <g transform="translate(-6.300 26) scale(.98)"><path d="${'M135 208L133 182Q116 158 111 139Q103 128 105 117L102 108Q103 100 110 105Q116 109 122 131Q128 144 132 131Q136 120 136 101L137 65Q138 56 145 60Q148 62 148 72L149 110Q152 119 155 108L162 59Q164 50 171 55Q174 56 172 71L168 111Q168 116 171 113L183 65Q187 58 193 64Q195 67 192 76L182 120Q182 127 186 122L200 87Q205 80 210 86Q211 88 209 95L195 136Q193 158 181 181L179 208'}Z" fill="#1c1226" stroke="url(#sGold)" stroke-width="1.7" stroke-linejoin="round"/></g>
+ <circle class="keyGlow" cx="150" cy="176" r="48" fill="url(#sGlow)"/>
+ <path transform="translate(0 10)" d="M150 146a12.500 12.500 0 0 1 6.600 23.100L161 190H139L143.400 169.100A12.500 12.500 0 0 1 150 146Z" fill="#fff3d2"/>
+ <g fill="url(#sGold)">${star(91,50,.75)}${star(212,196,.6)}${star(86,176,.45)}${star(207,46,.4)}</g>
+ <path transform="translate(150 50) rotate(-28)" d="M-4-11A11 11 0 1 0 8 7A9 9 0 0 1-4-11Z" fill="url(#sGold)"/>
+ <g fill="#ffdcb4" font-size="15" text-anchor="middle" style="font-family:S,serif"><text x="91" y="247">${sun}</text><text x="209" y="247">${moon}</text></g>
+ </svg>`
 }
 function jumpPlans() {
   $("#plans").scrollIntoView({ behavior: "smooth" });
@@ -1146,7 +1147,7 @@ async function mountPayment(){
     if(!agree.checked){
       agree.closest('label').classList.add('missing')
       status.dataset.ask='1'
-      status.textContent='Tap your 7-day plan first, then pay.'
+      status.textContent='Tap your 7 days above, then pay.'
       agree.closest('label').scrollIntoView({block:'center',behavior:'smooth'})
     }else if(e.target===byCard)openCard()
   }
