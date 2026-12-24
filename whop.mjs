@@ -4,6 +4,8 @@ export const offer={initial:1,days:7,renewal:19.99,period:14,currency:'usd'}
 // Closed to new buyers. Members who joined on it keep their access: $19.99 every 30 days.
 const earlier='plan_O5zfII7ZBQbyW'
 const claimWindow=86400000
+// How long the numbers for an unopened reading wait for their buyer.
+export const keepWindow=3*86400000
 // Whop starts a license key with letters of its own choice (V-, WHOP-, none at all).
 export const isKey=s=>typeof s==='string'&&s.length<=100&&/^[a-zA-Z0-9]{1,24}(?:-[a-zA-Z0-9]{4,24}){2,8}$/.test(s)
 export const hash=s=>createHash('sha256').update(s).digest('hex')
@@ -120,14 +122,7 @@ export function gateway(env,send=fetch){
  async function find(secrets){
   const wanted=(Array.isArray(secrets)?secrets:[]).filter(s=>/^[a-f0-9]{64}$/.test(s)).slice(0,8)
   if(!ready||!wanted.length)return null
-  if(listed.until<Date.now())listed={until:Date.now()+4000,rows:(await payments()).rows}
-  const recent=listed.rows.filter(p=>/^pay_[a-zA-Z0-9]{6,80}$/.test(p.id)&&!(Date.now()-Date.parse(p.paid_at||p.created_at)>claimWindow))
-  let looked=0
-  for(const p of recent){
-   if(p.metadata)marks.set(p.id,p.metadata.vespera_claim||'')
-   else if(!marks.has(p.id)&&looked++<12)marks.set(p.id,(await get('payments/'+p.id))?.metadata?.vespera_claim||'')
-  }
-  if(marks.size>2000)marks.clear()
+  const recent=await latest()
   for(const secret of wanted){
    const mark=hash(secret),order=recent.find(p=>marks.get(p.id)===mark)
    const found=order&&await purchase(order.id,secret)
@@ -135,5 +130,22 @@ export function gateway(env,send=fetch){
   }
   return null
  }
- return {ready,live,checkout,purchase,find,check,verifyConnection,active,payments,membership}
+ // The code of the order that started this membership.
+ async function orderMark(ref){
+  if(!ready)return ''
+  const order=(await latest()).find(p=>(p.membership_id??p.membership?.id)===ref&&marks.get(p.id))
+  return order?marks.get(order.id):''
+ }
+ async function latest(){
+  if(listed.until<Date.now())listed={until:Date.now()+4000,rows:(await payments()).rows}
+  const recent=listed.rows.filter(p=>/^pay_[a-zA-Z0-9]{6,80}$/.test(p.id)&&!(Date.now()-Date.parse(p.paid_at||p.created_at)>keepWindow))
+  if(marks.size>2000)marks.clear()
+  let looked=0
+  for(const p of recent){
+   if(p.metadata)marks.set(p.id,p.metadata.vespera_claim||'')
+   else if(!marks.has(p.id)&&looked++<12)marks.set(p.id,(await get('payments/'+p.id))?.metadata?.vespera_claim||'')
+  }
+  return recent
+ }
+ return {ready,live,checkout,purchase,find,orderMark,check,verifyConnection,active,payments,membership}
 }

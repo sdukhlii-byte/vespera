@@ -623,3 +623,45 @@ test('A palm scan is kept only on request and opens only for its member',async t
  assert.equal(disk.prepare('SELECT COUNT(*) n FROM scans').get().n,0)
  disk.close()
 })
+
+test('A paid first reading opens on any device from the numbers saved at checkout',async t=>{
+ const sha=v=>pixelHash('sha256').update(v).digest('hex')
+ const dir=mkdtempSync(join(tmpdir(),'vespera-pending-'))
+ const mark=sha('ab'.repeat(32)),a='V-AAAA00-AAAA0000-AAAA00W',b='V-BBBB00-BBBB0000-BBBB00W'
+ const member=(n,key)=>({id:'mem_'+n,product_id:'prod_1',variant_id:'plan_1',status:'active',license_key:key,current_period_start:new Date(Date.now()-1e4),current_period_end:new Date(Date.now()+1e9)})
+ const people={[a]:member(1,a),[b]:member(2,b)},written=[]
+ const orders=[{id:'pay_first01',status:'paid',paid_at:new Date().toISOString(),product_id:'prod_1',variant_id:'plan_1',membership_id:'mem_1',metadata:{vespera_claim:mark}},{id:'pay_other02',status:'paid',paid_at:new Date().toISOString(),product_id:'prod_1',variant_id:'plan_1',membership_id:'mem_2',metadata:{}}]
+ const env={DATA_DIR:dir,WHOP_API_KEY:'fake',WHOP_PRODUCT_ID:'prod_1',WHOP_VARIANT_ID:'plan_1',OPENAI_API_KEY:'fake'}
+ const chapters=Array.from({length:17},()=>({body:'A quiet line of text that is long enough to pass.',question:'What next?'}))
+ const api=service(env,async f=>{written.push(f);return chapters},async url=>{
+  if(url.includes('/payments?'))return Response.json({data:orders})
+  const m=people[decodeURIComponent(url.split('/').pop())];return m?Response.json(m):new Response('',{status:404})
+ })
+ const server=createServer((q,r)=>api(q,r,q.url)).listen(0,'127.0.0.1');await once(server,'listening')
+ t.after(()=>{server.close();rmSync(dir,{recursive:true,force:true})})
+ const post=async(path,body,key,headers={})=>{
+  const r=await fetch('http://127.0.0.1:'+server.address().port+'/api/'+path,{method:'POST',headers:{'Content-Type':'application/json',...(key?{Authorization:'Bearer '+key}:{}),...headers},body:JSON.stringify(body)})
+  return {status:r.status,data:await r.json(),cookie:r.headers.get('set-cookie')?.split(';')[0]}
+ }
+ const facts={chart:[1,2,3],unknown:false,goals:[0],lines:[[100,20,0],[100,20,0],[100,60,0],[50,8,1]],practice:false}
+ assert.equal((await post('library',{},a)).data.ready,false)
+ assert.equal((await post('pending',{mark,facts:{...facts,email:'x'}})).status,400)
+ assert.equal((await post('pending',{mark:'x',facts})).status,400)
+ assert.equal((await post('pending',{mark,facts},null,{'Sec-Fetch-Site':'cross-site'})).status,403)
+ assert.equal((await post('pending',{mark,facts})).status,202)
+ // The first numbers stand: nobody can swap them later.
+ await post('pending',{mark,facts:{...facts,goals:[1]}})
+ const empty=await post('library',{},a,{'X-Vespera-Library':'open'})
+ assert.equal(empty.data.ready,true)
+ assert.equal((await post('library',{},b)).data.ready,false)
+ assert.equal((await post('library',{open:true},b)).data.books.length,0)
+ assert.equal(written.length,0)
+ assert.equal((await post('library',{open:true},null,{Cookie:empty.cookie})).status,200)
+ assert.deepEqual(written,[facts])
+ const full=await post('library',{},a)
+ assert.equal(full.data.ready,false);assert.equal(full.data.books.length,1);assert.equal(full.data.used,true)
+ // The phone that still has the photo gets the same chapters for its illustrated pages.
+ assert.equal((await post('report',facts,a)).status,200)
+ assert.equal((await post('library',{open:true},a)).data.books.length,1)
+ assert.equal(written.length,1)
+})

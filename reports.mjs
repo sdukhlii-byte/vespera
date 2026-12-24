@@ -1,7 +1,7 @@
 import {scanStore} from './scans.mjs'
 import {audience} from './audience.mjs'
 import {practiceStore,brevoReady} from './practice.mjs'
-import {offer,gateway,hash} from './whop.mjs'
+import {offer,gateway,hash,keepWindow} from './whop.mjs'
 import {DatabaseSync} from 'node:sqlite'
 import {randomBytes,timingSafeEqual,createHash} from 'node:crypto'
 import {mkdirSync} from 'node:fs'
@@ -53,6 +53,8 @@ export function service(env=process.env,run=generate,send=fetch){
  db.exec('PRAGMA busy_timeout=3000; CREATE TABLE IF NOT EXISTS reports (orderId TEXT PRIMARY KEY, code TEXT UNIQUE, fingerprint TEXT, body TEXT, busy INTEGER DEFAULT 0, expires INTEGER);')
  db.exec('CREATE TABLE IF NOT EXISTS library (member TEXT, reading TEXT PRIMARY KEY, facts TEXT, created INTEGER, expires INTEGER)')
  db.exec('CREATE TABLE IF NOT EXISTS device_keys (reading TEXT PRIMARY KEY, material TEXT NOT NULL)')
+ // Numbers of a scan whose buyer is still at checkout, under the order's one-time code.
+ db.exec('CREATE TABLE IF NOT EXISTS pending (mark TEXT PRIMARY KEY, facts TEXT, expires INTEGER)')
  practice=practiceStore(db,env,whop,send)
  scans=scanStore(db)
  if(practice.enabled){
@@ -69,10 +71,12 @@ export function service(env=process.env,run=generate,send=fetch){
  db.prepare('DELETE FROM library WHERE expires<=?').run(Date.now())
  db.exec('DELETE FROM device_keys WHERE reading NOT IN (SELECT reading FROM library)')
  scans.clean()
+ db.prepare('DELETE FROM pending WHERE expires<=?').run(Date.now())
  db.prepare('UPDATE reports SET body=NULL,code=NULL,fingerprint=NULL WHERE expires<? AND code IS NOT NULL').run(Date.now())}
  clean();setInterval(clean,3600000).unref()
  }
- // Short library and practice sessions. No billing or report generation via cookie.
+ // Short library and practice sessions. No billing via cookie, and no report except the
+ // first one, already paid for, from numbers saved at checkout.
  const sessions=new Map(), lifetime=15*60*1000
  const cookieName='__Host-vespera'
  const cookie=(value,ttl)=>cookieName+'='+value+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age='+ttl
@@ -86,8 +90,8 @@ export function service(env=process.env,run=generate,send=fetch){
  }
  const plans=[null,null,null]
  const emailHits=new Map()
- const claimHits=new Map()
- setInterval(()=>{emailHits.clear();claimHits.clear()},60000).unref()
+ const claimHits=new Map(),pendingHits=new Map()
+ setInterval(()=>{emailHits.clear();claimHits.clear();pendingHits.clear()},60000).unref()
  let cachedUntil=0,available=false
  // Visitors who arrive together share one check. A Whop hiccup keeps the last
  // known answer and retries soon, so it does not close sales for a minute.
@@ -145,6 +149,17 @@ export function service(env=process.env,run=generate,send=fetch){
   emailHits.set(ip,count+1)
   return crm.lead(payload)?respond(202,{ok:true}):respond(400,{})
  }
+ if(path==='/api/pending'){
+  if(!db||req.headers['sec-fetch-site']&&req.headers['sec-fetch-site']!=='same-origin')return respond(403,{})
+  const ip=(req.headers['x-forwarded-for']||'').split(',').at(-1).trim()||req.socket?.remoteAddress||'unknown'
+  const count=pendingHits.get(ip)||0
+  if(count>=30||pendingHits.size>5000)return respond(429,{})
+  pendingHits.set(ip,count+1)
+  if(!/^[a-f0-9]{64}$/.test(payload?.mark)||!validFacts(payload.facts))return respond(400,{})
+  if(db.prepare('SELECT COUNT(*) n FROM pending').get().n>=100000)return respond(503,{})
+  db.prepare('INSERT OR IGNORE INTO pending VALUES (?,?,?)').run(payload.mark,JSON.stringify(payload.facts),Date.now()+keepWindow)
+  return respond(202,{ok:true})
+ }
  if(path==='/api/claim'){
   if(req.headers['sec-fetch-site']&&req.headers['sec-fetch-site']!=='same-origin')return respond(403,{})
   const ip=(req.headers['x-forwarded-for']||'').split(',').at(-1).trim()||req.socket?.remoteAddress||'unknown'
@@ -170,7 +185,23 @@ export function service(env=process.env,run=generate,send=fetch){
  const expires=Date.now()+(member?90:30)*86400000
  if(own)db.prepare('DELETE FROM reports WHERE orderId=? AND expires<=?').run(code,Date.now())
  if((own||member)&&path==='/api/report'&&validFacts(payload))db.prepare('INSERT OR IGNORE INTO reports(orderId,code,expires) VALUES (?,?,?)').run(code,code,expires)
- const row=db.prepare('SELECT * FROM reports WHERE code=? AND expires>?').get(code,Date.now())
+ let row=db.prepare('SELECT * FROM reports WHERE code=? AND expires>?').get(code,Date.now())
+ // A first reading that was paid for but never written: its numbers are waiting here.
+ const waiting=async()=>{
+  if(!member?.ref||row?.body||db.prepare('SELECT 1 FROM library WHERE member=? AND expires>?').get(id,Date.now()))return null
+  const mark=await whop.orderMark(member.ref).catch(()=>'')
+  const saved=mark&&db.prepare('SELECT facts FROM pending WHERE mark=? AND expires>?').get(mark,Date.now())
+  return saved?JSON.parse(saved.facts):null
+ }
+ let facts=payload,write=path==='/api/report'
+ if(path==='/api/library'&&payload?.open===true){
+  facts=await waiting()
+  if(facts){
+   write=true
+   db.prepare('INSERT OR IGNORE INTO reports(orderId,code,expires) VALUES (?,?,?)').run(code,code,expires)
+   row=db.prepare('SELECT * FROM reports WHERE code=? AND expires>?').get(code,Date.now())
+  }
+ }
  if(!member&&!row&&!(own&&path==='/api/library'))return respond(403,{error:'Create your first reading with an active code.'})
  if(path==='/api/practice')return practice.update(id,member,payload,respond)
  if(path==='/api/scan'){
@@ -179,23 +210,23 @@ export function service(env=process.env,run=generate,send=fetch){
   const mine=db.prepare('SELECT l.reading,l.expires FROM library l WHERE l.member=? AND l.expires>?').all(id,Date.now()).find(r=>device(r.reading,r.expires).id===payload?.reading)
   return mine?scans.action(payload,mine.reading,auth,respond):respond(404,{error:'This reading isn’t in your library.'})
  }
- if(path==='/api/library'){
+ if(!write){
  const rows=db.prepare('SELECT l.reading,l.expires,l.facts,l.created,r.body FROM library l JOIN reports r ON r.code=l.reading WHERE l.member=? AND l.expires>? AND r.expires>? AND r.body IS NOT NULL ORDER BY l.created DESC LIMIT 6').all(id,Date.now(),Date.now())
  remember()
- return respond(200,{end:member?.end||row?.expires||null,cancel:member?.cancel,manage:member?.manage,used:!!row?.body,practice:rows.length&&JSON.parse(rows[0].facts).practice?practice.state(rows[0].reading):null,books:rows.map(r=>({scan:scans.has(r.reading),device:device(r.reading,r.expires),facts:JSON.parse(r.facts),created:r.created,chapters:JSON.parse(r.body)}))})
+ return respond(200,{ready:!rows.length&&!!await waiting(),end:member?.end||row?.expires||null,cancel:member?.cancel,manage:member?.manage,used:!!row?.body,practice:rows.length&&JSON.parse(rows[0].facts).practice?practice.state(rows[0].reading):null,books:rows.map(r=>({scan:scans.has(r.reading),device:device(r.reading,r.expires),facts:JSON.parse(r.facts),created:r.created,chapters:JSON.parse(r.body)}))})
  }
  if(!row)return respond(403,{error:'Access expired.'})
- if(!validFacts(payload))return respond(400,{error:'Check the scan and birth chart.'})
- const fingerprint=createHash('sha256').update(JSON.stringify(payload,Object.keys(payload).sort())).digest('hex')
+ if(!validFacts(facts))return respond(400,{error:'Check the scan and birth chart.'})
+ const fingerprint=createHash('sha256').update(JSON.stringify(facts,Object.keys(facts).sort())).digest('hex')
  if(row.fingerprint&&row.fingerprint!==fingerprint)return respond(409,{error:'This key already opened a reading this period. Find it in My Vespera.'})
  if(row.body){remember();return respond(200,{device:device(code,row.expires),chapters:JSON.parse(row.body)})}
  if(!db.prepare('UPDATE reports SET busy=?,fingerprint=? WHERE code=? AND busy<? AND body IS NULL').run(Date.now()+180000,fingerprint,code,Date.now()).changes)return respond(202,{pending:true})
  try{
  const past=db.prepare('SELECT facts,created FROM library WHERE member=? AND reading!=? ORDER BY created DESC LIMIT 1').get(id,code)
  const previous=past?{days:Math.max(1,Math.round((Date.now()-past.created)/86400000)),lines:JSON.parse(past.facts).lines}:null
- const chapters=await run(payload,key,send,previous)
+ const chapters=await run(facts,key,send,previous)
  db.exec('BEGIN IMMEDIATE')
- db.prepare('INSERT OR REPLACE INTO library VALUES (?,?,?,?,?)').run(id,code,JSON.stringify(payload),Date.now(),row.expires)
+ db.prepare('INSERT OR REPLACE INTO library VALUES (?,?,?,?,?)').run(id,code,JSON.stringify(facts),Date.now(),row.expires)
  db.prepare('UPDATE reports SET body=?,busy=0 WHERE code=?').run(JSON.stringify(chapters),code)
  db.exec('COMMIT')
  remember()

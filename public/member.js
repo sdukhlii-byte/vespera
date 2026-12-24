@@ -9,6 +9,7 @@ function show(data){
  el('access').textContent=!data.end?'Private reading':(data.manage?(data.cancel?'Access ends ':'Current period ends '):'Reading access until ')+day(data.end)+' (UTC)'
  if(data.manage){el('manage').hidden=false;el('manage').href=data.manage}
  const view=el('view')
+ if(!data.books.length&&data.ready){openSaved(view);return}
  if(!data.books.length){view.innerHTML='<h1>Your first book is waiting for your hand</h1><p>Your 22 pages are paid for. Scan your palm and they open by themselves.</p><button class="primary">Scan my palm</button>';view.querySelector('button').onclick=scanAgain;return}
  const now=new Date(),ms=86400000,today=Math.floor(+now/ms),mon=today-(now.getUTCDay()+6)%7
  const f=data.books[0].facts
@@ -96,13 +97,13 @@ function clearView(){
   form.hidden=false
   el('error').textContent=''
 }
-async function request(action,key){
+async function request(action,key,body={},wait=14000){
   const headers={'Content-Type':'application/json'}
   if(key){
     headers.Authorization='Bearer '+key
     headers['X-Vespera-Library']='open'
   }
-  return fetch('/api/'+action,{method:'POST',headers,body:'{}',signal:AbortSignal.timeout(14000)})
+  return fetch('/api/'+action,{method:'POST',headers,body:JSON.stringify(body),signal:AbortSignal.timeout(wait)})
 }
 el('leave').onclick=async()=>{
   clearView()
@@ -125,10 +126,11 @@ async function openLibrary(key){
       return
     }
     token=key||''
-    show(data)
     el('pass').value=''
     el('error').textContent=''
     expires=setTimeout(()=>{clearView();el('error').textContent='Sign in again to continue.'},Math.min(900000,data.end?Math.max(0,data.end-Date.now()):900000))
+    show(data)
+    return data.books[0]
   }catch{clearView();el('error').textContent='Unable to open the library. Please try again.'}
   finally{locked=submit.disabled=false}
 }
@@ -178,6 +180,30 @@ async function scanCard(card,book){
  keep.className='keep'
  card.append(keep)
  if(blob.size<=400000||book.scan)Reading.keeper(keep,book.device,local?blob:null,book.scan,mine)
+}
+// The first reading, written from the numbers saved at checkout. Nothing to answer or scan.
+async function openSaved(view){
+ const key=token
+ view.innerHTML='<h1>Your reading is opening</h1><p role="status">We’re writing it from the lines you already scanned. It takes a minute or two. Keep this page open.</p><button class="primary" hidden>Try again</button>'
+ const status=view.querySelector('p'),retry=view.querySelector('button')
+ retry.onclick=()=>openSaved(view)
+ clearTimeout(expires)
+ try{
+  for(let i=0;i<60;i++){
+   const r=await request('library',key,{open:true},170000)
+   if(!status.isConnected)return
+   if(r.status===202){await new Promise(done=>setTimeout(done,3000));continue}
+   if(!r.ok)throw Error((await r.json()).error)
+   const book=await openLibrary(key)
+   if(book)Reading.open(book)
+   return
+  }
+  throw Error()
+ }catch(e){
+  if(!status.isConnected)return
+  status.textContent=/could not be completed|unavailable/i.test(e.message)?e.message:'This is taking longer than usual. Your reading is safe.'
+  retry.hidden=false
+ }
 }
 function thenAndNow(before,after,shelf){
  const rows=palmShifts(before.facts.lines,after.facts.lines),moved=rows.filter(r=>r.moved).length
