@@ -994,9 +994,13 @@ function previewChapters(){
  const show=i=>{
   index=(i+4)%4
   controls.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===index)))
-  paper.querySelector('small').textContent='PAGE 0'+(index+5)+'   /   22'
+  paper.querySelector('small').textContent='PAGE '+String(index*2+5).padStart(2,'0')+'   /   40'
   paper.querySelector('h3').textContent='Your '+names[index].toLowerCase()+' line'
-  paper.querySelector('p').textContent=chapterOpening(index,metrics)
+  const {hook,lead,secret}=chapterOpening(index,metrics)
+  paper.querySelector('.hook').textContent=hook
+  paper.querySelector('.lead').textContent=lead
+  paper.querySelector('.secret').textContent=secret
+  paper.querySelector('aside button').textContent='Keep reading on page '+(index*2+5)
   const canvas=paper.querySelector('canvas'),g=canvas.getContext('2d')
   g.setTransform(2,0,0,2,-64,0)
   g.clearRect(32,0,368,155)
@@ -1035,7 +1039,7 @@ function offer() {
  ['Your fate line','What would you change first?']
  ]
  const sky=moonToday(),goal=weekGoal(s.goals.map(v=>goals.indexOf(v)))
- const label='Open all 22 pages · '+price.first
+ const label='Open all 40 pages · '+price.first
  closeVesperaPay?.()
  main.innerHTML=`<article class="sale edition">
  <div class="hero night"><b>${sigil} Vespera</b>
@@ -1051,28 +1055,31 @@ function offer() {
  <div class="leafTabs" role="group" aria-label="Choose a chapter">${names.map((name,i)=>`<button style="--ink:${lineColors[i]}">${name}</button>`).join('')}</div>
  <article class="leaf"><div><b>Vespera</b><small></small></div>
  <h3></h3><canvas width="736" height="310" role="img"></canvas>
- <p aria-live="polite"></p>
- <aside>✧　HOW THIS CHAPTER OPENS</aside></article>
- <div class="leafNote">The full page goes on with the rest of this line and one question to sit with.</div>
+ <p class="hook" aria-live="polite"></p><p class="lead"></p><p class="secret"></p>
+ <aside><button type="button" onclick="jumpPlans()"></button></aside></article>
+ <div class="threadNote"><small class="folio">WHAT YOUR HAND KEEPS SAYING</small>
+ <p>${bookThread(lineStats())}</p>
+ <span>It starts in your heart line. It turns on page 31.</span></div>
  </div>
  <div id="plans">
  <h2>The rest is <em>still sealed</em></h2>
  <div class="club planCard">
  ${sealedCard(sym(chart.trio[1]),sym(chart.trio[0]))}
- <h3>22 pages today. <em>More every week.</em></h3>
+ <h3>40 pages today. <em>More every week.</em></h3>
  <p class="lead">Written for one hand and one sky. Another ${sun} would get a different book.</p>
  <dl class="rhythm">
- <div><dt>Today</dt><dd><b>All 22 pages.</b> How you love, money and work, your turning point, and a letter to you.</dd></div>
+ <div><dt>Today</dt><dd><b>All 40 pages.</b> How you love, where your strength goes, the moment it turns, and a letter to you.</dd></div>
+ <div><dt>This week</dt><dd><b>Seven small moves</b> written for your hand, one a day.</dd></div>
  <div><dt>Every day</dt><dd><b>The Moon next to yours.</b> Your Moon is in ${moon}. Today’s is in ${sky.sign}.</dd></div>
  <div><dt>Every Monday</dt><dd><b>A new practice</b> drawn from your own pages.</dd></div>
- <div><dt>Every 2 weeks</dt><dd><b>A new 22-page reading</b> from a new scan, and what moved since the last one.</dd></div>
+ <div><dt>Every 2 weeks</dt><dd><b>A new 40-page reading</b> from a new scan, and what moved since the last one.</dd></div>
  </dl>
  ${live?`<label class="plan"><input id="accept" type="checkbox"><span class="tick"></span><span class="terms"><b>7 days, everything open</b>Then ${price.then} every ${price.every}, with a new reading each time. Cancel any time, keep your PDFs.</span><strong>${price.first}</strong></label>
  <p id="saleError" role="alert"></p>
  <p id="payStatus" role="status"></p>
  <div class="pay locked"><div id="wallets"></div><button type="button" id="byCard">Pay by card</button><div id="cardForm" hidden></div></div>
  <button type="button" class="link" id="retryPayment" hidden>Reload payment</button>
- <p class="fine">Only ${price.first} today, tax included. Your plan renews until you cancel. <a href="/terms.html#cancel" target="_blank" rel="noopener">It’s done online</a>, no calls.</p>
+ <p class="fine">Only ${price.first} today, tax included. Your wallet may call this week a “free trial”. The ${price.first} is its full price. Your plan renews until you cancel. <a href="/terms.html#cancel" target="_blank" rel="noopener">It’s done online</a>, no calls.</p>
  <p class="fine">By paying you agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms</a> and confirm you’re 18+ and live in the US (outside Pennsylvania).</p>`:`<p>New memberships are paused for now. Your free reading is still yours.</p>${cont('render(17)','Open my reading')}<p id="saleError" role="alert"></p>`}</div>
  </div>
  <article class="panel"><small class="folio">01　/　YOUR PALM</small><h2>Four lines, <em>four questions</em></h2>
@@ -1092,8 +1099,8 @@ function offer() {
  <div class="roomTile"><small>YOUR LIBRARY</small><b>Then and now</b><p>Each renewal brings a new scan. We lay it over the last one and show what moved, line by line. Readings are kept for 90 days, your PDFs for good.</p></div></article>
  <div class="answers"><h2>Good questions</h2>
  <details><summary>How is this different from my horoscope?</summary>A horoscope gives everyone with your sign the same text. Vespera measures the four lines in your own photo and reads them with your Sun, Moon and rising sign. Another ${sun} with another hand gets another book.</details>
- <details><summary>How do I open my 22 pages?</summary>They open by themselves. Pay, check your lines, and start reading. You also get a key that opens My Vespera on any other device. Illustrated pages stay in this browser, so download the PDF to keep them.</details>
- <details><summary>What am I paying for after the first week?</summary>A new 22-page reading every 2 weeks, written from a new scan and compared with your last one. Between readings you have the daily Moon, a new practice every Monday and your library.</details>
+ <details><summary>How do I open my 40 pages?</summary>They open by themselves. Pay, check your lines, and start reading. You also get a key that opens My Vespera on any other device. Illustrated pages stay in this browser, so download the PDF to keep them.</details>
+ <details><summary>What am I paying for after the first week?</summary>A new 40-page reading every 2 weeks, written from a new scan and compared with your last one. Between readings you have the daily Moon, a new practice every Monday and your library.</details>
  <details><summary>How do I cancel?</summary>Open Whop Orders and cancel before the next renewal. You keep access until the end of the period you paid for.</details>
  <details><summary>Who sees my photo?</summary>Nobody but you. It stays on this device, and so do the pages with your palm on them. If you’d like to see your scan on your other devices, you can save it to My Vespera after your reading opens.</details></div>
  ${link('Read my free reading','render(18)')}${link('Start over','reset()')}${policies}
@@ -1207,7 +1214,7 @@ async function restoreScan(id){
   calc()
   photo={canvas,curves,pts:copy.pts}
 }
-const paidNotice='You’re in. All 22 pages are opening now.'
+const paidNotice='You’re in. All 40 pages are opening now.'
 // Paid, but this browser has no photo: My Vespera opens the reading from the saved numbers.
 async function openInLibrary(){
   paymentNotice('Your payment is in. Opening your reading…',false)
@@ -1279,7 +1286,7 @@ async function recoverCheckout(){
     }else{
       render(claiming?18:17)
       if(claiming)paymentNotice(paidNotice,false)
-      else paymentNotice('Your key is in your Whop order. Copy it, check your lines below, then paste it on the next screen to open all 22 pages.')
+      else paymentNotice('Your key is in your Whop order. Copy it, check your lines below, then paste it on the next screen to open all 40 pages.')
     }
   }catch{
     reset()
@@ -1433,7 +1440,7 @@ async function mountPayment(){
           if(!active())return
           render(matched?18:17)
           if(matched)paymentNotice(paidNotice,false)
-          else paymentNotice('Your key is in your Whop order. Copy it, check your lines below, then paste it on the next screen to open all 22 pages.')
+          else paymentNotice('Your key is in your Whop order. Copy it, check your lines below, then paste it on the next screen to open all 40 pages.')
         },1600)
       }
     })

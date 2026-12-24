@@ -82,7 +82,11 @@ test('Private orders, anonymous model input and one generation per invoice',asyn
     assert.equal(request.store,false)
     assert.equal(JSON.parse(request.input).sun,'Capricorn')
     await gate.promise
-    const text=JSON.stringify({chapters:Array.from({length:sections},()=>({body:'This is a chapter for the local test fixture.',question:'What stands out?'}))})
+    // The strong model refuses one part, and the smaller one finishes it.
+    if(request.model==='gpt-5.4'&&/chapters 7 to 12 only/.test(request.instructions))return Response.json({},{status:500})
+    const shape=request.text.format.schema.properties
+    const body='A line that is long enough to pass the check on a page of this book. '.repeat(3)
+    const text=JSON.stringify({chapters:Array.from({length:shape.chapters.minItems},()=>({hook:'A plain hook.',body:body+'\n\n'+body,turn:'Too long. '.repeat(60),action:'Call someone.',question:'What stands out?'})),...(shape.week?{week:Array(7).fill({title:'One move',step:'Do it before lunch.'})}:{})})
     return Response.json({status:'completed',output:[{content:[{type:'output_text',text}]}]})
   }))
   const server=createServer((req,res)=>api(req,res,req.url)).listen(0,'127.0.0.1')
@@ -103,11 +107,14 @@ test('Private orders, anonymous model input and one generation per invoice',asyn
   assert.deepEqual((await Promise.all([first,second])).map(x=>x.status).sort(),[200,202])
   const result=await (await post('report',code,facts)).json()
   assert.equal(result.chapters.length,17)
+  assert.equal(result.chapters[15].week.length,7)
+  assert.equal(result.chapters[16].thread,'You adjust so quietly that the people close to you believe nothing changed.')
+  assert.ok(result.chapters.every(c=>c.turn.length<=420&&c.turn.endsWith('long.')&&c.body.split('\n').length===2))
   assert.equal(Buffer.from(result.device.key,'base64').length,32)
   assert.deepEqual((await (await post('library',code,{})).json()).books[0].device,result.device)
   assert.equal((await post('library','',{})).status,403)
   assert.equal((await post('report',code,{...facts,practice:true})).status,409)
-  assert.equal(calls,1)
+  assert.equal(calls,4)
 })
 
 test('Private reading without a billing secret or volume',async t=>{

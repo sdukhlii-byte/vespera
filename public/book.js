@@ -37,7 +37,7 @@ async function openPurchase(box){
   catch{getSelection().selectAllChildren($('#keyNote code'))}
  }
  await makeBook(true)
- if($('#readyBook button')){const head=box.querySelector('h2');if(head)head.innerHTML='Your reading, <em>all 22 pages</em>'}
+ if($('#readyBook button')){const head=box.querySelector('h2');if(head)head.innerHTML='Your reading, <em>all 40 pages</em>'}
  const again=$('#writeBook')
  if(again)again.hidden=!!$('#readyBook button')
 }
@@ -46,7 +46,7 @@ function keyForm(box){
  // The key form leads only for readers who came back with an order.
  box.innerHTML=`<div class="access"><p role="status" id="bookStatus"></p><div id="readyBook"></div><div id="member"></div></div>`+(keyed?policies:'')
  if(membership.enabled){
- $('#member').innerHTML=`${keyed?'<h2>Open your <em>22 pages</em></h2>':''}<p>Copy your key from <a href="https://whop.com/@me/settings/orders/" target="_blank" rel="noopener">Whop Orders</a> and paste it here. Keep it, it opens your library on any device.</p><input type="password" id="code" placeholder="License key" aria-label="License key" autocomplete="off">${cont('makeBook(true)','Show me my reading')}<p>Your photo stays here. Line measurements, signs and topics are processed by OpenAI.</p>`
+ $('#member').innerHTML=`${keyed?'<h2>Open your <em>40 pages</em></h2>':''}<p>Copy your key from <a href="https://whop.com/@me/settings/orders/" target="_blank" rel="noopener">Whop Orders</a> and paste it here. Keep it, it opens your library on any device.</p><input type="password" id="code" placeholder="License key" aria-label="License key" autocomplete="off">${cont('makeBook(true)','Show me my reading')}<p>Your photo stays here. Line measurements, signs and topics are processed by OpenAI.</p>`
  $('#code').value=s.access||accessFromLink||''
  }
 }
@@ -83,7 +83,7 @@ async function makeBook(full){
  clearInterval(pacing)
  const pages=[]
  const pdf=await drawBook(chapters,n=>status.textContent='Page '+n+'…',pages)
- const book={pages,pdf,chapters,device}
+ const book={pages,pdf,chapters,device,facts:full?facts():null}
  const saved=full&&await Reading.save(book)
  const scan=full&&await scanPicture().catch(()=>null)
  if(scan)await Reading.saveScan(device,scan)
@@ -152,28 +152,10 @@ function chapterLead(index,metrics=lineStats()){
  ]
  return quality===1?'Your '+names[index].toLowerCase()+' line is faint here, so read it as an open question.':comparisons[index][arc>45?2:arc>12?1:0]
 }
-// These opening paragraphs appear both on the paywall and on pages 5–8.
+// The price page shows how these pages begin. The book prints the same words in full.
 function chapterOpening(index,metrics=lineStats()){
- const lead=chapterLead(index,metrics)
- const focus=goals.indexOf(s.goals[0])
- const themes=[
-  'At home, who notices when you’re tired of being the one who keeps the peace?',
-  'At work, what would you ask for if a “no” couldn’t hurt you?',
-  'Which hour of an ordinary day gives you more than it takes?',
-  'Picture an ordinary Tuesday as a married couple. What small gesture would make you feel chosen?',
-  'When you imagine arriving somewhere new, who do you want to call first?',
-  'Who made it safe for you to get something wrong? Who does that now?',
-  'Which friend can you call without rehearsing what to say?',
-  'When a child brings you a small worry, do you fix it or sit down beside them?'
- ]
- const sun=signs[chart.trio[1]],moon=signs[chart.trio[0]]
- const thought=[
-  heartThoughts[statusList.indexOf(s.status)]||'Who in your life knows how much you care?',
-  'Think of the decision you keep reopening. What would you tell a friend to do?',
-  themes[focus]||'Which part of an ordinary day leaves you with more energy than you had going in?',
-  metrics[index][1]>12?'Your '+sun+' Sun made some of those turns. Your '+moon+' Moon made the rest. Which one is steering now?':'Your '+sun+' Sun likes where this is going. When did you last ask your '+moon+' Moon?'
- ]
- return lead+' '+thought[index]
+ const [hook,secret]=lineSecret(index,metrics[index])
+ return {hook,lead:chapterLead(index,metrics),secret}
 }
  function bookPaths(g,k,only=-1){
  photo.curves.forEach((arr,i)=>{
@@ -191,6 +173,8 @@ function chapterOpening(index,metrics=lineStats()){
  g.translate(216,y+h/2);g.scale(k,k);g.translate(-cx,-cy);g.drawImage(src,0,0);bookPaths(g,k,idx);g.restore()
  }
 
+// Cover, chart, palm map, comparison, two pages for each of 17 chapters, a week and a last page.
+const bookPages=40
 // Build a PDF locally, including photographs. Each print page is drawn at 2.5x.
 async function drawBook(chapters,notify=()=>{},pages=[]){
  const logo=new Image()
@@ -199,23 +183,50 @@ async function drawBook(chapters,notify=()=>{},pages=[]){
  const width=432,height=660,c=document.createElement('canvas'),scale=2.5
  c.width=width*scale;c.height=height*scale
  const g=c.getContext('2d');g.scale(scale,scale)
- const total=chapters?22:6, metrics=lineStats(),[m,d,y]=s.date
+ const total=chapters?bookPages:6, metrics=lineStats(),[m,d,y]=s.date
  const birth=months[m-1]+' '+d+', '+y,astro=[signs[chart.trio[1]], signs[chart.trio[0]],s.unknown?'Unknown':signs[chart.trio[2]]]
  const titles=['Your heart line','Your head line','Your life line','Your fate line','Sun in '+astro[0],'Moon in '+astro[1],s.unknown?'An open question':astro[2]+' rising','Feeling and thought','Rhythm and direction','Relationships','Home and family','Your working life','Money habits','A turning point','One decision, four lines',s.practice?'Seven days of reflection':'An evening reflection','A letter for you']
  let ink,gold,bg,line
  function text(t,x,y,size=14,font='O',color=ink,align='left',max=366){
  g.fillStyle=color;g.textAlign=align;g.font=size+'px '+font;g.fillText(t,x,y,max)
  }
+ function wrap(t,size,font='O',max=364){
+ g.font=size+'px '+font
+ const lines=['']
+ for(const w of t.trim().split(/\s+/)){const a=lines.at(-1);if(g.measureText(a+' '+w).width>max&&a)lines.push(w);else lines[lines.length-1]=(a+' '+w).trim()}
+ return lines
+ }
  function paragraph(t,y,bottom,size=14,font='O',color=ink){
- let lines=[]
- do{
- g.font=size+'px '+font;lines=['']
- for(const w of t.trim().split(/\s+/)){const a=lines.at(-1);if(g.measureText(a+' '+w).width>364&&a)lines.push(w);else lines[lines.length-1]=(a+' '+w).trim()}
- if((lines.length-1)*size*1.36<=bottom-y)break
- size-=.25
- }while(size>8)
+ let lines
+ while((lines=wrap(t,size,font),(lines.length-1)*size*1.36>bottom-y)&&size>8)size-=.25
  lines.forEach((v,i)=>text(v,34,y+size*1.36*i,size,font,color))
  return y+lines.length*size*1.36
+ }
+ // Blocks share one page: each has its own size, and all shrink together until they fit.
+ // The room that is left goes between them.
+ function stack(blocks,top,bottom){
+ let k=1,sets,height
+ do{
+  sets=blocks.map(b=>{const size=b.size*k;return {...b,size,lead:size*(b.font==='P'?1.22:1.42),lines:wrap(b.text,size,b.font,b.panel?332:364)}})
+  height=sets.reduce((h,b)=>h+b.lines.length*b.lead+(b.label?20:0)+(b.panel?26:0),0)
+  if(height+(sets.length-1)*11<=bottom-top)break
+  k-=.02
+ }while(k>.6)
+ const gap=Math.min(26,(bottom-top-height)/Math.max(1,sets.length-1))
+ let y=top
+ for(const b of sets){
+  const x=b.panel?50:34
+  if(b.panel){
+   g.fillStyle=gold+'1c';g.strokeStyle=gold+'66';g.lineWidth=.8
+   g.beginPath();g.roundRect(32,y,368,b.lines.length*b.lead+(b.label?46:26),14);g.fill();g.stroke()
+   y+=13
+  }
+  if(b.label){text(b.label,x,y+10,10,'O',gold);y+=20}
+  for(const v of b.lines){y+=b.lead;text(v,x,y-b.lead*.26,b.size,b.font||'O',b.color||ink)}
+  if(b.panel)y+=13
+  y+=gap
+ }
+ return y-gap
  }
  function stroke(x,y,x2,y2){g.strokeStyle=line;g.lineWidth=.65;g.beginPath();g.moveTo(x,y);g.lineTo(x2,y2);g.stroke()}
  function page(n,dark=false){
@@ -247,15 +258,25 @@ async function drawBook(chapters,notify=()=>{},pages=[]){
  const pts=photo.curves.flat(),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),cx=(Math.max(...xs)+Math.min(...xs))/2,cy=(Math.max(...ys)+Math.min(...ys))/2,k=r*.8/Math.max(...pts.map(p=>Math.hypot(p[0]-cx,p[1]-cy)))
  g.save();g.translate(x,y);g.scale(k,k);g.translate(-cx,-cy);bookPaths(g,k);g.restore()
  }
+ // The same sealed card the reader saw before paying, now on the front of their own book.
+ async function cover(){
  page(1,true)
- if(coverColors[s.color]){
-  const glow=g.createRadialGradient(216,252,10,216,252,196)
-  glow.addColorStop(0,coverColors[s.color]);glow.addColorStop(1,coverColors[s.color]+'00')
-  g.fillStyle=glow;g.fillRect(0,55,width,551)
+ const tint=coverColors[s.color]||'#6d3552',glow=g.createRadialGradient(216,230,10,216,230,235)
+ glow.addColorStop(0,tint);glow.addColorStop(1,tint+'00')
+ g.fillStyle=glow;g.fillRect(0,55,width,551)
+ const art=new Image(),url=URL.createObjectURL(new Blob([sealedCard('','').replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="900" height="882" ')],{type:'image/svg+xml'}))
+ try{
+  art.src=url;await art.decode();g.drawImage(art,46,66,340,333)
+  // The signs need the page's own font, which a picture cannot load.
+  const k=340/300;[[91,1],[209,0]].forEach(([x,j])=>text(sym(chart.trio[j]),46+x*k,66+247*k,17,'S','#ffdcb4','center'))
+ }catch{wheel(216,232,140)}finally{URL.revokeObjectURL(url)}
+ text('Your palm & sky',216,456,46,'P',ink,'center')
+ text(astro[0]+' Sun   /   '+astro[1]+' Moon',216,494,18,'P',gold,'center')
+ const said=wrap(bookThread(metrics),17,'P',330)
+ said.forEach((v,i)=>text(v,216,540+i*21-(said.length-1)*4,17,'P',ink,'center'))
+ await finish()
  }
- wheel(216,252,144);text('Your palm & sky',216,475,48,'P',ink,'center')
- text(astro[0]+' Sun   /   '+astro[1]+' Moon',216,519,18,'P',gold,'center')
- text('A personal reading',216,560,12,'O',ink,'center');await finish()
+ await cover()
  const rows=compare(metrics),plain=t=>t.replace(/<[^>]+>/g,'')
  async function matchPage(n){
   page(n);text('Hand and sky',32,106,35,'P');text(plain(agreement(rows)),34,132,14,'O',gold)
@@ -284,7 +305,7 @@ async function drawBook(chapters,notify=()=>{},pages=[]){
   paragraph('Open it at vesperalines.com',340,370,14);paragraph('Your birth chart will look the same next year. Your palm may not. Scan again and see what moved.',560,592,12);await finish()
   return pdfImages(pages,c.width,c.height)
  }
- page(2);text('Your birth chart',32,110,37,'P');text(s.place[0]+'  ·  '+(s.unknown?'Time unknown · noon estimate':String(s.time[0]+12*s.time[2]).padStart(2,'0')+':'+String(s.time[1]).padStart(2,'0')),34,143,14)
+ page(2);text('Your birth chart',32,110,37,'P');text(s.place[0]+'  ·  '+(s.unknown?'Time unknown · noon estimate':(s.time[0]||12)+':'+String(s.time[1]).padStart(2,'0')+(s.time[2]?' PM':' AM')),34,143,14)
  const chartImage=new Image(),url=URL.createObjectURL(new Blob([dial(200,false).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" ')],{type:'image/svg+xml'}))
  try{chartImage.src=url;await chartImage.decode();g.fillStyle='#221622';g.beginPath();g.arc(216,315,142,0,Math.PI*2);g.fill();g.drawImage(chartImage,74,173,284,284)}catch{wheel(216,315,136,0)}finally{URL.revokeObjectURL(url)}
  astro.forEach((v,i)=>{text(['SUN','MOON','RISING'][i],91+124*i,503,10,'O',gold,'center');text(v,91+124*i,533,21,'P',ink,'center',116)})
@@ -294,20 +315,44 @@ async function drawBook(chapters,notify=()=>{},pages=[]){
  names.forEach((v,i)=>text(v,45+i*92,529,15,'O',lineColors[i]))
  paragraph('Dotted lines were faint in your photo. Every trace follows your own picture and the edits you made.',559,590,12);await finish()
  await matchPage(4)
- for(const [i,chapter] of (chapters||[]).entries()){
- page(i+5,i%3===0);text(titles[i],32,105,34,'P')
- if(i<4)bookSnapshot(g,125,155,i);else wheel(216,203,72,i===4?0:i===5?1:i===6?-1:i%10)
- if(i<4){
-  const nextY=paragraph(chapterOpening(i,metrics),303,367,14,'P',gold)
-  paragraph(chapter.body,nextY+6,490,14)
- }else paragraph(chapter.body,317,481,14)
- stroke(32,508,400,508);text('ASK YOURSELF',34,531,10,'O',gold)
- paragraph(chapter.question,558,590,17,'P')
+ for(const [i,chapter] of chapters.entries()){
+ const n=5+i*2,dark=i%3===0,parts=chapter.body.split('\n').filter(Boolean),opening=i<4&&chapterOpening(i,metrics)
+ page(n,dark);text(titles[i],32,102,33,'P')
+ if(i<4)bookSnapshot(g,118,132,i);else wheel(216,182,60,i===4?0:i===5?1:i===6?-1:i%10)
+ stack(opening?[
+  {text:opening.hook,size:23,font:'P',color:gold},
+  {text:opening.lead+' '+opening.secret,size:14.5},
+  {text:parts[0],size:14.5}
+ ]:[
+  {text:chapter.hook,size:23,font:'P',color:gold},
+  ...parts.map(text=>({text,size:14.5}))
+ ],i<4?268:260,594)
+ await finish()
+ page(n+1,dark)
+ stack([
+  ...(opening?[{text:chapter.hook,size:23,font:'P',color:gold},...parts.slice(1).map(text=>({text,size:14.5}))]:[]),
+  {label:i===13?'THE MOMENT IT TURNS':i===16?'ONE MORE THING':'WHERE IT TURNS',text:chapter.turn,size:opening?16:21,font:opening?'O':'P'},
+  {label:'TRY THIS WEEK',text:chapter.action,size:14.5,panel:true},
+  {label:'ASK YOURSELF',text:chapter.question,size:19,font:'P'}
+ ],78,opening?592:480)
+ if(!opening)for(const y of [520,550,580])stroke(34,y,398,y)
  await finish()
  }
- page(total,true);text('Your next step',32,107,36,'P')
- paragraph('Your focus   /   '+s.goals.join('  ·  '),151,199,15,'O',gold)
- ;['Which choice deserves more of your attention?','What would change your mind?','What could you try for just one day?'].forEach((q,i)=>{const y=235+94*i;text(q,34,y,19,'P');stroke(34,y+32,398,y+32);stroke(34,y+61,398,y+61)})
- paragraph('Your birth chart will look the same next year. Your palm may not. Scan again and see what moved.',552,592,12);await finish()
+ const week=chapters[15].week||[]
+ page(39);text('Seven small moves',32,106,36,'P');text('One a day. Skip one and carry on.',34,132,14,'O',gold)
+ week.forEach((d,i)=>{
+  const y=172+61*i
+  g.strokeStyle=gold;g.lineWidth=1;g.beginPath();g.arc(46,y-4,11,0,Math.PI*2);g.stroke()
+  text(String(i+1),46,y,12,'O',gold,'center');text(d.title,70,y+1,19,'P')
+  let size=12.5,lines
+  while((lines=wrap(d.step,size,'O',326)).length>2&&size>9)size-=.25
+  lines.forEach((v,j)=>text(v,70,y+18+j*15,size))
+ })
+ await finish()
+ page(total,true);text('What your hand keeps saying',32,107,30,'P')
+ let below=paragraph(chapters[16].thread||bookThread(metrics),160,290,25,'P',gold)
+ below=paragraph('You came in with this on your mind: '+s.goals.join(', ').toLowerCase()+'.',below+16,below+60,14)
+ ;['What will you do about it this week?','Who should hear about it first?'].forEach((q,i)=>{const at=Math.max(below+30,360)+100*i;text(q,34,at,19,'P');stroke(34,at+32,398,at+32);stroke(34,at+61,398,at+61)})
+ paragraph('Your birth chart will look the same next year. Your palm may not. Scan again and see what moved.',566,596,12);await finish()
  return pdfImages(pages,c.width,c.height)
 }

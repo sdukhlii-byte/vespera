@@ -1,3 +1,4 @@
+import './public/thread.js'
 import {scanStore} from './scans.mjs'
 import {audience} from './audience.mjs'
 import {practiceStore,brevoReady} from './practice.mjs'
@@ -8,10 +9,34 @@ import {mkdirSync} from 'node:fs'
 import {join} from 'node:path'
 
 const topics=['Heart line','Head line','Life line','Fate line','Sun sign','Moon sign','Rising sign or birth time uncertainty','Heart and head together','Life and fate together','Relationships','Home and family','Career direction','Money habits','A turning point','One realistic dilemma','A seven-day practice','Personal letter']
-const model='gpt-5.4-mini'
+// The first model writes. If it is slow or refuses, the second one finishes the book.
+const models=['gpt-5.4','gpt-5.4-mini']
+const price={'gpt-5.4':[2.5,15],'gpt-5.4-mini':[.75,4.5]}
 export const sections=topics.length
-const part={type:'object',additionalProperties:false,required:['body','question'],properties:{body:{type:'string'},question:{type:'string'}}}
-const schema={type:'object',additionalProperties:false,properties:{chapters:{type:'array',minItems:sections,maxItems:sections,items:part}},required:['chapters']}
+const strings=(...names)=>({type:'object',additionalProperties:false,required:names,properties:Object.fromEntries(names.map(n=>[n,{type:'string'}]))})
+const list=(items,n)=>({type:'array',minItems:n,maxItems:n,items})
+// Longest text each field may have. A page shrinks its type a little, never past these.
+const limits={hook:120,body:980,turn:420,action:300,question:150}
+// Every chapter has a job in the story and its own everyday setting, so no two repeat.
+const plots=[
+ 'Heart line. How they show love. Setting: a message typed, softened and sent, or not sent.',
+ 'Head line. How they decide. Setting: a decision that has stayed open for weeks, in tabs, notes or lists.',
+ 'Life line. Where their strength goes. Setting: a weekday evening after everyone has asked for something.',
+ 'Fate line. How they hold or change direction. Setting: explaining their choices to a relative at a table.',
+ 'Sun sign. The side people meet first. Setting: walking into a room where they know two people.',
+ 'Moon sign. What they need when nobody is watching. Setting: the first ten minutes at home, door closed.',
+ 'Rising sign: the first impression. If it is Unknown, write about being hard to place, and never guess the sign. Setting: a stranger’s wrong guess about them.',
+ 'Heart line and head line together. When feeling and reason want different things. Setting: a purchase, a trip or a favor they agreed to too fast or too late.',
+ 'Life line and fate line together. Pace against direction. Setting: a Sunday spent on the wrong thing for good reasons.',
+ 'Relationships. What closeness asks of them, for someone single or not. Setting: a small silence in a car or a kitchen.',
+ 'Home and family. The role they were handed. Setting: a family chat, a holiday, a chore that is always theirs.',
+ 'Working life. What they are good at and what they hide behind it. Setting: a meeting where they knew the answer.',
+ 'Money habits. What spending or saving protects. Setting: a small purchase they explained to someone, or to themselves. No advice about money products.',
+ 'A turning point. The climax. The thread stops working for them, and they have to choose. Name the moment plainly, slow it down, and show both sides of the door.',
+ 'One realistic dilemma. Two good options, each with a price, laid out fairly. Do not choose for them. Give them a way to tell which price they would rather pay.',
+ 'A seven-day practice. Why seven small moves work better on this reader than one big promise.',
+ 'Personal letter. Speak from one person to another. Use two line observations and one goal, return to the thread, and let it loosen. End on one clear thing to do, said simply.'
+]
 export function validFacts(f){
  const nums=(a,n,m)=>Array.isArray(a)&&a.length===n&&a.every(v=>Number.isInteger(v)&&v>=0&&v<=m)
  return f&&typeof f==='object'&&Object.keys(f).sort().join()==='chart,goals,lines,practice,unknown'&&nums(f.chart,3,12)&&typeof f.unknown==='boolean'&&typeof f.practice==='boolean'&&Array.isArray(f.goals)&&f.goals.length<=8&&nums(f.goals,f.goals.length,7)&&Array.isArray(f.lines)&&f.lines.length===4&&f.lines.every(l=>nums(l,3,500)&&l[2]<=2)
@@ -22,21 +47,74 @@ export async function generate(f,key,send=fetch,previous=null){
  const describe=lines=>lines.map(([span,arc,quality],i)=>({line:topics[i],spanPercentOfKnuckleWidth:span,arcExcessPercent:arc/10,source:['estimated','indistinct','adjusted by reader'][quality]}))
  input.lines=describe(f.lines)
  if(previous)input.previousReading={daysAgo:previous.days,lines:describe(previous.lines)}
- const order=topics.slice();if(!f.practice)order[15]='A single evening reflection'
- const instructions=`Write a personal Vespera palmistry book in English. Address the reader as you. Output exactly ${sections} chapters in this order: ${order.join('; ')}. Each body 60-85 words, max 590 characters, then one fresh, practical question under 125 characters. Plain text, no headings. Make each section specific to the supplied features. Describe geometric differences, then a symbolic reading, then a concrete possible situation. Do not invent biographical facts. Arc excess means path length over chord minus one, percent. An indistinct line is uncertain, not absent. Never infer character as fact, health, lifespan, fertility, number of children, wealth, or future dates. No medical, legal or investment advice. Never claim access to a photo, planets beyond the provided signs, or exact time when unknown. No repetitive imagery. Honor the selected goals.${previous?' The reader has an earlier scan in previousReading. In each of the four line chapters, compare the two in one plain sentence, naming the change or the steadiness. Treat differences under 20 percent of span or 1.5 points of arc excess as steady, and an indistinct line as not comparable. Never call a change proof of anything. Write new observations, and let the letter mention what stayed and what moved.':''} End with a personal letter that connects two line observations and one goal.`
- const response=await send('https://api.openai.com/v1/responses',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},signal:AbortSignal.timeout(145000),body:JSON.stringify({model,store:false,instructions,input:JSON.stringify(input),reasoning:{effort:'none'},max_output_tokens:8000,text:{format:{type:'json_schema',name:'vespera',schema,strict:true}}})})
- if(!response.ok){
- const detail=await response.json().catch(()=>null)
- console.warn('OpenAI status',response.status,detail?.error?.code,detail?.error?.param)
- throw Error('provider '+response.status)
+ input.thread=bookThread(f.lines)
+ input.alreadyPrinted=f.lines.map((line,i)=>topics[i]+': '+lineSecret(i,line).join(' '))
+ const plan=plots.slice();if(!f.practice)plan[15]='An evening reflection. One quiet habit for the end of the day that fits this hand.'
+ const style=`You write Vespera books: a palm and birth chart reading that someone paid for and reads on a phone at night. American English. Address the reader as you. The voice is a sharp, kind friend who notices things and says them plainly.
+
+THE STORY. All ${sections} chapters are one story about the thread in the input. Chapters 1 to 4 plant it in the lines. 5 to 7 show who the reader is in public and in private. 8 to 13 show what the thread costs and gives on ordinary days. 14 is where it turns. 15 puts a real choice on the table. 16 makes it small enough to do. 17 closes it. Let the thread show through scenes. Never call it a thread, a theme or a tension, and never quote it.
+
+EVERY CHAPTER HAS
+hook: one statement of 40 to 95 characters that the reader would screenshot. Specific and a little uncomfortable. Not a question.
+body: exactly two paragraphs separated by a blank line, 95 to 130 words together. The first says what the line or sign shows, using the supplied measurements in everyday words, and what palm readers or astrologers have long made of it. The second is a scene from an ordinary day with a place, an object and something somebody says or almost says.
+In chapters 1 to 4 the page already opens with the shape of the line, its traditional meaning and the text in alreadyPrinted. Start after it. Do not repeat or reword it: go one step deeper and add something it leaves out.
+turn: 35 to 55 words. The other side: what this costs, what people get wrong about them, or where the strength flips. This is the page’s dramatic moment.
+action: 20 to 38 words. One thing to do this week. Say who, what and when. Free, under fifteen minutes, slightly brave.
+question: under 110 characters. One they cannot answer with yes or no.
+
+HOW IT SOUNDS. Short sentences next to longer ones. Real objects: a coat, a receipt, a second mug. Offer scenes as likely, not as known facts: “You may know this one”, “Picture”, “It might be”. Use each of those once at most. No “symbolically”, “may suggest”, “in concrete life”, “journey”, “energy”, “universe”, “embrace”, “navigate”, “structure” or “align”. No dashes used as punctuation. No lists of three adjectives. No two chapters open the same way or share an image. No percentages or measurements as numbers.
+
+EXAMPLE OF THE VOICE, never reuse its content.
+hook: You apologize first so the room can breathe again.
+turn: It works, which is the problem. Everyone relaxes, and the thing that needed saying goes back in the drawer. After enough years people stop knowing there is a drawer. They call you easygoing. You’re keeping a list.
+action: The next time “it’s fine” is on its way out, say “give me a minute” instead. Go to the window, count four breaths, then say one sentence about what isn’t fine.
+
+WHAT STAYS TRUE. This is a reading for reflection. Drama comes from honesty and choices. Never use warnings, predictions, dates, illness, death, betrayal or loss. Never state facts about the reader’s life, partner, children, job, health, lifespan, fertility or wealth. No medical, legal or investment advice. Arc excess is path length over chord minus one, in percent: low is straight, high is a wide curve. An indistinct line is uncertain, not absent, so write that chapter as an open question. Never claim to see a photo. Mention no planets or signs beyond the input. Never give a rising sign when it is Unknown. Honor the chosen goals, and lean on the first one.${previous?' The reader has an earlier scan in previousReading. In each of the four line chapters, compare the two in one plain sentence, naming the change or the steadiness. Treat differences under 20 percent of span or 1.5 points of arc excess as steady, and an indistinct line as not comparable. Never call a change proof of anything. Write new scenes, and let the letter mention what stayed and what moved.':''}
+
+ALL CHAPTERS
+${plan.map((v,i)=>i+1+'. '+v).join('\n')}`
+ // Three parts are written side by side from the same outline, so the reader waits for one.
+ const parts=await Promise.all([[0,6],[6,12],[12,sections]].map(([from,to])=>write(from,to,style,input,key,send)))
+ const chapters=parts.flatMap(p=>p.chapters)
+ chapters[15].week=parts[2].week
+ chapters[16].thread=input.thread
+ return chapters
+}
+async function write(from,to,style,input,key,send){
+ const last=to===sections,n=to-from
+ const part={type:'object',additionalProperties:false,required:['chapters',...(last?['week']:[])],properties:{chapters:list(strings('hook','body','turn','action','question'),n),...(last?{week:list(strings('title','step'),7)}:{})}}
+ const instructions=style+`\n\nWRITE NOW: chapters ${from+1} to ${to} only, in order, ${n} in total. The others are being written from this same outline.`+(last?' Also write week: seven moves, one a day, that build on each other from very small to slightly brave, with day seven looking back. title is 2 to 4 words, step is one instruction of 12 to 22 words.':'')
+ let failure
+ for(const [i,model] of models.entries())try{
+  const response=await send('https://api.openai.com/v1/responses',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},signal:AbortSignal.timeout(i?60000:95000),body:JSON.stringify({model,store:false,instructions,input:JSON.stringify(input),reasoning:{effort:'none'},max_output_tokens:7000,text:{format:{type:'json_schema',name:'vespera',schema:part,strict:true}}})})
+  if(!response.ok){
+   const detail=await response.json().catch(()=>null)
+   console.warn('OpenAI status',response.status,detail?.error?.code,detail?.error?.param)
+   throw Error('provider '+response.status)
+  }
+  const data=await response.json(),usage=data.usage
+  if(usage)console.log(JSON.stringify({model,input:usage.input_tokens,output:usage.output_tokens,estimatedUSD:(usage.input_tokens*price[model][0]+usage.output_tokens*price[model][1])/1e6}))
+  if(data.status!=='completed')throw Error('incomplete')
+  return tidy(JSON.parse(data.output.flatMap(x=>x.content||[]).find(x=>x.type==='output_text').text),n,last)
+ }catch(e){
+  failure=e
+  console.warn('Book part '+(from+1)+' failed on '+model+': '+e.message)
  }
- const data=await response.json()
- const usage=data.usage
- if(usage)console.log(JSON.stringify({model,input:usage.input_tokens,output:usage.output_tokens,estimatedUSD:(usage.input_tokens*.75+usage.output_tokens*4.5)/1e6}))
- if(data.status!=='completed')throw Error('incomplete')
- const result=JSON.parse(data.output.flatMap(x=>x.content||[]).find(x=>x.type==='output_text').text)
- if(!Array.isArray(result.chapters)||result.chapters.length!==sections||!result.chapters.every(c=>typeof c.body==='string'&&c.body.length>=30&&c.body.length<=590&&typeof c.question==='string'&&c.question.length>0&&c.question.length<=125))throw Error('invalid structure')
- return result.chapters
+ throw failure
+}
+// A sentence too many should not cost a buyer the book: cut at the last full sentence.
+function tidy(result,n,last){
+ const cut=(v,max)=>{
+  const t=typeof v==='string'?v.replace(/\r/g,'').replace(/[ \t]+/g,' ').replace(/ *\n\s*/g,'\n').trim():''
+  if(!t)throw Error('invalid structure')
+  if(t.length<=max)return t
+  const end=Math.max(...['. ','? ','! ','.\n','.”'].map(e=>t.lastIndexOf(e,max-2)+(e==='.”'?1:0)))
+  return end>max*.5?t.slice(0,end+1):t.slice(0,t.lastIndexOf(' ',max-1))+'…'
+ }
+ if(result?.chapters?.length!==n||last&&result.week?.length!==7)throw Error('invalid structure')
+ const chapters=result.chapters.map(c=>Object.fromEntries(Object.entries(limits).map(([name,max])=>[name,cut(c[name],max)])))
+ if(chapters.some(c=>c.body.length<200))throw Error('invalid structure')
+ return {chapters,week:last?result.week.map(d=>({title:cut(d.title,40),step:cut(d.step,170)})):null}
 }
 export function service(env=process.env,run=generate,send=fetch){
  const whop=gateway(env,send)
