@@ -80,7 +80,8 @@ export function service(env=process.env,run=generate,send=fetch){
  }
  const plans=[null,null,null]
  const emailHits=new Map()
- setInterval(()=>emailHits.clear(),60000).unref()
+ const claimHits=new Map()
+ setInterval(()=>{emailHits.clear();claimHits.clear()},60000).unref()
  let cachedUntil=0,available=false
  // Visitors who arrive together share one check. A Whop hiccup keeps the last
  // known answer and retries soon, so it does not close sales for a minute.
@@ -137,6 +138,18 @@ export function service(env=process.env,run=generate,send=fetch){
   if(count>=10||emailHits.size>5000)return respond(429,{})
   emailHits.set(ip,count+1)
   return crm.lead(payload)?respond(202,{ok:true}):respond(400,{})
+ }
+ if(path==='/api/claim'){
+  if(req.headers['sec-fetch-site']&&req.headers['sec-fetch-site']!=='same-origin')return respond(403,{})
+  const ip=(req.headers['x-forwarded-for']||'').split(',').at(-1).trim()||req.socket?.remoteAddress||'unknown'
+  const count=claimHits.get(ip)||0
+  if(count>=40||claimHits.size>5000)return respond(429,{error:'Please wait a minute.'})
+  claimHits.set(ip,count+1)
+  let found
+  try{found=await whop.purchase(String(payload?.payment),String(payload?.secret))}
+  catch{return respond(503,{error:'Whop is temporarily unavailable. Please retry shortly.'})}
+  if(!found)return respond(403,{error:'Unable to match this payment.'})
+  return found.key?respond(200,{key:found.key}):respond(202,{pending:true})
  }
  if(path==='/api/reminder-link')return practice.action(payload||{},respond)
  if(!['/api/report','/api/library','/api/practice'].includes(path))return respond(404,{})

@@ -37,7 +37,7 @@ function reset() {
     goals: [],
   };
   photo = null;
-  paid = false;
+  paid = !!purchase;
   try { sessionStorage.removeItem(quizStorage); } catch {}
   render(1);
 }
@@ -45,6 +45,46 @@ function reset() {
 // evicts the page does not send the reader back to the first question.
 const quizStorage = "vespera.quiz.v1";
 let paid = false;
+// A finished order. Its promise resolves to the license key, or null when the
+// reader has to paste it by hand.
+let purchase = null;
+const claimStorage = "vespera.claim.v1";
+function readClaim() {
+  try {
+    const claim = JSON.parse(localStorage.getItem(claimStorage));
+    if (claim?.until > Date.now()) return claim;
+    localStorage.removeItem(claimStorage);
+  } catch {}
+  return null;
+}
+function writeClaim(claim) {
+  try {
+    if (claim) localStorage.setItem(claimStorage, JSON.stringify(claim));
+    else localStorage.removeItem(claimStorage);
+  } catch {}
+}
+function claimPurchase(secret, payment) {
+  if (purchase?.payment === payment) return purchase.ready;
+  paid = true;
+  purchase = { payment, key: "" };
+  return (purchase.ready = (async () => {
+    // Whop can need a few seconds to finish the order.
+    for (let i = 0; i < 30; i++) {
+      try {
+        const r = await fetch("/api/claim", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ payment, secret }),
+          signal: AbortSignal.timeout(20000),
+        });
+        if (r.status === 200) return (purchase.key = (await r.json()).key);
+        if (r.status === 403) return null;
+      } catch {}
+      await new Promise((r) => setTimeout(r, 2500));
+    }
+    return null;
+  })());
+}
 function saveAnswers() {
   const { email, ...quiz } = s;
   try {
@@ -512,6 +552,8 @@ function render(n, how = "go") {
   if (n > 2 && !s.date.every(Boolean)) n = 1;
   else if (n > 4 && !s.place) n = 4;
   else if (n > 11 && !photo) n = 11;
+  // Never offer a second checkout to someone who has just paid.
+  if (paid && n === 16) n = 17;
   if (n > 5) calc();
   const depth = history.state?.d || 0;
   if (how === "pop" || how === "init" || step === n || step === 12 || step === 15)
@@ -523,7 +565,7 @@ function render(n, how = "go") {
   stopBar?.()
   stopBar=null
   if(step===1&&n===2)measure('quiz_started')
-  if(step===15&&n===16)measure('quiz_completed')
+  if(step===15&&(n===16||paid&&n===17))measure('quiz_completed')
   if(n===9||n===10)warmHand()
   if((n===11||n===13)&&!membership.available)loadMembership()
   if(n===16&&!checkoutReturn.has('vespera_return'))measure('paywall_viewed')
@@ -893,7 +935,7 @@ function offer() {
  ${[['17 chapters about you','One for every line we traced, plus love, home, work and money. Focus: '+focus.toLowerCase()+'.'],s.practice?['Your seven days','One five-minute exercise a day, taken from your own chapters.']:['An evening for yourself','One quiet exercise to read before bed.'],['A reason to come back','A new practice each Monday and the Moon every day.'],['A letter that ends it','The last chapter ties two of your lines to what you want.']].map(([title,copy],i)=>`<div class="benefit">${art[4][i]}<div><b>${title}</b><p>${copy}</p></div></div>`).join('')}</article>
  <div class="answers"><h2>Good questions</h2>
  <details><summary>How is this different from my horoscope?</summary>A horoscope gives everyone with your sign the same text. Vespera measures the four lines in your own photo and reads them with your Sun, Moon and rising sign. Another ${sun} with another hand gets another book.</details>
- <details><summary>How do I open my 22 pages?</summary>After payment, copy your license key from Whop Orders, come back to this tab, check your lines and paste the key. The same key opens My Vespera on any device. Illustrated pages stay in this browser, so download the PDF to keep them.</details>
+ <details><summary>How do I open my 22 pages?</summary>They open by themselves. Pay, check your lines, and your chapters are written while you wait. You also get a key that opens My Vespera on any other device. Illustrated pages stay in this browser, so download the PDF to keep them.</details>
  <details><summary>How do I cancel?</summary>Open Whop Orders and cancel before the next renewal. You keep access until the end of the period you paid for.</details>
  <details><summary>Who sees my photo?</summary>Nobody but you. It never leaves this device. The book is put together right here in your browser.</details></div>
  ${link('Read my free five pages','render(18)')}${link('Start over','reset()')}${policies}
@@ -935,25 +977,43 @@ function savePayCopy(id){
     }))
   }catch(e){if(quality===.6)throw e}
 }
-function paymentNotice(message){
+function paymentNotice(message,withOrders=true){
   const note=document.createElement('div')
   note.className='club'
   note.setAttribute('role','status')
   note.textContent=message+' '
+  main.prepend(note)
+  scrollTo(0,0)
+  if(!withOrders)return
   const orders=document.createElement('a')
   orders.href='https://whop.com/@me/settings/orders/'
   orders.target='_blank'
   orders.rel='noopener'
   orders.textContent='Get my key ↗'
   note.append(orders)
-  main.prepend(note)
-  scrollTo(0,0)
 }
 async function recoverCheckout(){
   const query=checkoutReturn
   const id=query.get('vespera_return')
-  if(!id){ clearPayCopy(); return }
+  const waiting=readClaim()
+  if(!id){
+    clearPayCopy()
+    // Paid earlier in this browser, but the reading was never written.
+    if(waiting?.payment&&!accessFromLink){
+      claimPurchase(waiting.secret,waiting.payment)
+      if(step===1)paymentNotice('Your paid reading is waiting. Answer the questions, scan your palm and all 22 pages open by themselves.',false)
+    }
+    return
+  }
   history.replaceState(null,'',location.pathname)
+  const outcome=query.get('status'),payment=query.get('payment')
+  const declined=outcome==='failed'||outcome==='canceled'
+  const claiming=!declined&&waiting?.id===id&&/^pay_\w+$/.test(payment||'')
+  if(declined)writeClaim(null)
+  if(claiming){
+    writeClaim({...waiting,payment})
+    claimPurchase(waiting.secret,payment)
+  }
   try{
     const copy=JSON.parse(sessionStorage.getItem(payStorage))
     clearPayCopy()
@@ -971,20 +1031,21 @@ async function recoverCheckout(){
     s.goals=s.goals.filter(x=>goals.includes(x))
     calc()
     photo={canvas,curves,pts:copy.pts}
-    const status=query.get('status')
-    paid=status!=='failed'&&status!=='canceled'
-    if(status==='failed'||status==='canceled'){
+    paid=!declined
+    if(declined){
       render(16)
       jumpPlans()
       $('#saleError').textContent='That payment didn’t go through. Check Whop Orders before you try again. Your reading is still here.'
     }else{
       render(17)
-      paymentNotice('Your key is in your Whop order. Copy it, check your lines below, then paste it on the next screen to open all 22 pages.')
+      if(claiming)paymentNotice('You’re in. Check your lines once, and your 22 pages get written.',false)
+      else paymentNotice('Your key is in your Whop order. Copy it, check your lines below, then paste it on the next screen to open all 22 pages.')
     }
   }catch{
     clearPayCopy()
     reset()
-    paymentNotice('We couldn’t bring this scan back. If you already paid, don’t pay again. Scan your palm once more and use the key from your order.')
+    if(claiming)paymentNotice('Payment received, but this browser lost your photo. Scan your palm once more and all 22 pages open by themselves.',false)
+    else paymentNotice('We couldn’t bring this scan back. If you already paid, don’t pay again. Scan your palm once more and use the key from your order.')
   }
 }
 recoverCheckout()
@@ -1067,20 +1128,28 @@ async function openPlan(){
     if(!/^plan_[a-zA-Z0-9]+$/.test(plan)||!active())throw Error()
     const id=crypto.randomUUID()
     message='This tab needs temporary storage to keep your photo during checkout. Allow site storage and try again.'
+    const hex=bytes=>[...new Uint8Array(bytes)].map(b=>b.toString(16).padStart(2,'0')).join('')
+    const secret=hex(crypto.getRandomValues(new Uint8Array(32)))
+    const mark=hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(secret)))
     savePayCopy(id)
+    writeClaim({id,secret,until:Date.now()+86400000})
     message='Whop could not load. Check your connection or content blocker and try again.'
     await loadWhopElements()
     if(!active())return
     timer=setTimeout(()=>{if(active()){status.textContent='Still loading? Check Whop Orders before retrying.';retry.hidden=false}},20000)
     handle=window.WhopElements().checkout.create({
-      plan,locale:'en',returnUrl:location.origin+'/quiz-palm?vespera_return='+id,
+      plan,locale:'en',metadata:{vespera_claim:mark},returnUrl:location.origin+'/quiz-palm?vespera_return='+id,
       onLoadingChange(loading){if(active()&&!loading){clearTimeout(timer);retry.hidden=true;status.textContent=''}},
       onComplete(result){
         if(!active()||result?.result!=='payment')return
         clearTimeout(timer)
         retry.hidden=true
-        status.textContent='Payment received. Your key is in your Whop order. Taking you back to your reading…'
+        status.textContent='Payment received. Taking you back to your reading…'
         paid=true
+        if(/^pay_\w+$/.test(result.paymentId||'')){
+          writeClaim({id,secret,payment:result.paymentId,until:Date.now()+86400000})
+          claimPurchase(secret,result.paymentId)
+        }
         zone.querySelector('button').onclick=()=>render(17)
       }
     })
