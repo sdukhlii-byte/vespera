@@ -25,8 +25,8 @@
  a{color:#ffd3ae;text-underline-offset:3px}div{display:flex;gap:8px;flex:none}
  button{background:#45313d;color:#ffddbe;font:600 14px O,system-ui;border:1px solid #b98c78;border-radius:12px;min-height:44px;padding:8px 14px;cursor:pointer}
  button:hover,button:focus-visible{background:#ffd3ae;color:#2a1827}
- @media(max-width:680px){aside{display:block;padding:13px 15px;font-size:13px}div{margin-top:11px}button{flex:1;padding:6px 3px;font-size:13px}}
- </style><aside aria-label="Cookie settings"><span>${gpc?'Global Privacy Control is on. We only use essential storage.':'We use essential cookies for sign-in and checkout. With your permission, Whop measures visits and ad performance.'} <a href="/privacy.html" target="_blank" rel="noopener">Privacy</a></span><div><button>${gpc?'Close':'Essential only'}</button>${gpc?'':'<button>Accept analytics</button>'}</div></aside>`
+ @media(max-width:680px){aside{display:block;padding:9px 12px;font-size:12px;line-height:1.35;border-radius:16px}div{margin-top:8px}button{flex:1;padding:4px 3px;font-size:13px;min-height:40px}}
+ </style><aside aria-label="Cookie settings"><span>${gpc?'Global Privacy Control is on. We only use essential storage.':'Essential cookies run sign-in and checkout. May Whop also measure visits and ads?'} <a href="/privacy.html" target="_blank" rel="noopener">Privacy</a></span><div><button>${gpc?'Close':'Essential only'}</button>${gpc?'':'<button>Accept analytics</button>'}</div></aside>`
  const banner=root.querySelector('aside')
  const resize=()=>{host.style.height=(banner.offsetHeight+24)+'px'}
  new ResizeObserver(resize).observe(banner)

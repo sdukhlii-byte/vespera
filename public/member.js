@@ -32,7 +32,7 @@ function show(data){
  el('access').textContent=!data.end?'Private reading':(data.manage?(data.cancel?'Access ends ':'Current period ends '):'Reading access until ')+day(data.end)+' (UTC)'
  if(data.manage){el('manage').hidden=false;el('manage').href=data.manage}
  const view=el('view')
- if(!data.books.length){view.innerHTML='<h1>Your library is open</h1><p>Complete the quiz and enter your key on the reading page to create your first book. If your scan is open in another tab, return there.</p><a href="/quiz-palm">Start my reading</a>';return}
+ if(!data.books.length){view.innerHTML='<h1>Your first book is waiting for your hand</h1><p>Scan your palm, then paste your key on the last screen. If your scan is still open in another tab, go back there.</p><a href="/quiz-palm">Scan my palm</a>';return}
  const now=new Date(),ms=86400000,today=Math.floor(+now/ms),mon=today-(now.getUTCDay()+6)%7
  const f=data.books[0].facts
  const phase=Astronomy.MoonPhase(now)

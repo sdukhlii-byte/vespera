@@ -60,3 +60,8 @@ body:has(#consent-panel) .copy p{font-size:14px;line-height:1.35;margin-bottom:1
 body:has(#consent-panel) header{height:52px}
 body:has(#consent-panel) .actions a{height:46px}
 }
+
+/* The headline runs longer than the art column allows at the original size. */
+h1{font-size:clamp(56px,6.1vw,88px);text-wrap:balance}
+@media(max-width:740px){h1{font-size:clamp(42px,12.4vw,60px)}}
+@media(max-width:740px) and (max-height:765px){body:has(#consent-panel) h1{font-size:clamp(34px,5.8svh,46px)}}

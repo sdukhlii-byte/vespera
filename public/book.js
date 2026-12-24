@@ -1,5 +1,6 @@
 const membership={enabled:false,plans:[]}
-const membershipLoaded=fetch('/api/config',{signal:AbortSignal.timeout(12000)}).then(r=>r.json()).then(data=>Object.assign(membership,data)).catch(()=>{})
+const loadMembership=()=>fetch('/api/config',{signal:AbortSignal.timeout(12000)}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(data=>Object.assign(membership,data)).catch(()=>{})
+const membershipLoaded=loadMembership()
 function lineStats(){
  const palm=len(sub(photo.pts[5],photo.pts[17]))
  return photo.curves.map(c=>{
@@ -13,18 +14,20 @@ function description([span,arc,flag]){
 }
 function statsHTML(){return lineStats().map((row,i)=>`<div class="feature"><b style="color:${lineColors[i]}">${names[i]} line</b><small>${description(row)}</small></div>`).join('')}
 function addAccess(box){
- box.innerHTML=`<div class="access"><div id="member"></div><p role="status" id="bookStatus"></p><div id="readyBook"></div><button class="link" onclick="makeBook(false)">Read my free summary</button></div>`+policies
+ const keyed=paid||s.access||accessFromLink
+ // The key form leads only for readers who came back with an order.
+ box.innerHTML=`<div class="access"><p role="status" id="bookStatus"></p><div id="readyBook"></div>${keyed?'':cont('makeBook(false)','Open my free five pages')}<div id="member"></div>${keyed?link('Read my free five pages','makeBook(false)'):link('See all 22 pages','render(16)')}</div>`+policies
  if(membership.enabled){
- $('#member').innerHTML=`<h2>Read in My Vespera</h2><p>Enter your key from <a href="https://whop.com/@me/settings/orders/" target="_blank" rel="noopener">Whop Orders ↗</a>. Keep it to return to your library. Your photo stays on this device. Only line measurements, signs and themes go to OpenAI.</p><input type="password" id="code" placeholder="License key or reading code" autocomplete="off">${cont('makeBook(true)','Create my 22-page reading')}<p>Illustrated pages are saved encrypted in this browser when available. Your chapters are also available on other devices with your key.</p>`
+ $('#member').innerHTML=`<h2>${keyed?'Open your <em>22 pages</em>':'Already have a key?'}</h2><p>Copy your key from <a href="https://whop.com/@me/settings/orders/" target="_blank" rel="noopener">Whop Orders ↗</a> and paste it here. Keep it, it opens your library on any device.</p><input type="password" id="code" placeholder="WHOP-… key" aria-label="License key" autocomplete="off">${cont('makeBook(true)','Write my 22 pages')}<p>Your photo stays here. Line measurements, signs and topics go to OpenAI to write your chapters.</p>`
  $('#code').value=s.access||accessFromLink||''
- box.parentElement.prepend(box)
+ if(keyed)box.parentElement.prepend(box)
  }
 }
 async function makeBook(full){
  const status=$('#bookStatus')
  if(!status||status.dataset.busy)return
  const token=full?$('#code').value.trim():''
- if(full&&!/^[a-f0-9]{48}$/.test(token)&&!/^WHOP-[a-zA-Z0-9-]{10,100}$/.test(token)){status.textContent='Enter your Whop license key or your private reading code.';return}
+ if(full&&!/^[a-f0-9]{48}$/.test(token)&&!/^WHOP-[a-zA-Z0-9-]{10,100}$/.test(token)){status.textContent='That doesn’t look like a key. It starts with WHOP- and sits in your Whop order.';return}
  status.dataset.busy='1'
  const buttons=[...document.querySelectorAll('button')]
  buttons.forEach(b=>b.disabled=true)
@@ -32,7 +35,7 @@ async function makeBook(full){
  let chapters=null,device
  if(full){
  s.access=''
- status.textContent='Writing your personal chapters… Keep this page open.'
+ status.textContent='Writing your chapters. This takes a minute or two, so keep this page open…'
  const body=JSON.stringify(facts())
  for(let i=0;i<60;i++){
  const response=await fetch('/api/report',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','X-Vespera-Library':'open'},body})
@@ -43,7 +46,7 @@ async function makeBook(full){
  if(!$('#openLibrary'))$('#readyBook').insertAdjacentHTML('afterend','<a id="openLibrary" href="/member.html" target="_blank" rel="noopener">Open My Vespera ↗</a>')
  break
  }
- if(!chapters)throw Error('Still preparing your report. Please try again shortly.')
+ if(!chapters)throw Error('Still writing. Give it a minute and press the button again.')
  }
  const pages=[]
  const pdf=await drawBook(chapters,n=>status.textContent='Preparing page '+n+'…',pages)
@@ -52,40 +55,50 @@ async function makeBook(full){
  const ready=$('#readyBook')
  ready.innerHTML='<button class="primary">Read again</button><p></p>'
  ready.querySelector('button').onclick=()=>Reading.open(book)
- ready.querySelector('p').textContent=saved?'Return to My Vespera in this browser for the illustrated edition. Download a copy to keep it permanently.':full?'This browser could not save the illustrations. Download the PDF to keep them. Your chapters are in My Vespera.':'Your free summary is available in this tab.'
- if(full){document.querySelector(".access > .link").hidden=true;$("#member").hidden=true;$('#code').value=''}
- status.textContent=full?'Your reading is ready.':'Your summary is ready.'
+ ready.querySelector('p').textContent=saved?'Return to My Vespera in this browser for the illustrated edition. Download a copy to keep it permanently.':full?'This browser could not save the illustrations. Download the PDF to keep them. Your chapters are in My Vespera.':'These pages live in this tab. Download the PDF to keep them.'
+ if(full){document.querySelectorAll(".access > .link,.access > .primary").forEach(b=>b.hidden=true);$("#member").hidden=true;$('#code').value=''}
+ status.textContent=full?'Your 22 pages are ready.':'Your five pages are ready.'
  Reading.open(book)
  }catch(e){status.textContent=e.message||'Please try again.'}
  finally{delete status.dataset.busy;buttons.forEach(b=>b.disabled=false)}
 }
+const coverColors={Red:'#7d333c',Yellow:'#7d5d2c',Blue:'#2f4a7c',Orange:'#87492c',Green:'#265f55',Violet:'#584386'}
 // These opening paragraphs appear both on the paywall and on pages 5–8.
 function chapterOpening(index,metrics=lineStats()){
  const [,arc,quality]=metrics[index]
  const comparisons=[
-  ['Your heart line runs almost straight.','Your heart line bends gently across your palm.','Your heart line sweeps across your palm in a broad arc.'],
-  ['Your head line takes a direct path.','Your head line follows a gentle curve.','Your head line follows a pronounced curve.'],
-  ['Your life line has very little bend.','Your life line makes a gentle arc.','Your life line makes a wide sweep.'],
-  ['Your fate line traces an almost straight path.','Your fate line bends slightly along its course.','Your fate line takes a winding path.']
+  ['Your heart line runs almost straight. Palmists read that as love shown in actions, not speeches.','Your heart line bends gently. Palmists read that as someone who feels a lot and says part of it.','Your heart line sweeps in a broad arc. Palmists read that as a heart that gives itself away early.'],
+  ['Your head line goes straight. In palmistry, that’s facts first and feelings later.','Your head line curves gently. In palmistry, that’s logic and instinct taking turns.','Your head line dips in a deep curve. In palmistry, that’s a mind that thinks in pictures, not lists.'],
+  ['Your life line stays close to straight. Palmists see someone who guards their energy.','Your life line makes a gentle arc. Palmists see someone who does best with a steady rhythm.','Your life line makes a wide sweep. Palmists see a big appetite for life, and a habit of overbooking it.'],
+  ['Your fate line runs straight. By tradition, that’s someone who picks a direction and holds it.','Your fate line bends slightly. By tradition, that’s someone who has corrected course and kept going.','Your fate line winds. By tradition, that’s a path you redrew yourself, more than once.']
  ]
- const lead=quality===1?'Your '+names[index].toLowerCase()+' line is faint here. Treat its shape as an open question.':comparisons[index][arc>45?2:arc>12?1:0]
+ const lead=quality===1?'Your '+names[index].toLowerCase()+' line is faint here, so read it as an open question.':comparisons[index][arc>45?2:arc>12?1:0]
  const focus=goals.indexOf(s.goals[0])
+ const hearts=[
+  'What small thing do you do for them that deserves to be noticed out loud?',
+  'What did you give in that relationship that you’d like to keep for yourself now?',
+  'You’ve said yes to a person. What haven’t you said yet about the life you want with them?',
+  'When did someone last ask what you need, not what needs doing?',
+  'You’ve been picturing them. What would they have to notice about you first?',
+  'Being single can feel like freedom at noon and like a question at midnight. Which is louder lately?',
+  'Complicated often means you already know one thing and haven’t said it. What is it?'
+ ]
  const themes=[
   'At home, who notices when you’re tired of being the one who keeps the peace?',
-  'Think of the colleague whose opinion you value. What would you ask for if you knew a “no” wouldn’t harm the relationship?',
-  'Think of a small thing you do for someone every day. Would they know you meant it as a way of saying “I love you”?',
-  'Picture an ordinary Tuesday with a partner. What small gesture would make you feel chosen again?',
-  'When you imagine arriving somewhere new, who is the first person you want to tell? What would you want them to see?',
-  'Remember a teacher who made it safe to get something wrong. Who gives you that feeling now?',
-  'Think of the friend you can call without rehearsing what to say. What makes that friendship feel so easy?',
-  'Think of a time a child brought you a small worry. Did you reach for a solution or sit beside them and listen?'
+  'At work, what would you ask for if a “no” couldn’t hurt you?',
+  'Which hour of an ordinary day gives you more than it takes?',
+  'Picture an ordinary Tuesday, married. What small gesture would make you feel chosen again?',
+  'When you imagine arriving somewhere new, who do you want to call first?',
+  'Who made it safe for you to get something wrong? Who does that now?',
+  'Which friend can you call without rehearsing what to say?',
+  'When a child brings you a small worry, do you fix it or sit down beside them?'
  ]
  const sun=signs[chart.trio[1]],moon=signs[chart.trio[0]]
  const thought=[
-  themes[focus]||'When someone you love is struggling, do you offer a plan or make room for a pause?',
-  'Picture a decision you keep revisiting. Write the answer you would give a friend, then the one you would choose for yourself. Where do they differ?',
-  'In this reading, the arc is a prompt about rhythm. Which part of an ordinary day leaves you with more energy than you had going in?',
-  'Read it alongside your '+sun+' Sun and '+moon+' Moon. Think of one turn you took because it felt right, even before you could explain it.'
+  hearts[statusList.indexOf(s.status)]||'Who in your life knows how you show it?',
+  'Think of the decision you keep reopening. What would you tell a friend to do?',
+  themes[focus]||'Which part of an ordinary day leaves you with more energy than you had going in?',
+  'Your '+sun+' Sun made some of those turns. Your '+moon+' Moon made the rest. Which one is steering now?'
  ]
  return lead+' '+thought[index]
 }
@@ -161,7 +174,13 @@ async function drawBook(chapters,notify=()=>{},pages=[]){
  const pts=photo.curves.flat(),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),cx=(Math.max(...xs)+Math.min(...xs))/2,cy=(Math.max(...ys)+Math.min(...ys))/2,k=r*.8/Math.max(...pts.map(p=>Math.hypot(p[0]-cx,p[1]-cy)))
  g.save();g.translate(x,y);g.scale(k,k);g.translate(-cx,-cy);bookPaths(g,k);g.restore()
  }
- page(1,true);wheel(216,252,144);text('Your palm & sky',216,475,48,'P',ink,'center')
+ page(1,true)
+ if(coverColors[s.color]){
+  const glow=g.createRadialGradient(216,252,10,216,252,196)
+  glow.addColorStop(0,coverColors[s.color]);glow.addColorStop(1,coverColors[s.color]+'00')
+  g.fillStyle=glow;g.fillRect(0,55,width,551)
+ }
+ wheel(216,252,144);text('Your palm & sky',216,475,48,'P',ink,'center')
  text(astro[0]+' Sun   /   '+astro[1]+' Moon',216,519,18,'P',gold,'center')
  text(s.email||'A personal reading',216,560,12,'O',ink,'center');await finish()
  page(2);text('Your birth chart',32,110,37,'P');text(s.place[0]+'  ·  '+(s.unknown?'Time unknown · noon estimate':String(s.time[0]+12*s.time[2]).padStart(2,'0')+':'+String(s.time[1]).padStart(2,'0')),34,143,14)
@@ -172,7 +191,7 @@ async function drawBook(chapters,notify=()=>{},pages=[]){
  await finish()
  page(3,true);text('Your palm map',32,108,36,'P');bookSnapshot(g,133,362)
  names.forEach((v,i)=>text(v,45+i*92,529,15,'O',lineColors[i]))
- paragraph('Dotted lines are uncertain. The traces follow the photograph and any edits you made before saving.',559,590,12);await finish()
+ paragraph('Dotted lines were faint in your photo. Every trace follows your own picture and the edits you made.',559,590,12);await finish()
  page(4);text('Reading the lines',32,106,35,'P')
  metrics.forEach((v,i)=>{const y=160+96*i;text(names[i]+' line',34,y,24,'P');text(description(v),34,y+25,14,'O',gold);text('Relative length   '+v[0]+'%    /    Arc excess   '+(v[1]/10).toFixed(1)+'%',34,y+48,12);stroke(34,y+66,398,y+66)})
  paragraph('Length is relative to the span between index and little finger knuckles. Arc excess compares a curve with its straight chord. Neither measure is a score.',550,593,12)
@@ -184,13 +203,13 @@ async function drawBook(chapters,notify=()=>{},pages=[]){
   const nextY=paragraph(chapterOpening(i,metrics),303,367,14,'P',gold)
   paragraph(chapter.body,nextY+6,490,14)
  }else paragraph(chapter.body,317,481,14)
- stroke(32,508,400,508);text('FOR REFLECTION',34,531,10,'O',gold)
+ stroke(32,508,400,508);text('ASK YOURSELF',34,531,10,'O',gold)
  paragraph(chapter.question,558,590,17,'P')
  await finish()
  }
  page(total,true);text('Your next step',32,107,36,'P')
  paragraph('Your focus   /   '+s.goals.join('  ·  '),151,199,15,'O',gold)
  ;['Which choice deserves more of your attention?','What would change your mind?','What could you try for just one day?'].forEach((q,i)=>{const y=235+94*i;text(q,34,y,19,'P');stroke(34,y+32,398,y+32);stroke(34,y+61,398,y+61)})
- paragraph('Palmistry and astrology are symbolic traditions for reflection and entertainment. They do not predict health, lifespan, wealth or events.',552,592,12);await finish()
+ paragraph('Your birth chart will look the same next year. Your palm may not. Scan again and see what moved.',552,592,12);await finish()
  return pdfImages(pages,c.width,c.height)
 }

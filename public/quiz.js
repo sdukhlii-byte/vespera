@@ -1,4 +1,4 @@
-const policies='<div class="policies"><a href="/">Home</a><a href="#cookie-settings" data-cookies>Cookies</a><a href="/member.html" target="_blank" rel="noopener">My Vespera</a><a href="/privacy.html" target="_blank" rel="noopener">Privacy</a><a href="/terms.html" target="_blank" rel="noopener">Terms & refunds</a><a href="/terms.html#cancel" target="_blank" rel="noopener">Cancel</a></div>'
+const policies='<div class="policies"><a href="/">Home</a><a href="#cookie-settings" data-cookies>Cookies</a><a href="/member.html" target="_blank" rel="noopener">My Vespera</a><a href="/privacy.html" target="_blank" rel="noopener">Privacy</a><a href="/terms.html" target="_blank" rel="noopener">Terms & refunds</a><a href="/terms.html#cancel" target="_blank" rel="noopener">Cancel plan</a></div>'
 const $ = (s) => document.querySelector(s),
   main = $("main"),
   range = (n) => Array.from({ length: n }, (_, i) => i),
@@ -19,6 +19,7 @@ let step = 1,
   chart,
   photo;
 let stopBar
+history.scrollRestoration='manual'
 const funnelEvents=new Set()
 function measure(name){
  if(funnelEvents.has(name))return
@@ -31,12 +32,55 @@ function reset() {
     gender: 0,
     date: [0, 0, 0],
     time: [0, 0, 0],
-    place: ["Valencia", "ES", 39.47, -0.38, "Valencian Community"],
+    unknown: true, // Noon until the reader sets a time.
+    place: null,
     goals: [],
   };
   photo = null;
+  paid = false;
+  try { sessionStorage.removeItem(quizStorage); } catch {}
   render(1);
 }
+// Keep answers (never the photo) in this tab, so a refresh or a camera app that
+// evicts the page does not send the reader back to the first question.
+const quizStorage = "vespera.quiz.v1";
+let paid = false;
+function saveAnswers() {
+  const { email, ...quiz } = s;
+  try {
+    sessionStorage.setItem(
+      quizStorage,
+      JSON.stringify({ expires: Date.now() + 1800000, quiz }),
+    );
+  } catch {}
+}
+function start() {
+  const resume = !checkoutReturn.has("vespera_return") && history.state?.step;
+  let saved;
+  if (resume > 1)
+    try {
+      saved = JSON.parse(sessionStorage.getItem(quizStorage));
+    } catch {}
+  reset();
+  if (!(saved?.expires > Date.now())) return;
+  Object.assign(s, saved.quiz);
+  render(Math.min(resume, 11), "init");
+}
+addEventListener("popstate", (e) => {
+  const to = e.state?.step;
+  if (!to) return;
+  if ($("dialog.reading")) {
+    Reading.close();
+    history.pushState({ step, d: (history.state?.d || 0) + 1 }, "");
+    return;
+  }
+  const paying = !!closeVesperaPay;
+  render(to, "pop");
+  if (paying && step === 16) jumpPlans();
+});
+const before = (n) => ({ 13: 11, 16: 14 })[n] || n - 1;
+const back = () =>
+  history.state?.d > 0 ? history.back() : render(before(step), "init");
 const later = (fn, ms) => timers.push(setTimeout(fn, ms)),
   cont = (action = "next()", label = "Continue") =>
     '<button class="primary" onclick="' + action + '">' + label + "</button>",
@@ -49,10 +93,10 @@ const later = (fn, ms) => timers.push(setTimeout(fn, ms)),
 function menu() {
   $("dialog").innerHTML =
     title(
-      "About Vespera",
-      "Your palm photo stays on this device. Your birth chart is calculated in your browser. Readings are intended for reflection and entertainment.",
+      "Two maps of one person",
+      "Your birth chart is the sky you were born under. Your palm is what you’ve done with it since. Vespera lays one over the other. Your photo stays on this device.",
     ) +
-    policies + link("Restart", "this.closest('dialog').close();reset()") +
+    policies + link("Start over", "this.closest('dialog').close();reset()") +
     cont("this.closest('dialog').close()", "Close");
   $("dialog").showModal();
 }
@@ -158,7 +202,8 @@ function dial(size = 200, animate = false) {
 function calc() {
   let [m, d, y] = s.date,
     [h, min, pm] = s.time,
-    [, , lat, lon] = s.place,
+    // Before a city is chosen the wheel only previews the Sun sign.
+    [, , lat, lon] = s.place || middle,
     A = Astronomy,
     local = Date.UTC(
       y,
@@ -198,12 +243,14 @@ function calc() {
     trio: [points[1], points[0], asc].map((x) => Math.floor(x / 30)),
   };
 }
+const middle = [, , 39.1, -94.6];
 const country = new Intl.DisplayNames(["en"], { type: "region" }),
   place = (c) => [c[0], c[4], country.of(c[1])].filter(Boolean).join(", ");
 function wheels(type, arr) {
   let parent = $(".wheels"),
     values = s[type],
-    date = type === "date";
+    date = type === "date",
+    ready = date || !s.unknown;
   parent.innerHTML = arr
     .map(
       (items, j) =>
@@ -217,7 +264,10 @@ function wheels(type, arr) {
     )
     .join("");
   function update() {
-    if (!date) return updateClock(values);
+    if (!date) {
+      $(".primary").disabled = !ready;
+      return updateClock(values);
+    }
     let [m, d, y] = values,
       days = m ? new Date(y || 2000, m, 0).getDate() : 31,
       day = parent.children[1];
@@ -254,8 +304,10 @@ function wheels(type, arr) {
         ")";
       el.style.opacity = offset ? 0.43 : 1;
     });
+    const minor = values.every(Boolean) && new Date(y + 18, m - 1, values[1]) > new Date();
+    $("#ageNote").textContent = minor ? "You need to be 18 or older to continue." : "";
     $(".primary").disabled =
-      !values.every(Boolean) || new Date(y + 18, m - 1, values[1]) > new Date() || new Date(y,m-1,values[1]).getMonth()!==m-1;
+      !values.every(Boolean) || minor || new Date(y,m-1,values[1]).getMonth()!==m-1;
   }
   Array.from(parent.children).forEach((el, j) => {
     let idx =
@@ -272,12 +324,15 @@ function wheels(type, arr) {
         date && j === 2 ? (i === 101 ? 0 : 1900 + i - (i > 101 ? 1 : 0)) : i;
       update();
     }
-    el.onscroll = () =>
+    el.onscroll = () => {
+      ready = true;
       change(
         Math.max(0, Math.min(arr[j].length - 1, Math.round(el.scrollTop / 44))),
       );
+    };
     el.onclick = (e) => {
       if (e.target.dataset.v) {
+        ready = true;
         let i = +e.target.dataset.v;
         el.scrollTop = i * 44;
         change(i);
@@ -292,26 +347,39 @@ function trio() {
     chart.trio
       .map(
         (v, i) =>
-          "<div><i>" +
-          sym(v) +
-          "</i><b>" +
-          signs[v] +
-          "</b><small>" +
-          [
-            "Moon Sign",
-            "Sun Sign",
-            s.unknown ? "Estimated Ascendant" : "Ascendant",
-          ][i] +
-          "</small></div>",
+          // The rising sign changes every two hours, so never guess it.
+          i === 2 && s.unknown
+            ? "<div><i>?</i><b>Open</b><small>Rising, needs birth time</small></div>"
+            : "<div><i>" +
+              sym(v) +
+              "</i><b>" +
+              signs[v] +
+              "</b><small>" +
+              ["Moon Sign", "Sun Sign", "Rising Sign"][i] +
+              "</small></div>",
       )
       .join("") +
     "</div>"
   );
 }
+// How the reader's own Sun and Moon relate, by distance between the signs.
+function skyPull() {
+  const [moon, sun] = chart.trio,
+    d = Math.min(mod(sun - moon, 12), mod(moon - sun, 12));
+  return [
+    "Your Sun and Moon share a sign. What you want and what you need are <em>the same thing</em>.",
+    `Your Sun and Moon <em>barely see each other</em>. People meet the ${signs[sun]} in you first, and the ${signs[moon]} much later.`,
+    "Your Sun and Moon <em>back each other up</em>. You recover faster than people expect.",
+    "Your Sun and Moon <em>pull against each other</em>. Half of you moves while the other half asks if you’re sure.",
+    "Your Sun and Moon <em>speak the same language</em>. When something feels right, you tend to know fast.",
+    `Your Sun and Moon <em>barely see each other</em>. People meet the ${signs[sun]} in you first, and the ${signs[moon]} much later.`,
+    "Your Sun and Moon sit <em>face to face</em>. What you show people and what you need want opposite things.",
+  ][d];
+}
 function bubble(end) {
   return (
-    '<div class="bubble">Your chart shows a <em>rare spark</em> — let’s ' +
-    (end ? "uncover how you can use this power!" : "discover your best match") +
+    '<div class="bubble">' +
+    (end ? "That’s the sky you were given. <em>Does your hand agree?</em>" : skyPull()) +
     '</div><div style="font-size:25px">' +
     sigil +
     "</div>"
@@ -322,18 +390,18 @@ const statusList = [
     "Just broke up",
     "Engaged",
     "Married",
-    "Looking for a soulmate",
+    "Looking for my person",
     "Single",
     "It’s complicated",
   ],
   goals = [
-    "Family harmony",
+    "Peace at home",
     "Career",
-    "Daily routines",
-    "Getting married",
-    "Traveling the world",
-    "Education",
-    "Friends",
+    "Daily rhythm",
+    "Marriage",
+    "Travel",
+    "Learning",
+    "Friendship",
     "Children",
   ],
   colors = ["Red", "Yellow", "Blue", "Orange", "Green", "Violet"],
@@ -386,14 +454,13 @@ function profile() {
   let [m, d, y] = s.date,
     [h, min, pm] = s.time,
     z = chart.trio[1],
+    born = ["Fire", "Earth", "Air", "Water"][z % 4],
     pol = z % 2;
   return (
-    '<div id="speech"></div><div class="profile"><h2>You</h2><small>' +
-    ["Woman", "Man", "Non-binary"][s.gender] +
-    " • " +
-    signs[z] +
-    " • " +
-    ["Fire", "Earth", "Air", "Water"][z % 4] +
+    bubble(true) + '<div class="profile"><h2>Born under ' + signs[z] + "</h2><small>" +
+    (!s.element || s.element === born
+      ? born + " by birth, and still drawn to it"
+      : born + " by birth. Drawn to " + s.element.toLowerCase()) +
     '</small><div class="row"><div><em>△</em><br>' +
     ["Cardinal", "Fixed", "Mutable"][z % 3] +
     '<small>Modality</small></div><div class="orb"><i class="glyph">' +
@@ -402,8 +469,8 @@ function profile() {
     (pol ? "♀" : "♂") +
     "</em><br>" +
     (pol ? "Feminine" : "Masculine") +
-    "<small>Polarity</small></div></div><details open><summary>Your Details</summary>" +
-    ["Birth", "Place", "Status", "Goals"]
+    "<small>Polarity</small></div></div><details><summary>Your details</summary>" +
+    ["Born", "Place", "Heart", "On your mind"]
       .map(
         (v, i) =>
           '<div style="animation-delay:' +
@@ -434,17 +501,31 @@ function profile() {
     "</details>" +
     trio() +
     "</div>" +
-    footer()
+    "<footer>" + cont("next()", "Check my palm") + "</footer>"
   );
 }
-function render(n) {
+function render(n, how = "go") {
   if (typeof closeVesperaPay === "function") closeVesperaPay();
+  if ($("body > dialog").open) $("body > dialog").close();
+  // Animated screens are never a destination for Back.
+  if (how === "pop") n = { 12: 11, 15: 14 }[n] || n;
+  if (n > 2 && !s.date.every(Boolean)) n = 1;
+  else if (n > 4 && !s.place) n = 4;
+  else if (n > 11 && !photo) n = 11;
+  if (n > 5) calc();
+  const depth = history.state?.d || 0;
+  if (how === "pop" || how === "init" || step === n || step === 12 || step === 15)
+    history.replaceState({ step: n, d: depth }, "");
+  else history.pushState({ step: n, d: depth + 1 }, "");
+  if (n > 1) saveAnswers();
   timers.forEach(clearTimeout);
   timers = [];
   stopBar?.()
   stopBar=null
   if(step===1&&n===2)measure('quiz_started')
   if(step===15&&n===16)measure('quiz_completed')
+  if(n===9||n===10)warmHand()
+  if((n===11||n===13)&&!membership.available)loadMembership()
   if(n===16&&!checkoutReturn.has('vespera_return'))measure('paywall_viewed')
   step = n;
   document.body.dataset.step = n;
@@ -459,24 +540,23 @@ function render(n) {
         ' Vespera</b><button aria-label="Menu" onclick="menu()">' +
         art[5][1] +
         "</button>"
-      : '<button aria-label="Back" onclick="render(' +
-        (n - 1) +
-        ')">' +
-        art[5][2] +
-        "</button><b>" +
+      : (paid && n === 17
+          ? "<span></span>"
+          : '<button aria-label="Back" onclick="back()">' + art[5][2] + "</button>") +
+        "<b>" +
         sigil +
         " Vespera</b><span>" +
-        Math.min(n, 11) +
-        "/11</span>") +
+        (n > 11 ? "" : n + "/11") +
+        "</span>") +
     "</header>" +
-    (n > 1 ? '<progress max="11" value="' + n + '"></progress>' : "") +
+    (n > 1 && n < 12 ? '<progress max="11" value="' + n + '"></progress>' : "") +
     "<section></section>";
   let box = $("section");
   switch (n) {
     case 1:
       box.innerHTML =
-        `<div class="opening"><div class="kicker">✧　1-minute reading　✧</div><h1>Your palm &amp; sky<br><em>personal reading</em></h1><p class="small">Explore your palm lines and birth chart for reflection and entertainment. Ages 18+.</p></div><div class="intro">${astrolabe()}</div><div class="start"><p>Select your gender to start</p><div class="gender">` +
-        ["Female", "Male", "Non-binary"]
+        `<div class="opening"><div class="kicker">✧　Free palm scan · 2 minutes　✧</div><h1>Your birth chart never changes. <em>Your palm does.</em></h1><p class="small">Scan your hand and see what four lines say about how you love, what you want and what you keep putting off.</p></div><div class="intro">${astrolabe()}</div><div class="start"><p>Start here. I am</p><div class="gender">` +
+        ["A woman", "A man", "Non-binary"]
           .map(
             (v, i) =>
               '<button onclick="s.gender=' +
@@ -496,8 +576,8 @@ function render(n) {
       years.splice(101, 0, "Year");
       box.innerHTML =
         title(
-          "When’s your birthday?",
-          "Your birthday helps us calculate your chart. You must be 18 or older.",
+          "When did your story <em>start?</em>",
+          "Set your birthday and watch your sign move into place.",
         ) +
         '<div class="zodiac">' +
         signs
@@ -505,7 +585,7 @@ function render(n) {
             (v, i) => '<div><i class="glyph">' + sym(i) + "</i>" + v + "</div>",
           )
           .join("") +
-        '</div><div class="wheels"></div>' +
+        '</div><div class="wheels"></div><p id="ageNote" role="status"></p>' +
         cont();
       wheels("date", [
         ["Month", ...months],
@@ -516,12 +596,12 @@ function render(n) {
     case 3:
       box.innerHTML =
         title(
-          "Do you know your birth time?",
-          "This helps us find out where planets were placed in the sky at the moment of your birth",
+          "What time were you <em>born?</em>",
+          "The hour sets your rising sign, the side of you strangers meet first. Turn the wheel, or skip it if you’re not sure.",
         ) +
         timeface() +
         '<div class="wheels"></div>' +
-        link("I don’t remember", "s.unknown=true;next()") +
+        link("I don’t know my birth time", "s.unknown=true;next()") +
         cont("s.unknown=false;next()");
       wheels("time", [
         range(12).map((i) => i || 12),
@@ -532,37 +612,42 @@ function render(n) {
     case 4:
       box.innerHTML =
         title(
-          "Where were you born?",
-          "We use the local time zone and location to calculate your chart.",
+          "Where did you take your <em>first breath?</em>",
+          "The same minute shows a different sky over Miami and over Seattle.",
         ) +
-        '<input autocomplete="off" placeholder="Your birthplace"><div id="matches"></div><div class="geo"></div>' +
+        '<input autocomplete="off" placeholder="Start typing your city" aria-label="Birthplace"><div id="matches"></div><div class="geo"></div>' +
         footer();
       let field = $("input");
-      $(".geo").innerHTML = globe(s.place);
-      field.value = place(s.place);
+      $(".geo").innerHTML = globe(s.place || middle);
+      if (s.place) field.value = place(s.place);
+      else {
+        $(".geo small").remove();
+        $(".primary").disabled = true;
+      }
       field.onfocus = () => field.select();
+      field.onkeydown = (e) => {
+        if (e.key === "Enter") $("#matches button")?.click();
+      };
       field.oninput = async () => {
-        let q = field.value.toLowerCase().trim(),
+        let q = field.value.trim(),
           list = $("#matches");
         list.replaceChildren();
         $(".primary").disabled = true;
         if (q.length < 2) return;
         if (typeof cities === "undefined") {
-          list.textContent = "Loading cities…";
+          list.textContent = "Opening the map…";
           try {
             await loadPlaces();
           } catch {
-            list.textContent = "Could not load cities. Type again to retry.";
+            list.textContent = "The city list didn’t load. Type again to retry.";
             return;
           }
-          if (field.value.toLowerCase().trim() !== q || !field.isConnected)
+          if (field.value.trim() !== q || !field.isConnected)
             return;
           list.replaceChildren();
         }
-        let hits = cities
-          .filter((c) => c[0].toLowerCase().startsWith(q))
-          .sort((a, b) => a[0].length - b[0].length);
-        for (let c of hits.slice(0, 12)) {
+        let hits = findCities(q);
+        for (let c of hits) {
           let b = document.createElement("button");
           b.textContent = place(c);
           b.onclick = () => {
@@ -575,77 +660,76 @@ function render(n) {
           list.append(b);
         }
         if (!hits.length)
-          list.textContent = "Try a nearby city or a different spelling.";
+          list.textContent = "No match. Try the nearest bigger city or another spelling.";
       };
       break;
     case 5:
       calc();
+      // Replay the animation only for a new birth moment.
+      const moment = JSON.stringify([s.date, s.unknown || s.time, s.place]),
+        reveal = () => {
+          let map = $(".map");
+          s.mapped = moment;
+          box.innerHTML =
+            bubble(false) + '<div style="margin:auto"></div>' + trio() + cont();
+          map.classList.add("complete");
+          box.children[2].append(map);
+        };
+      if (s.mapped === moment) {
+        box.innerHTML = '<div class="map">' + dial(200, false) + "</div>";
+        reveal();
+        break;
+      }
       box.innerHTML =
-        title("Mapping your birth chart...") +
+        title("Rebuilding the sky <em>you were born under</em>") +
         '<div class="map">' +
         dial(200, true) +
         '</div><div class="stream"><article>' +
-        [
-          "🔮 Your inner self",
-          "💓 Your emotional side",
-          "👤 Your outer self",
-          "🧠 Your intellectual side",
-          "❤ Your approach to love",
-          "💪 Your strengths",
-          "🚀 Your changes",
-          "🧩 Your challenges",
-          "🧭 Your approach to life",
-          "🦋 Your transformations",
-          "🌙 Your intuition and dreams",
-        ]
-          .map((x) => "<b>✧　" + x.slice(x.indexOf(" ") + 1) + "</b>")
+        "Pluto Neptune Uranus Saturn Jupiter Mars Venus Mercury Moon Sun"
+          .split(" ")
+          .map(
+            (body, i) =>
+              "<b>✧　" + body + " in " + signs[Math.floor(chart.points[9 - i] / 30)] + "</b>",
+          )
           .join("") +
         "</article></div>";
-      later(() => {
-        let map = $(".map");
-        box.innerHTML =
-          bubble(false) + '<div style="margin:auto"></div>' + trio() + cont();
-        map.classList.add("complete");
-        box.children[2].append(map);
-      }, 8100);
+      later(reveal, 6200);
       break;
     case 6:
       box.innerHTML = options(
-        "Tell us about your current <em>relationship status</em>",
+        "Where is your heart <em>right now?</em>",
         statusList,
-        ["💕", "💔", "🥰", "💍", "💫", "😌", "🤔"],
+        [],
+        "Your heart line page opens differently for each answer.",
       );
       break;
     case 7:
       box.innerHTML = options(
-        "What are your <em>goals</em> for the future?",
+        "What’s been <em>on your mind</em> lately?",
         goals,
-        ["❤️", "💼", "💊", "💍", "🌎", "🎓", "👥", "👩‍🍼"],
+        [],
+        "Pick as many as you like. Your first pick sets the focus of your reading.",
       );
       $(".primary").disabled = !s.goals.length;
       break;
     case 8:
       box.innerHTML = options(
-        "Which of the following <em>colors</em> do you prefer?",
+        "Pick the color of <em>your book</em>",
         colors,
         ["#ef7069", "#f4d367", "#009aff", "#f5ae64", "#00d5bc", "#ac82ff"],
-        "Pick the shade that feels right today.",
+        "Go with the first one you saw. It goes on the cover.",
       );
       break;
     case 9:
       box.innerHTML = options(
-        "Which <em>element of nature</em> do you like the best?",
-        elements,
-        ["♧", "≋", "♨", "◎"],
-        "Choose the one that draws you in.",
+        "Where do you go to <em>feel like yourself?</em>",
+        ["The ground: forest, mountains", "The water: sea, rain, a long bath", "The fire: sun, candles, a crowd", "The air: wind, heights, open road"],
+        [],
+        "We’ll compare it with the element you were born under.",
       );
       break;
     case 10:
       box.innerHTML = profile();
-      later(() => {
-        $("details").open = false;
-        $("#speech").innerHTML = bubble(true);
-      }, 3600);
       break;
     case 11:
       camera(box);
@@ -673,15 +757,15 @@ function render(n) {
       break;
   }
 }
-reset();
+start();
 function mailing() {
   main.innerHTML = `<article class="mail"><b class="brand"><i class="brandMark" aria-hidden="true"></i>Vespera</b>
-<div class="envelope"><svg viewBox="0 0 80 80" fill="none" stroke="#44ebea" stroke-width="2"><rect x="19" y="26" width="42" height="28" rx="3"/><path d="M20 28L40 43L60 28"/></svg></div>
-<h2>Add a seven-day practice to your member edition?</h2>
-<h5>YOUR WEEK INCLUDES</h5>
-<ul><li>Seven daily exercises in My Vespera</li><li>Questions based on your reading</li><li>Progress saved as you go</li></ul>
-${cont("s.practice=true;next()", "Include the practice")}
-<button class="skip" onclick="s.practice=false;next()">One reflection instead</button>
+<div class="envelope">${art[4].at(-1)}</div>
+<h2>A reading tells you.<br><em>Seven days show you.</em></h2>
+<h5>INCLUDED WITH YOUR FULL READING</h5>
+<ul><li>One small exercise a day, about five minutes</li><li>Built from your own lines, starting with ${(s.goals[0]||'what matters now').toLowerCase()}</li><li>Tick off each day in My Vespera</li></ul>
+${cont("s.practice=true;next()", "Add my seven days")}
+<button class="skip" onclick="s.practice=false;next()">Just the reading</button>
 
 </article>`;
 }
@@ -712,12 +796,12 @@ function analyzing(){
  </g>
 </g></svg></div>
  <div><small class="folio">${sun} SUN　✦　${moon} MOON</small>
- <h1>Preparing your<br><em>personal edition</em></h1>
- <p role="status">Gathering your palm lines…</p></div>
- <button class="link" onclick="render(16)">Skip animation</button></div>`
+ <h1>Laying your palm<br><em>over your sky</em></h1>
+ <p role="status">Your heart line first…</p></div>
+ <button class="link" onclick="render(16)">Skip</button></div>`
  if(!reduced){
-  later(()=>$('.binding p').textContent='Pairing your palm with your birth chart…',1150)
-  later(()=>$('.binding p').textContent='Your first pages are ready',2240)
+  later(()=>$('.binding p').textContent=`Now your ${sun} Sun and ${moon} Moon…`,1150)
+  later(()=>$('.binding p').textContent='Your first lines are in…',2240)
  }
  later(next,reduced?150:2950)
 }
@@ -751,60 +835,73 @@ function previewChapters(){
 }
 function offer() {
  const live=membership.available, sun=signs[chart.trio[1]],moon=signs[chart.trio[0]]
- const focus=s.goals.filter(x=>goals.includes(x))[0]||'Personal growth'
+ const focus=s.goals.filter(x=>goals.includes(x))[0]||'What matters now'
+ const headline=[
+  'The way you love is <em>written here</em>',
+  'Your heart line is <em>still your own</em>',
+  'Before you say “I do,” <em>read this</em>',
+  'The part of you <em>marriage didn’t change</em>',
+  'Before you find them, <em>meet this side of you</em>',
+  'What your heart line says <em>when nobody’s asking</em>',
+  'It’s complicated. <em>Your lines aren’t.</em>'
+ ][statusList.indexOf(s.status)]||'Your first lines <em>are in</em>'
  const chapters=[
- ['Your heart line','How do you show someone you care?'],
- ['Your head line','When do you trust your first instinct?'],
- ['Your life line','Which routines leave you feeling restored?'],
- ['Your fate line','What would you choose to change next?']
+ ['Your heart line','Do they know how you show it?'],
+ ['Your head line','When do you trust your first answer?'],
+ ['Your life line','What gives you your energy back?'],
+ ['Your fate line','What would you change first?']
  ]
- const label=live?'Unlock my reading · $4.99':'Open my reading'
- const renewal='Then $19.99 every 30 days until canceled. Tax may apply.'
+ const label=live?'Open all 22 pages · $4.99':'Open my reading'
+ const renewal='$4.99 today. After 7 days, $19.99 every 30 days until you cancel. Plus tax, shown before you pay.'
  main.innerHTML=`<article class="sale edition">
  <div class="hero night"><b>${sigil} Vespera</b>
- <h1>Your palm reading<br><em>is ready</em></h1>
+ <h1>${headline}</h1>
  <div class="planet"><div class="scanFrame"></div>
- ${['Love & bonds','Your direction','Turning points','Money habits'].map((l,i)=>`<div class="tag t${i}" style="animation-delay:${i*.22+.15}s"><i>${art[3][i]}</i>${l}<small><span>Personal reading</span> ${art[5][0]}</small></div>`).join('')}</div>
+ ${['Family & home','Love & bonds','Turning points','Money habits'].map((l,i)=>`<div class="tag t${i}" style="animation-delay:${i*.22+.15}s"><i>${art[3][i]}</i>${l}<small><span>Personal reading</span> ${art[5][0]}</small></div>`).join('')}</div>
  <div class="editionNote"><span>${sym(chart.trio[1])}</span> ${sun} Sun <i>✦</i> <span>${sym(chart.trio[0])}</span> ${moon} Moon</div>
- ${cont("document.getElementById('excerpt').scrollIntoView()",'Read my preview')}
- ${link('View membership','jumpPlans()')}</div>
+ ${cont("document.getElementById('excerpt').scrollIntoView()",'Read my first lines')}
+ ${link('See the full reading','jumpPlans()')}</div>
  <div id="excerpt">
- <small class="folio">INSIDE YOUR REPORT</small>
- <h2>Read your <em>first lines</em></h2>
+ <small class="folio">THE FIRST LINES OF FOUR PAGES</small>
+ <h2>Your hand, <em>line by line</em></h2>
  <div class="leafTabs" role="group" aria-label="Choose a chapter">${names.map((name,i)=>`<button style="--ink:${lineColors[i]}">${name}</button>`).join('')}</div>
  <article class="leaf"><div><b>Vespera</b><small></small></div>
  <h3></h3><canvas width="736" height="310" role="img"></canvas>
  <p aria-live="polite"></p>
- <aside>✧　CHAPTER EXCERPT</aside></article>
- <div class="leafNote">Your complete chapters include a personal reading and a question to reflect on.</div>
+ <aside>✧　HOW THIS CHAPTER OPENS</aside></article>
+ <div class="leafNote">The full page goes on with the rest of this line and one question written for you.</div>
  </div>
  <div id="plans">
- <small class="folio">YOUR PERSONAL EDITION</small>
- <h2>Your report and<br><em>member library</em></h2>
+ <small class="folio">THE FULL READING</small>
+ <h2>That was the first paragraph.<br><em>The book has 22 pages.</em></h2>
  <div class="club planCard">
  ${live?`<div class="ticket"><div><b>My Vespera</b><small>First 7 days</small></div><strong>$4.99</strong></div>`:''}
- <ul><li><b>Today</b> · Read your 22-page palm &amp; birth chart report online. Keep a PDF if you like.</li><li><b>Every day</b> · See the Moon’s phase and sign alongside your ${moon} Moon.</li><li><b>Every Monday</b> · A new guided exercise based on your reading and goals.</li><li><b>Every renewal</b> · Create another report. Revisit up to 90 days of chapters while subscribed.</li></ul>
- <p>${live?renewal+' Cancel in Whop Orders.':'New subscriptions are closed. Your free summary is available.'}</p>
+ <ul><li><b>All 22 pages</b> · Your four lines, your Sun, Moon and rising sign, then love, home, work and money. Read online, keep the PDF.</li><li><b>Today’s Moon, daily</b> · Its phase and sign next to your ${moon} Moon.</li><li><b>A new practice every Monday</b> · Drawn from your own pages.</li><li><b>A fresh reading each renewal</b> · Scan again and set it beside your last 90 days of chapters.</li></ul>
+ <p>${live?renewal+' Cancel online, no calls.':'New memberships are paused for now. Your free five pages are still yours.'}</p>
  ${cont('openPlan()',label)}<p id="saleError" role="alert"></p></div>
  </div>
- <article class="panel"><small class="folio">01　/　YOUR PALM</small><h2>Four lines, four stories</h2>
+ <article class="panel"><small class="folio">01　/　YOUR PALM</small><h2>Four lines, <em>four questions</em></h2>
  <div class="scanFrame"></div>
  ${lineStats().map((row,i)=>`<div class="lineRow" style="--ink:${lineColors[i]}"><b>${chapters[i][0]}</b><small>${description(row)}</small><p>${chapters[i][1]}</p></div>`).join('')}
- ${link('Review palm lines','render(17)')}</article>
- <article class="panel"><small class="folio">02　/　YOUR SKY</small><h2>Your birth chart</h2>${trio()}
- <p>What happens when your ${sun} Sun and ${moon} Moon pull you in different directions? Explore both perspectives in your reading.</p>
- ${cont('jumpPlans()','Explore my chart')}</article>
+ ${link('Adjust my lines','render(17)')}</article>
+ <article class="panel"><small class="folio">02　/　YOUR SKY</small><h2>The sky <em>you were given</em></h2>${trio()}
+ <p>${skyPull()} Your Sun and your Moon each get a page of their own.</p>
+ ${cont('jumpPlans()','Read both pages')}</article>
  <article class="panel"><small class="folio">03　/　MY VESPERA</small>
- <h2>Inside My Vespera</h2>
- <div class="booklet"><div><small>✧　VESPERA</small><b>${sun}</b><i>${sym(chart.trio[1])}</i><small>PALM &amp; SKY　 /　22 PAGES</small></div></div>
- ${[['Your first reading','Read online, with a chapter on each traced line. Your focus is '+focus.toLowerCase()+'.'],['In your library',s.practice?'Follow seven exercises and mark each day complete.':'Start with one quiet evening reflection.'],['Every week','Return for a guided practice and check the Moon each day.'],['At each renewal','Create a new reading and revisit your last 90 days of chapters while subscribed.']].map(([title,copy],i)=>`<div class="benefit">${art[4][i]}<div><b>${title}</b><p>${copy}</p></div></div>`).join('')}</article>
- <div class="answers"><h2>Before you begin</h2>
- <details><summary>How do I get my report?</summary>After payment, get your license key from Whop Orders. Review your lines, enter the key and start reading in your browser. The same key opens My Vespera on any device. Illustrated pages stay in the original browser when storage is available. Download your PDF to keep a permanent copy.</details>
- <details><summary>Can I cancel online?</summary>Yes. Open Whop Orders and cancel before your next renewal. You keep access through your paid period.</details>
- <details><summary>Where does my photo go?</summary>Your photo stays on this device. Your PDF is assembled here using your photo and the lines you review.</details></div>
- ${link('Get my free summary','render(18)')}${link('Restart','reset()')}
- <small>For reflection and entertainment</small>${policies}
- ${live?`<div class="purchase" hidden>${cont('openPlan()',label)}<small>7 days, then $19.99 every 30 days until canceled.</small></div>`:''}</article>`
+ <h2>Same sign, different hand, <em>different book</em></h2>
+ <div class="booklet"><div style="--cover:${coverColors[s.color]||'#744857'}"><small>✧　VESPERA</small><b>${sun}</b><i>${sym(chart.trio[1])}</i><small>PALM &amp; SKY　 /　22 PAGES</small></div></div>
+ ${[['17 chapters about you','One for every line we traced, plus love, home, work and money. Focus: '+focus.toLowerCase()+'.'],s.practice?['Your seven days','One five-minute exercise a day, taken from your own chapters.']:['An evening for yourself','One quiet exercise to read before bed.'],['A reason to come back','A new practice each Monday and the Moon every day.'],['A letter that ends it','The last chapter ties two of your lines to what you want.']].map(([title,copy],i)=>`<div class="benefit">${art[4][i]}<div><b>${title}</b><p>${copy}</p></div></div>`).join('')}</article>
+ <div class="answers"><h2>Good questions</h2>
+ <details><summary>How is this different from my horoscope?</summary>A horoscope gives everyone with your sign the same text. Vespera measures the four lines in your own photo and reads them with your Sun, Moon and rising sign. Another ${sun} with another hand gets another book.</details>
+ <details><summary>How do I open my 22 pages?</summary>After payment, copy your license key from Whop Orders, come back to this tab, check your lines and paste the key. The same key opens My Vespera on any device. Illustrated pages stay in this browser, so download the PDF to keep them.</details>
+ <details><summary>How do I cancel?</summary>Open Whop Orders and cancel before the next renewal. You keep access until the end of the period you paid for.</details>
+ <details><summary>Who sees my photo?</summary>Nobody but you. It never leaves this device. The book is put together right here in your browser.</details></div>
+ ${link('Read my free five pages','render(18)')}${link('Start over','reset()')}${policies}
+ ${live?`<div class="purchase" hidden>${cont('openPlan()',label)}<small>$4.99 for 7 days, then $19.99 every 30 days until you cancel.</small></div>`:''}</article>`
+ if(!live)loadMembership().then(()=>{
+  if(!membership.available||step!==16||!$('.sale'))return
+  const y=scrollY;offer();scrollTo(0,y)
+ })
  previewChapters()
  mountPhoto($('.hero .scanFrame'),false)(1)
  const thumb=$('.panel .scanFrame'), copy=photo.canvas.cloneNode()
@@ -828,12 +925,15 @@ function clearPayCopy(){
   try{sessionStorage.removeItem(payStorage)}catch{}
 }
 function savePayCopy(id){
-  const {date,time,place,unknown,goals,practice,email}=s
+  const {gender,date,time,place,unknown,status,goals,color,element,practice,email}=s
   const curves=photo.curves.map(points=>({points,weak:!!points.weak,adjusted:!!points.adjusted}))
-  sessionStorage.setItem(payStorage,JSON.stringify({
-    id,expires:Date.now()+1800000,quiz:{date,time,place,unknown,goals,practice,email},
-    image:photo.canvas.toDataURL('image/jpeg',.95),pts:photo.pts,curves
-  }))
+  const quiz={gender,date,time,place,unknown,status,goals,color,element,practice,email}
+  // Large photos can exceed the tab quota, so step the quality down before giving up.
+  for(const quality of [.95,.8,.6])try{
+    return sessionStorage.setItem(payStorage,JSON.stringify({
+      id,expires:Date.now()+1800000,quiz,image:photo.canvas.toDataURL('image/jpeg',quality),pts:photo.pts,curves
+    }))
+  }catch(e){if(quality===.6)throw e}
 }
 function paymentNotice(message){
   const note=document.createElement('div')
@@ -844,7 +944,7 @@ function paymentNotice(message){
   orders.href='https://whop.com/@me/settings/orders/'
   orders.target='_blank'
   orders.rel='noopener'
-  orders.textContent='View Whop Orders'
+  orders.textContent='Get my key ↗'
   note.append(orders)
   main.prepend(note)
   scrollTo(0,0)
@@ -872,18 +972,19 @@ async function recoverCheckout(){
     calc()
     photo={canvas,curves,pts:copy.pts}
     const status=query.get('status')
+    paid=status!=='failed'&&status!=='canceled'
     if(status==='failed'||status==='canceled'){
       render(16)
       jumpPlans()
-      $('#saleError').textContent='Checkout was canceled or declined. Check your orders before trying again.'
+      $('#saleError').textContent='That payment didn’t go through. Check Whop Orders before you try again. Your reading is still here.'
     }else{
       render(17)
-      paymentNotice('Check your order for your license key. Review your lines, then enter the key to read online in My Vespera.')
+      paymentNotice('Your key is in your Whop order. Copy it, check your lines below, then paste it on the next screen to open all 22 pages.')
     }
   }catch{
     clearPayCopy()
     reset()
-    paymentNotice('We could not restore this scan. Check your order before paying again. You can scan again and use your existing key.')
+    paymentNotice('We couldn’t bring this scan back. If you already paid, don’t pay again. Scan your palm once more and use the key from your order.')
   }
 }
 recoverCheckout()
@@ -908,21 +1009,22 @@ async function openPlan(){
   const zone=document.createElement('section')
   zone.id='payZone'
   zone.style.cssText='max-width:510px;margin:auto;padding:20px 12px 50px;text-align:center'
-  zone.innerHTML=`<b class="brand"><i class="brandMark" aria-hidden="true"></i>Vespera</b><h2>Secure checkout</h2>
+  zone.innerHTML=`<b class="brand"><i class="brandMark" aria-hidden="true"></i>Vespera</b><h2>All 22 pages, <em>open today</em></h2>
     <div class="club planCard">
     <strong>$4.99 <span>today for 7 days</span></strong>
-    <p>My Vespera includes your report, daily Moon updates, weekly exercises and one new reading you can create each renewal.</p>
-    <p>Auto-renews at $19.99 every 30 days after day 7 until canceled. USD plus applicable tax. <a target="_blank" rel="noopener" href="/terms.html#cancel">Cancel online</a> before renewal.</p>
-    <label><input id="eligible" type="checkbox"><span>I'm 18+, a new US subscriber outside Pennsylvania and agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms</a>.</span></label>
-    <label><input id="accept" type="checkbox"><span>I authorize today’s charge and automatic renewals at the prices above.</span></label>
+    <p>Your full reading, the daily Moon, a new practice every Monday and a fresh reading each renewal.</p>
+    <p>Renews at $19.99 every 30 days after day 7 until you cancel. USD plus tax, and you see the full total before you pay. <a target="_blank" rel="noopener" href="/terms.html#cancel">Cancel online</a> before renewal.</p>
+    <label><input id="eligible" type="checkbox"><span>I’m 18+, a new subscriber in the US (outside Pennsylvania) and agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms</a>.</span></label>
+    <label><input id="accept" type="checkbox"><span>Charge me $4.99 today, then after 7 days $19.99 every 30 days until I cancel, plus tax.</span></label>
     </div>
-    <p role="status">Check both boxes to see payment options.</p>
+    <p role="status">Tick both boxes to open payment.</p>
     <div id="vespera-payment" style="background:white;border-radius:16px;color:#221b25"></div>
     <button type="button" class="link">Back to my reading</button>
     <button type="button" class="primary" id="retryPayment" hidden>Reload payment options</button>${policies}`
   sale.hidden=true
   sale.style.display='none'
   main.append(zone)
+  history.pushState({step:16,pay:true,d:(history.state?.d||0)+1},'')
   scrollTo(0,0)
   const status=zone.querySelector('[role=status]')
   let handle,timer,attempt=0
@@ -935,7 +1037,7 @@ async function openPlan(){
     sale.hidden=false
     sale.style.display=''
   }
-  zone.querySelector('button').onclick=()=>{render(16);jumpPlans()}
+  zone.querySelector('button').onclick=()=>history.back()
   const retry=$('#retryPayment')
   const consent=[...zone.querySelectorAll('input[type=checkbox]')]
   for(const input of consent)input.onchange=refreshPayment
@@ -952,12 +1054,12 @@ async function openPlan(){
   $('#vespera-payment').replaceChildren()
   clearPayCopy()
   if(missing.length){
-    status.textContent=missing.length===2?'Check both boxes to see payment options.':
-     missing[0].id==='accept'?'Review and confirm automatic renewal to see payment options.':'Confirm eligibility and the Terms to see payment options.'
+    status.textContent=missing.length===2?'Tick both boxes to open payment.':
+     missing[0].id==='accept'?'One more: confirm the price and renewal.':'One more: confirm you’re 18+, in the US and agree to the Terms.'
     return
   }
-  status.textContent='Loading secure checkout…'
-  let message='Checkout is unavailable. Go back and try again later.'
+  status.textContent='Opening secure payment…'
+  let message='Payment isn’t available right now and you haven’t been charged. Please try again in a few minutes.'
   try{
     const res=await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(12000)})
     if(!res.ok)throw Error()
@@ -977,7 +1079,8 @@ async function openPlan(){
         if(!active()||result?.result!=='payment')return
         clearTimeout(timer)
         retry.hidden=true
-        status.textContent='Check your Whop order for the license key. Returning to your reading…'
+        status.textContent='Payment received. Your key is in your Whop order. Taking you back to your reading…'
+        paid=true
         zone.querySelector('button').onclick=()=>render(17)
       }
     })

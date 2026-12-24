@@ -151,7 +151,72 @@ function illuminate() {
     instrument.onpointerleave = () => (instrument.style.rotate = "0deg");
   }
 }
-let loading;
+let loading, cityNames;
+const plainName = (v) =>
+  (/^[\x20-\x7e]*$/.test(v) ? v : v.normalize("NFD").replace(/[\u0300-\u036f]/g, ""))
+    .toLowerCase()
+    .replace(/[.'\u2019]/g, "")
+    .replace(/\bsaint\b/g, "st")
+    .replace(/[\s-]+/g, " ")
+    .trim();
+const usStates = Object.fromEntries(
+  "al Alabama,ak Alaska,az Arizona,ar Arkansas,ca California,co Colorado,ct Connecticut,de Delaware,dc District of Columbia,fl Florida,ga Georgia,hi Hawaii,id Idaho,il Illinois,in Indiana,ia Iowa,ks Kansas,ky Kentucky,la Louisiana,me Maine,md Maryland,ma Massachusetts,mi Michigan,mn Minnesota,ms Mississippi,mo Missouri,mt Montana,ne Nebraska,nv Nevada,nh New Hampshire,nj New Jersey,nm New Mexico,ny New York,nc North Carolina,nd North Dakota,oh Ohio,ok Oklahoma,or Oregon,pa Pennsylvania,ri Rhode Island,sc South Carolina,sd South Dakota,tn Tennessee,tx Texas,ut Utah,vt Vermont,va Virginia,wa Washington,wv West Virginia,wi Wisconsin,wy Wyoming"
+    .split(",")
+    .map((v) => [v.slice(0, 2), plainName(v.slice(3))]),
+);
+// The place file has no population, so well-known cities are listed by hand.
+const majorCities = new Map(
+  `New York City US ny,Los Angeles US ca,Chicago US il,Houston US tx,Phoenix US az,Philadelphia US pa,San Antonio US tx,San Diego US ca,Dallas US tx,Austin US tx,Jacksonville US fl,San Jose US ca,Fort Worth US tx,Columbus US oh,Charlotte US nc,Indianapolis US in,San Francisco US ca,Seattle US wa,Denver US co,Washington US dc,Nashville US tn,Oklahoma City US ok,Boston US ma,El Paso US tx,Portland US or,Las Vegas US nv,Detroit US mi,Memphis US tn,Louisville US ky,Baltimore US md,Milwaukee US wi,Albuquerque US nm,Tucson US az,Fresno US ca,Sacramento US ca,Kansas City US mo,Mesa US az,Atlanta US ga,Omaha US ne,Colorado Springs US co,Raleigh US nc,Miami US fl,Long Beach US ca,Virginia Beach US va,Oakland US ca,Minneapolis US mn,Tulsa US ok,Tampa US fl,Arlington US tx,New Orleans US la,Wichita US ks,Cleveland US oh,Bakersfield US ca,Aurora US co,Anaheim US ca,Honolulu US hi,Santa Ana US ca,Riverside US ca,Corpus Christi US tx,Lexington US ky,Stockton US ca,St. Louis US mo,Saint Paul US mn,Cincinnati US oh,Pittsburgh US pa,Greensboro US nc,Newark US nj,Lincoln US ne,Orlando US fl,Irvine US ca,Toledo US oh,Jersey City US nj,Durham US nc,Buffalo US ny,Madison US wi,Reno US nv,Richmond US va,Boise US id,Birmingham US al,Rochester US ny,Des Moines US ia,Spokane US wa,Montgomery US al,Little Rock US ar,Salt Lake City US ut,Knoxville US tn,Providence US ri,Fort Lauderdale US fl,Charleston US sc,Savannah US ga,Springfield US il,Columbia US sc,Baton Rouge US la,Anchorage US ak,Hartford US ct,Albany US ny,Brooklyn US ny,The Bronx US ny,Queens US ny,Manhattan US ny,Staten Island US ny,London GB,Paris FR,Madrid ES,Barcelona ES,Valencia ES,Berlin DE,Hamburg DE,Munich DE,Rome IT,Milan IT,Lisbon PT,Dublin IE,Amsterdam NL,Brussels BE,Vienna AT,Zurich CH,Warsaw PL,Prague CZ,Budapest HU,Athens GR,Stockholm SE,Oslo NO,Copenhagen DK,Helsinki FI,Kyiv UA,Kharkiv UA,Odesa UA,Lviv UA,Moscow RU,Vilnius LT,Kaunas LT,Riga LV,Tallinn EE,Istanbul TR,Toronto CA,Montreal CA,Vancouver CA,Calgary CA,Mexico City MX,Guadalajara MX,Monterrey MX,Tijuana MX,Havana CU,San Juan PR,Santo Domingo DO,Guatemala City GT,San Salvador SV,Tegucigalpa HN,Bogotá CO,Medellín CO,Caracas VE,Lima PE,Quito EC,Santiago CL,Buenos Aires AR,São Paulo BR,Rio de Janeiro BR,Kingston JM,Port-au-Prince HT,Mumbai IN,Delhi IN,Bengaluru IN,Karachi PK,Dhaka BD,Manila PH,Hanoi VN,Ho Chi Minh City VN,Bangkok TH,Jakarta ID,Singapore SG,Hong Kong HK,Beijing CN,Shanghai CN,Taipei TW,Seoul KR,Tokyo JP,Osaka JP,Sydney AU,Melbourne AU,Auckland NZ,Lagos NG,Accra GH,Nairobi KE,Johannesburg ZA,Cape Town ZA,Cairo EG,Dubai AE,Tehran IR,Jerusalem IL`
+    .split(",")
+    .map((v, i) => {
+      const [, name, code, state] = v.match(/^(.*) ([A-Z]{2})(?: ([a-z]{2}))?$/);
+      return [plainName(name) + "|" + code + "|" + (usStates[state] || ""), i];
+    }),
+);
+function findCities(query, limit = 10) {
+  let [first, ...rest] = query.split(",").map(plainName);
+  first = { kiev: "kyiv", nyc: "new york city", bangalore: "bengaluru" }[first] || first;
+  const search = (name, region) => {
+    if (!name) return [];
+    const wanted = usStates[region] || region,
+      hits = [];
+    for (let i = 0; i < cities.length; i++) {
+      if (!cityNames[i].startsWith(name)) continue;
+      const c = cities[i],
+        admin = plainName(c[4] || "");
+      if (
+        wanted &&
+        !admin.startsWith(wanted) &&
+        !plainName(country.of(c[1])).startsWith(wanted) &&
+        !(region === "usa" && c[1] === "US")
+      )
+        continue;
+      const key = cityNames[i] + "|" + c[1] + "|";
+      hits.push([
+        majorCities.get(key + admin) ?? majorCities.get(key) ?? 999,
+        cityNames[i] === name ? 0 : 1,
+        c[1] === "US" ? 0 : 1,
+        c[0].length,
+        c,
+      ]);
+    }
+    return hits;
+  };
+  let hits = search(first, rest.filter(Boolean)[0]);
+  // "Austin TX" and "Portland Maine" work without a comma.
+  const words = first.split(" ");
+  for (let n = 1; !hits.length && !rest.length && n < Math.min(3, words.length); n++)
+    hits = search(words.slice(0, -n).join(" "), words.slice(-n).join(" "));
+  const seen = new Set();
+  return hits
+    .sort((a, b) => {
+      for (let i = 0; i < 4; i++) if (a[i] !== b[i]) return a[i] - b[i];
+      return place(a[4]).localeCompare(place(b[4]));
+    })
+    .map((h) => h[4])
+    .filter((c) => !seen.has(place(c)) && seen.add(place(c)))
+    .slice(0, limit);
+}
 function loadPlaces() {
   if (typeof cities !== "undefined") return Promise.resolve();
   if (loading) return loading;
@@ -161,6 +226,7 @@ function loadPlaces() {
       window.cities = await new Response(
         response.body.pipeThrough(new DecompressionStream("gzip")),
       ).json();
+      cityNames = cities.map((c) => plainName(c[0]));
     })
     .catch((e) => {
       loading = null;
