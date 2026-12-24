@@ -1,4 +1,4 @@
-const policies='<div class="policies"><a href="/member.html" target="_blank" rel="noopener">My Vespera</a><a href="/privacy.html" target="_blank" rel="noopener">Privacy</a><a href="/terms.html" target="_blank" rel="noopener">Terms & refunds</a><a href="/terms.html#cancel" target="_blank" rel="noopener">Cancel</a></div>'
+const policies='<div class="policies"><a href="/">Home</a><a href="#cookie-settings" data-cookies>Cookies</a><a href="/member.html" target="_blank" rel="noopener">My Vespera</a><a href="/privacy.html" target="_blank" rel="noopener">Privacy</a><a href="/terms.html" target="_blank" rel="noopener">Terms & refunds</a><a href="/terms.html#cancel" target="_blank" rel="noopener">Cancel</a></div>'
 const $ = (s) => document.querySelector(s),
   main = $("main"),
   range = (n) => Array.from({ length: n }, (_, i) => i),
@@ -23,7 +23,7 @@ const funnelEvents=new Set()
 function measure(name){
  if(funnelEvents.has(name))return
  funnelEvents.add(name)
- try{window.whop?.track(name)}catch{}
+ try{if(window.vesperaAnalytics)window.whop?.track(name)}catch{}
 }
 function reset() {
   funnelEvents.clear()
@@ -962,7 +962,7 @@ async function openPlan(){
     if(!active())return
     timer=setTimeout(()=>{if(active()){status.textContent='Still loading? Check Whop Orders before retrying.';retry.hidden=false}},20000)
     handle=window.WhopElements().checkout.create({
-      plan,locale:'en',returnUrl:location.origin+'/?vespera_return='+id,
+      plan,locale:'en',returnUrl:location.origin+'/quiz-palm?vespera_return='+id,
       onLoadingChange(loading){if(active()&&!loading){clearTimeout(timer);retry.hidden=true;status.textContent=''}},
       onComplete(result){
         if(!active()||result?.result!=='payment')return

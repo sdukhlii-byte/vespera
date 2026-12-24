@@ -1,12 +1,40 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#19131e"><title>Vespera · Personal astrology</title>
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17121e">
+<title>Vespera · Palm readings &amp; personal astrology</title>
+<meta name="description" content="Open your Vespera library or explore your palm lines and birth chart in a personal reading.">
 <script>
-const accessFromLink=new URLSearchParams(location.hash.slice(1)).get('access')
-const checkoutReturn=new URLSearchParams(location.search)
-if(checkoutReturn.has('vespera_return'))history.replaceState(null,'',location.pathname)
-else if(accessFromLink)history.replaceState(null,'',location.pathname+location.search)
+const returning=new URLSearchParams(location.search).has('vespera_return')||new URLSearchParams(location.hash.slice(1)).has('access')
+if(returning)location.replace('/quiz-palm'+location.search+location.hash)
 </script>
-<script>!function(w,d,s,u,n,a,b){if(w[n])return;a=w[n]={q:[],t:+new Date,s:[],o:u,track:function(){a.q.push([+new Date].concat([].slice.call(arguments)))},setScope:function(){a.s=[].slice.call(arguments).filter(function(x){return typeof x==="string"});a.q.push([+new Date,"setScope"].concat(a.s))},scope:function(){var c=[].slice.call(arguments);return{track:function(){a.q.push([+new Date].concat([].slice.call(arguments)).concat([{__scope:c}]))}}}};b=d.createElement(s);b.async=1;b.src=u+"/s.js";d.getElementsByTagName(s)[0].parentNode.insertBefore(b,d.getElementsByTagName(s)[0])}(window,document,"script","https://t.whop.tw","whop");whop.setScope("biz_B4dCMYRvqajFVH");whop.track("page");</script>
-
-<link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="member.css?v=241226d"></head><body><main></main><dialog></dialog>
-<script src="reader.js?v=241226d"></script><script src="astro.js"></script><script src="tz.js"></script><script src="sky.js"></script><script src="palm.js?v=241226d"></script><script src="book.js?v=241226d"></script><script src="quiz.js?v=241226d"></script></body></html>
+<template id="whop-analytics"><script>!function(w,d,s,u,n,a,b){if(w[n])return;a=w[n]={q:[],t:+new Date,s:[],o:u,track:function(){a.q.push([+new Date].concat([].slice.call(arguments)))},setScope:function(){a.s=[].slice.call(arguments).filter(function(x){return typeof x==="string"});a.q.push([+new Date,"setScope"].concat(a.s))},scope:function(){var c=[].slice.call(arguments);return{track:function(){a.q.push([+new Date].concat([].slice.call(arguments)).concat([{__scope:c}]))}}}};b=d.createElement(s);b.async=1;b.src=u+"/s.js";d.getElementsByTagName(s)[0].parentNode.insertBefore(b,d.getElementsByTagName(s)[0])}(window,document,"script","https://t.whop.tw","whop");whop.setScope("biz_B4dCMYRvqajFVH");whop.track("page");</script></template>
+<link rel="stylesheet" href="/home.css?v=241226e">
+<script defer src="/cookies.js?v=241226e"></script>
+<script defer src="/moon.js?v=241226e"></script>
+</head><body>
+<header><a class="brand" href="/"><svg viewBox="0 0 52 52" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.45"><circle cx="26" cy="26" r="20"/><ellipse cx="26" cy="26" rx="28" ry="9" transform="rotate(-36 26 26)"/></g><path fill="currentColor" d="M26 10Q28 24 40 26Q28 28 26 42Q24 28 12 26Q24 24 26 10"/></svg>Vespera</a>
+<a class="login" href="/member.html">Member sign in <span>→</span></a></header>
+<main>
+<section>
+<div class="art" aria-hidden="true"><canvas width="1080" height="960"></canvas></div>
+<div class="copy">
+<small>PALMISTRY　✦　ASTROLOGY</small>
+<h1>Your palm.<br><em>Your sky.</em></h1>
+<p>Explore the lines on your hand alongside your birth chart, or pick up right where you left off.</p>
+<div class="actions"><a href="/member.html">Open My Vespera <span>→</span></a><a href="/quiz-palm" data-start>Start a palm reading</a></div>
+</div></section>
+<div class="features">
+<div><small>01　 /　 YOUR LIBRARY</small><h2>Read at your pace</h2><p>Return to your chapters, continue where you paused or keep a PDF.</p></div>
+<div><small>02　 /　 DAILY</small><h2>Follow the Moon</h2><p>See today’s lunar phase and compare the Moon’s sign with your own.</p></div>
+<div><small>03　 /　 WEEKLY</small><h2>A Monday ritual</h2><p>Try a new guided exercise drawn from your reading and personal goals.</p></div>
+</div></main>
+<footer><span>© Vespera　 ·　 For reflection &amp; entertainment　 ·　 18+</span><nav><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms &amp; refunds</a><a href="#cookie-settings" data-cookies>Cookie settings</a><a href="mailto:s26636274@gmail.com">Support</a></nav></footer>
+<script>
+if(returning)document.getElementById('whop-analytics').remove()
+else{
+ const link=document.querySelector('[data-start]'),campaign=new URLSearchParams()
+ for(const [k,v] of new URLSearchParams(location.search))if(/^(utm_\w+|gclid|fbclid|ttclid|wbraid|gbraid|whop_\w+)$/.test(k))campaign.append(k,v)
+ if(campaign.size)link.search=campaign.toString()
+}
+</script></body></html>

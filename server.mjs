@@ -39,7 +39,7 @@ for (const entry of readdirSync(root, { withFileTypes: true })) {
   files.set("/" + entry.name, { raw, compressed, etag, type: types[ext] });
 }
 for (const name of [
-  "index.html",
+  "index.html", "quiz-palm.html", "cookies.js", "home.css", "moon.js",
   "style.css",
   "astro.js",
   "tz.js",
@@ -74,7 +74,10 @@ const server = createServer((req, res) => {
         "Cache-Control": "no-store",
       })
       .end("ok");
-  const file = files.get(path === "/" ? "/index.html" : path);
+  if (path === "/quiz-palm/" || path === "/quiz-palm.html") {
+    return res.writeHead(308,{Location:"/quiz-palm"+req.url.slice(path.length)}).end()
+  }
+  const file = files.get(path === "/" ? "/index.html" : path === "/quiz-palm" ? "/quiz-palm.html" : path);
   if (!file) return res.writeHead(404).end("Not found");
   res.setHeader("Content-Type", file.type);
   res.setHeader("Cache-Control", "public, no-cache");

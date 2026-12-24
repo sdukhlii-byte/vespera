@@ -21,7 +21,18 @@ test("Vespera HTTP and client assets", { timeout: 15000 }, async (t) => {
     if(page === "terms.html") assert.ok(body.includes("support@example.org?subject=Vespera%20refund"));
   }
   const home = await get("/?utm_source=smoke");
-  assert.match(await home.text(), /Vespera/);
+  const landing=await home.text()
+  assert.match(landing,/href="\/quiz-palm"/)
+  assert.match(landing,/href="\/member.html"/)
+  assert.doesNotMatch(landing,/src="quiz.js/)
+  const quiz=await (await get('/quiz-palm?utm_source=test')).text()
+  assert.match(quiz,/src="quiz.js/)
+  for(const page of [landing,quiz,await (await get('/member.html')).text()]){
+    assert.match(page,/<template id="whop-analytics"><script>!function/)
+    assert.match(page,/cookies.js/)
+  }
+  const redirect=await get('/quiz-palm/?utm_source=test',{redirect:'manual'})
+  assert.equal(redirect.headers.get('location'),'/quiz-palm?utm_source=test')
   assert.equal(
     (await get("/", { headers: { "If-None-Match": home.headers.get("etag") } }))
       .status,
@@ -212,14 +223,15 @@ test('Whop checks the seller and plan without enabling sales or exposing credent
 })
 
 import {createHash as pixelHash} from 'node:crypto'
-test('Pinned Whop Pixel fires once per funnel document with credentials stripped first',()=>{
- for(const page of ['index','member']){
+test('Pinned Whop Pixel is gated once per funnel document with credentials stripped first',()=>{
+ for(const page of ['index','quiz-palm','member']){
   const html=readFileSync(new URL('./public/'+page+'.html',import.meta.url),'utf8')
   const head=html.split('</head>')[0]
   assert.equal(html.split('https://t.whop.tw').length,2)
   const tag=head.match(/<script>!function.*?<\/script>/)[0]
   assert.equal(pixelHash('sha256').update(tag).digest('hex'),'8b9297a4a6ad5c8969ce993d038e53f1e8b61c92ec8a74ad5585400acf2c438f')
-  if(page==='index')assert.ok(head.includes('history.replaceState')&&head.indexOf('history.replaceState')<head.indexOf(tag))
+  if(page==='index')assert.ok(head.includes('location.replace')&&head.indexOf('location.replace')<head.indexOf(tag))
+  if(page==='quiz-palm')assert.ok(head.includes('history.replaceState')&&head.indexOf('history.replaceState')<head.indexOf(tag))
  }
 })
 

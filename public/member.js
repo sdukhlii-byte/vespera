@@ -32,7 +32,7 @@ function show(data){
  el('access').textContent=!data.end?'Private reading':(data.manage?(data.cancel?'Access ends ':'Current period ends '):'Reading access until ')+day(data.end)+' (UTC)'
  if(data.manage){el('manage').hidden=false;el('manage').href=data.manage}
  const view=el('view')
- if(!data.books.length){view.innerHTML='<h1>Your library is open</h1><p>Complete the quiz and enter your key on the reading page to create your first book. If your scan is open in another tab, return there.</p><a href="/">Start my reading</a>';return}
+ if(!data.books.length){view.innerHTML='<h1>Your library is open</h1><p>Complete the quiz and enter your key on the reading page to create your first book. If your scan is open in another tab, return there.</p><a href="/quiz-palm">Start my reading</a>';return}
  const now=new Date(),ms=86400000,today=Math.floor(+now/ms),mon=today-(now.getUTCDay()+6)%7
  const f=data.books[0].facts
  const phase=Astronomy.MoonPhase(now)
@@ -71,7 +71,7 @@ function show(data){
  shelf.className='shelf'
  shelf.innerHTML='<small>MY VESPERA　 /　 LIBRARY</small><h1>Your readings</h1>'
  view.prepend(shelf)
- if(!data.used&&data.manage)shelf.insertAdjacentHTML('beforeend','<a href="/">Create this period’s new reading</a>')
+ if(!data.used&&data.manage)shelf.insertAdjacentHTML('beforeend','<a href="/quiz-palm">Create this period’s new reading</a>')
  for(const book of data.books){
   const card=document.createElement('div');card.className='tile'
   card.innerHTML='<small>'+day(book.created).toUpperCase()+' · '+sign[book.facts.chart[1]].toUpperCase()+' SUN</small>'
