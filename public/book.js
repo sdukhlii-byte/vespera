@@ -19,7 +19,7 @@ function addAccess(box){
 }
 // Paid in this browser: no key to hunt for, the reading opens by itself.
 async function openPurchase(box){
- box.innerHTML=`<div class="access"><h2>Your reading <em>is opening</em></h2><p role="status" id="bookStatus" data-busy="1">Confirming your payment…</p><div id="readyBook"></div><small>Line measurements, signs and topics are processed by OpenAI. Your photo isn’t.</small><button class="primary" id="writeBook" hidden onclick="makeBook(true)">Try again</button><details id="keyNote" hidden></details></div>`+policies
+ box.innerHTML=`<div class="access"><h2>Your reading <em>is opening</em></h2><p role="status" id="bookStatus" data-busy="1">Confirming your payment…</p><div id="readyBook"></div><button class="primary" id="writeBook" hidden onclick="makeBook(true)">Try again</button><details id="keyNote" hidden></details></div>`+policies
  await membershipLoaded
  const key=await purchase.ready
  if(!box.isConnected)return
@@ -46,7 +46,7 @@ function keyForm(box){
  // The key form leads only for readers who came back with an order.
  box.innerHTML=`<div class="access"><p role="status" id="bookStatus"></p><div id="readyBook"></div><div id="member"></div></div>`+(keyed?policies:'')
  if(membership.enabled){
- $('#member').innerHTML=`${keyed?'<h2>Open your <em>40 pages</em></h2>':''}<p>Copy your key from <a href="https://whop.com/@me/settings/orders/" target="_blank" rel="noopener">Whop Orders</a> and paste it here. Keep it, it opens your library on any device.</p><input type="password" id="code" placeholder="License key" aria-label="License key" autocomplete="off">${cont('makeBook(true)','Show me my reading')}<p>Your photo stays here. Line measurements, signs and topics are processed by OpenAI.</p>`
+ $('#member').innerHTML=`${keyed?'<h2>Open your <em>40 pages</em></h2>':''}<p>Copy your key from <a href="https://whop.com/@me/settings/orders/" target="_blank" rel="noopener">Whop Orders</a> and paste it here. Keep it, it opens your library on any device.</p><input type="password" id="code" placeholder="License key" aria-label="License key" autocomplete="off">${cont('makeBook(true)','Show me my reading')}`
  $('#code').value=s.access||accessFromLink||''
  }
 }
