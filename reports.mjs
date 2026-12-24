@@ -96,7 +96,7 @@ export function service(env=process.env,run=generate,send=fetch){
  // Visitors who arrive together share one check. A Whop hiccup keeps the last
  // known answer and retries soon, so it does not close sales for a minute.
  let checking
- const refresh=()=>checking??=whop.checkout().then(plan=>{available=!!plan;cachedUntil=Date.now()+60000},()=>{cachedUntil=Date.now()+5000}).finally(()=>{checking=null})
+ const refresh=()=>checking??=whop.checkout().then(plan=>{available=!!plan;cachedUntil=Date.now()+60000;if(plan)whop.checkoutLink()},()=>{cachedUntil=Date.now()+5000}).finally(()=>{checking=null})
  return async(req,res,path)=>{
  const respond=(status,value)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(value))}
  if(path==='/api/config'&&req.method==='GET'){
@@ -105,7 +105,8 @@ export function service(env=process.env,run=generate,send=fetch){
  }
  if(path==='/api/checkout'&&req.method==='POST'&&req.headers['content-type']==='application/json'){
  const plan=await whop.checkout().catch(()=>null)
- return plan?respond(200,{plan}):respond(503,{error:'Checkout unavailable. No payment taken.'})
+ const link=plan&&await whop.checkoutLink()
+ return plan?respond(200,link?{plan,link}:{plan}):respond(503,{error:'Checkout unavailable. No payment taken.'})
  }
  if(!enabled)return respond(503,{error:'Membership access is unavailable.'})
  if(req.method!=='POST'||req.headers['content-type']?.split(';')[0]!=='application/json')return respond(400,{error:'Invalid request'})

@@ -1064,7 +1064,7 @@ function offer() {
  <div class="pay locked"><div id="wallets"></div><button type="button" id="byCard">Pay by card</button><div id="cardForm" hidden></div></div>
  <button type="button" class="link" id="retryPayment" hidden>Reload payment</button>
  <p class="fine">Only ${price.first} today, tax included. Your plan renews until you cancel. <a href="/terms.html#cancel" target="_blank" rel="noopener">It’s done online</a>, no calls.</p>
- <p class="fine">By paying you agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms</a> and confirm you’re 18+ and a new US subscriber (outside Pennsylvania).</p>`:`<p>New memberships are paused for now. Your free reading is still yours.</p>${cont('render(17)','Open my reading')}<p id="saleError" role="alert"></p>`}</div>
+ <p class="fine">By paying you agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms</a> and confirm you’re 18+ and live in the US (outside Pennsylvania).</p>`:`<p>New memberships are paused for now. Your free reading is still yours.</p>${cont('render(17)','Open my reading')}<p id="saleError" role="alert"></p>`}</div>
  </div>
  <article class="panel"><small class="folio">01　/　YOUR PALM</small><h2>Four lines, <em>four questions</em></h2>
  <div class="scanFrame"></div>
@@ -1393,17 +1393,17 @@ async function mountPayment(){
   async function prepare(){
     const res=await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(12000)})
     if(!res.ok)throw Error()
-    const {plan}=await res.json()
+    const {plan,link}=await res.json()
     if(!/^plan_[a-zA-Z0-9]+$/.test(plan))throw Error()
     const hex=bytes=>[...new Uint8Array(bytes)].map(b=>b.toString(16).padStart(2,'0')).join('')
     const id=crypto.randomUUID(),secret=hex(crypto.getRandomValues(new Uint8Array(32)))
     const mark=hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(secret)))
-    return {plan,id,secret,mark}
+    return {sold:/^ch_[a-zA-Z0-9]+$/.test(link)?{checkoutConfiguration:link}:{plan},id,secret,mark}
   }
   function checkout(current,appearance,onReady){
-    const active=()=>box.isConnected&&attempt===current,{plan,id,secret,mark}=order
+    const active=()=>box.isConnected&&attempt===current,{sold,id,secret,mark}=order
     const handle=window.WhopElements().checkout.create({
-      plan,locale:'en',appearance,metadata:{vespera_claim:mark},returnUrl:location.origin+'/quiz-palm?vespera_return='+id,
+      ...sold,locale:'en',appearance,metadata:{vespera_claim:mark},returnUrl:location.origin+'/quiz-palm?vespera_return='+id,
       onLoadingChange(loading){if(active()&&!loading)onReady()},
       onComplete(result){
         if(!active()||result?.result!=='payment')return

@@ -408,7 +408,7 @@ test('A Whop hiccup does not close sales for visitors',async()=>{
  const dir=mkdtempSync(join(tmpdir(),'vespera-config-'))
  let fail=true,calls=0
  const plan={id:'plan_IPqCge8Azuv6N',product:{id:'prod_5TsW2MNjC6rWw'},currency:'usd',billing_type:'recurring',initial_price:1,renewal_price:19.99,billing_period:14,trial_period_days:7,release_method:'buy_now',visibility:'visible',unlimited_stock:true}
- const api=service({WHOP_API_KEY:'k',WHOP_SALES:'enabled',OPENAI_API_KEY:'x',DATA_DIR:dir},undefined,async()=>{calls++;if(fail)throw Error('offline');return Response.json(plan)})
+ const api=service({WHOP_API_KEY:'k',WHOP_SALES:'enabled',OPENAI_API_KEY:'x',DATA_DIR:dir},undefined,async url=>{if(url.includes('checkout_configurations'))throw Error('offline');calls++;if(fail)throw Error('offline');return Response.json(plan)})
  const config=async()=>{let body;await api({method:'GET',headers:{}},{writeHead(){},setHeader(){},end(v){body=JSON.parse(v)}},'/api/config');return body.available}
  const now=Date.now
  try{
@@ -664,4 +664,35 @@ test('A paid first reading opens on any device from the numbers saved at checkou
  assert.equal((await post('report',facts,a)).status,200)
  assert.equal((await post('library',{open:true},a)).data.books.length,1)
  assert.equal(written.length,1)
+})
+
+test('Every buyer gets the $1 week through one reusable checkout configuration',async t=>{
+ const dir=mkdtempSync(join(tmpdir(),'vespera-'))
+ t.after(()=>rmSync(dir,{recursive:true,force:true}))
+ const env={DATA_DIR:dir,WHOP_API_KEY:'local',WHOP_ACCOUNT_ID:'biz_1',WHOP_PRODUCT_ID:'prod_1',WHOP_VARIANT_ID:'plan_1',OPENAI_API_KEY:'local',WHOP_SALES:'enabled'}
+ const made={id:'ch_1',mode:'payment',trial_eligibility:'always',variant:{id:'plan_1',initial_price:1,trial_period_days:7,renewal_price:19.99,billing_period:14}}
+ const calls=[]
+ let answer=()=>Response.json(made)
+ const send=async(url,o)=>{calls.push([o.method,url,o.body&&JSON.parse(o.body)]);return answer(o)}
+ const whop=gateway(env,send)
+ assert.deepEqual(await Promise.all([whop.checkoutLink(),whop.checkoutLink()]),['ch_1','ch_1'])
+ assert.equal(await whop.checkoutLink(),'ch_1')
+ assert.equal(calls.length,1)
+ assert.deepEqual(calls[0][2],{account_id:'biz_1',mode:'payment',variant_id:'plan_1',trial_eligibility:'always',redirect_url:'https://vesperalines.com/quiz-palm?paid=1'})
+ // A restart checks the same one instead of making another.
+ assert.equal(await gateway(env,send).checkoutLink(),'ch_1')
+ assert.deepEqual(calls.slice(1).map(c=>c[0]+' '+c[1].split('/').pop()),['GET ch_1'])
+ // One deleted in Whop is replaced.
+ answer=o=>o.method==='GET'?new Response('',{status:404}):Response.json({...made,id:'ch_2'})
+ assert.equal(await gateway(env,send).checkoutLink(),'ch_2')
+ // Terms that differ from the page, or a refusal, leave the plain variant on sale.
+ rmSync(join(dir,'checkout-link.txt'))
+ for(const reply of [()=>Response.json({...made,trial_eligibility:'once_per_variant'}),()=>Response.json({...made,variant:{...made.variant,initial_price:5}}),()=>new Response('',{status:403}),()=>{throw Error('offline')}]){
+  answer=reply
+  const before=calls.length,other=gateway(env,send)
+  assert.equal(await other.checkoutLink(),'')
+  assert.equal(await other.checkoutLink(),'')
+  assert.equal(calls.length,before+1)
+ }
+ assert.equal(await gateway({...env,WHOP_SALES:''},send).checkoutLink(),'')
 })
