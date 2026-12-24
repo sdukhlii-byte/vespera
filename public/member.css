@@ -34,13 +34,9 @@
 .planCard li:before{content:'✧';position:absolute;left:0;color:#ffca9e}
 .planCard strong{display:block;font:39px/1.12 P}
 .planCard strong span{font:16px O;color:#fff4ea}
-#plans .planCard p,#payZone .planCard p,#payZone [role=status]{font:14px/1.45 O;color:#ecdfe6;margin:8px 0 14px}
-#plans .planCard p:empty,#payZone [role=status]:empty{display:none}
+#plans .planCard p{font:14px/1.45 O;color:#ecdfe6;margin:8px 0 14px}
+#plans .planCard p:empty{display:none}
 #plans .primary{margin:4px 0 0;width:100%}
-#payZone h2{margin:18px 0}
-#payZone label{font:15px/1.4 O;align-items:flex-start;cursor:pointer;margin:0;padding:10px 0}
-#payZone input[type=checkbox]{appearance:auto;min-width:20px;max-width:20px;min-height:20px;max-height:20px;margin:1px 0 0;padding:0}
-#payZone a{color:#ffd2ae;text-decoration:underline}
 .room .daily{margin:22px 0 32px;background:radial-gradient(ellipse at 98% 0%,#51343f,transparent 65%),#261d2a}
 .room .days{display:grid;grid-template-columns:repeat(7,1fr);gap:clamp(3px,1vw,8px);margin:18px 0 10px}
 .room .days button{width:100%;aspect-ratio:1;border:1px solid #ffffff36;color:#fff4ea;text-decoration:none;background:#221a2666;border-radius:50%;font:16px O;padding:0;min-width:0}
@@ -96,9 +92,7 @@
 .editionNote span,.edition .booklet i{font-family:S,serif}
 .emailSheet [role=status]:empty{display:none}
 .emailSheet small a{color:#ffd2af}
-#payZone .planCard label.missing{outline:1px solid #f4ba93;outline-offset:4px;border-radius:8px;background:#ffc58c0a}
 #retryPayment[hidden]{display:none}
-#payZone .missing input{outline:2px solid #ffca9e;outline-offset:2px}
 .binding{min-height:96svh;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;padding:16px 0}
 .binding>b{display:flex;align-items:center;gap:6px;font:24px P}
 .binding>b svg{width:26px;height:26px}
@@ -158,3 +152,15 @@ dialog.reading[open]{position:fixed;inset:0;margin:auto;padding:env(safe-area-in
 .reading header button{width:76px;white-space:nowrap;letter-spacing:0}
 .reading section,.room .shelf{animation:none;padding:0}
 .reading article{padding:30px clamp(18px,6vw,42px)}
+#plans .agree{display:flex;gap:12px;align-items:flex-start;font:16px/1.45 O;color:#fff1e6;cursor:pointer;margin:6px 0 0;padding:10px;border-radius:12px}
+#plans .agree b{color:#ffcfac;font-weight:600}
+#plans .agree input{appearance:auto;flex:none;width:24px;height:24px;min-height:0;margin:0;padding:0;accent-color:#ffd0a6}
+#plans .agree.missing{outline:2px solid #ffca9e;background:#ffc58c14}
+.payBox{background:#111;border-radius:16px;overflow:hidden;min-height:420px;margin:10px calc(clamp(16px,5vw,25px)*-1 + 6px)}
+.payBox.ready{min-height:0}
+.payBox.locked{cursor:pointer}.payBox.locked #vespera-payment{pointer-events:none}
+#plans .planCard .fine{font-size:13px;color:#d9c6d1;margin:12px 0 0}
+#plans .planCard #payStatus{color:#ffd2ae;margin:8px 0;text-align:center}
+.edition #plans .planCard h3{font:clamp(26px,7.4vw,32px)/1.1 P;color:#fff4ea;margin:0;text-align:left}
+.edition #plans .planCard ul{margin:12px 0 0;padding:0;border:0}
+.edition #plans .planCard li{margin:6px 0}

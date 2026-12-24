@@ -133,7 +133,7 @@ test('Whop price, period, cancellation and private member library',async t=>{
  const dir=mkdtempSync(join(tmpdir(),'vespera-'))
  const env={DATA_DIR:dir,WHOP_API_KEY:'fake',WHOP_PRODUCT_ID:'prod_1',WHOP_VARIANT_ID:'plan_1',OPENAI_API_KEY:'fake',WHOP_SALES:'enabled'}
  const key='WHOP-TEST-TEST-TEST', m={id:'mem_1',product_id:'prod_1',variant_id:'plan_1',status:'trialing',license_key:key,current_period_start:new Date(Date.now()-10000),current_period_end:new Date(Date.now()+604800000)}
- const v={unlimited_stock:false,stock:0,product:{id:'prod_1'},id:'plan_1',billing_period:30,billing_type:'renewal',trial_period_days:7,initial_price:4.99,renewal_price:19.99,currency:'usd',release_method:'buy_now',purchase_url:'https://whop.com/checkout/plan_1/'}
+ const v={unlimited_stock:false,stock:0,product:{id:'prod_1'},id:'plan_1',billing_period:14,billing_type:'renewal',trial_period_days:7,initial_price:1,renewal_price:19.99,currency:'usd',release_method:'buy_now',purchase_url:'https://whop.com/checkout/plan_1/'}
  let calls=0
  const api=service(env,async()=>{calls++;return [{body:'private book'}]},async url=>Response.json(url.includes('/variants/')?v:m))
  const server=createServer((req,res)=>api(req,res,req.url)).listen(0,'127.0.0.1')
@@ -224,7 +224,7 @@ test('Library session is read only, expires on logout and reports persist across
 import {gateway} from './whop.mjs'
 test('Whop checks the seller and plan without enabling sales or exposing credentials', async()=>{
  const env={WHOP_API_KEY:'local',WHOP_ACCOUNT_ID:'biz_1',WHOP_PRODUCT_ID:'prod_1',WHOP_VARIANT_ID:'plan_1'}
- const plan={stock:0,product:{id:'prod_1'},id:'plan_1',billing_period:30,billing_type:'renewal',trial_period_days:7,initial_price:4.99,renewal_price:19.99,currency:'usd',release_method:'buy_now',purchase_url:'https://whop.com/checkout/plan_1/'}
+ const plan={stock:0,product:{id:'prod_1'},id:'plan_1',billing_period:14,billing_type:'renewal',trial_period_days:7,initial_price:1,renewal_price:19.99,currency:'usd',release_method:'buy_now',purchase_url:'https://whop.com/checkout/plan_1/'}
  const whop=gateway(env,async url=>Response.json(url.endsWith('/me')?{id:'biz_1'}:url.includes('memberships?')?{data:[]}:plan))
  assert.deepEqual(await whop.verifyConnection(),{account:'ok',memberships:'ok',offer:'ok',sales:false})
  assert.equal(await whop.checkout(),null)
@@ -386,7 +386,7 @@ test('Quiz copy has no leftover disclaimers or preset birth data',()=>{
  assert.doesNotMatch(read('quiz.js'),/"Valencia"/)
  assert.match(read('terms.html'),/symbolic entertainment/)
  // Price, renewal and cancellation stay next to the pay button.
- assert.match(read('quiz.js'),/Renews at \$19\.99 every 30 days after day 7 until you cancel/)
+ assert.match(read('quiz.js'),/every \$\{price\.every\}<\/b> after 7 days until I cancel/)
 })
 test('City search puts the likely city first',()=>{
  const cities=JSON.parse(gunzipSync(readFileSync(new URL('./public/places.bin',import.meta.url))))
@@ -400,7 +400,7 @@ test('City search puts the likely city first',()=>{
 test('A Whop hiccup does not close sales for visitors',async()=>{
  const dir=mkdtempSync(join(tmpdir(),'vespera-config-'))
  let fail=true,calls=0
- const plan={id:'plan_O5zfII7ZBQbyW',product:{id:'prod_5TsW2MNjC6rWw'},currency:'usd',billing_type:'recurring',initial_price:4.99,renewal_price:19.99,billing_period:30,trial_period_days:7,release_method:'buy_now',visibility:'visible',unlimited_stock:true}
+ const plan={id:'plan_IPqCge8Azuv6N',product:{id:'prod_5TsW2MNjC6rWw'},currency:'usd',billing_type:'recurring',initial_price:1,renewal_price:19.99,billing_period:14,trial_period_days:7,release_method:'buy_now',visibility:'visible',unlimited_stock:true}
  const api=service({WHOP_API_KEY:'k',WHOP_SALES:'enabled',OPENAI_API_KEY:'x',DATA_DIR:dir},undefined,async()=>{calls++;if(fail)throw Error('offline');return Response.json(plan)})
  const config=async()=>{let body;await api({method:'GET',headers:{}},{writeHead(){},setHeader(){},end(v){body=JSON.parse(v)}},'/api/config');return body.available}
  const now=Date.now
@@ -412,6 +412,9 @@ test('A Whop hiccup does not close sales for visitors',async()=>{
   assert.equal(calls,before+1)
   fail=true;Date.now=()=>now()+70000
   assert.equal(await config(),true)
+  // The page must never show terms that Whop does not charge.
+  fail=false;plan.renewal_price=29.99;Date.now=()=>now()+200000
+  assert.equal(await config(),false)
  }finally{Date.now=now}
 })
 
