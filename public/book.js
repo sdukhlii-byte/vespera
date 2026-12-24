@@ -17,9 +17,9 @@ function addAccess(box){
  if(purchase)return openPurchase(box)
  keyForm(box)
 }
-// Paid in this browser: no key to hunt for, the book starts writing itself.
+// Paid in this browser: no key to hunt for, the reading opens by itself.
 async function openPurchase(box){
- box.innerHTML=`<div class="access"><h2>Your <em>22 pages</em></h2><p role="status" id="bookStatus" data-busy="1">Confirming your payment…</p><div id="readyBook"></div><button class="primary" id="writeBook" hidden onclick="makeBook(true)">Try again</button><div id="keyNote"></div></div>`+policies
+ box.innerHTML=`<div class="access"><h2>Your reading <em>is opening</em></h2><p role="status" id="bookStatus" data-busy="1">Confirming your payment…</p><div id="readyBook"></div><button class="primary" id="writeBook" hidden onclick="makeBook(true)">Try again</button><div id="keyNote"></div></div>`+policies
  box.parentElement.prepend(box)
  await membershipLoaded
  const key=await purchase.ready
@@ -37,6 +37,7 @@ async function openPurchase(box){
   catch{getSelection().selectAllChildren($('#keyNote code'))}
  }
  await makeBook(true)
+ if($('#readyBook button')){const head=box.querySelector('h2');if(head)head.innerHTML='Your reading, <em>all 22 pages</em>'}
  const again=$('#writeBook')
  if(again)again.hidden=!!$('#readyBook button')
 }
@@ -45,7 +46,7 @@ function keyForm(box){
  // The key form leads only for readers who came back with an order.
  box.innerHTML=`<div class="access"><p role="status" id="bookStatus"></p><div id="readyBook"></div>${keyed?'':cont('makeBook(false)','Open my free five pages')}<div id="member"></div>${keyed?link('Read my free five pages','makeBook(false)'):link('See all 22 pages','render(16)')}</div>`+policies
  if(membership.enabled){
- $('#member').innerHTML=`<h2>${keyed?'Open your <em>22 pages</em>':'Already have a key?'}</h2><p>Copy your key from <a href="https://whop.com/@me/settings/orders/" target="_blank" rel="noopener">Whop Orders ↗</a> and paste it here. Keep it, it opens your library on any device.</p><input type="password" id="code" placeholder="WHOP-… key" aria-label="License key" autocomplete="off">${cont('makeBook(true)','Write my 22 pages')}<p>Your photo stays here. Line measurements, signs and topics go to OpenAI to write your chapters.</p>`
+ $('#member').innerHTML=`<h2>${keyed?'Open your <em>22 pages</em>':'Already have a key?'}</h2><p>Copy your key from <a href="https://whop.com/@me/settings/orders/" target="_blank" rel="noopener">Whop Orders ↗</a> and paste it here. Keep it, it opens your library on any device.</p><input type="password" id="code" placeholder="WHOP-… key" aria-label="License key" autocomplete="off">${cont('makeBook(true)','Show me my reading')}<p>Your photo stays here. Line measurements, signs and topics are processed by OpenAI.</p>`
  $('#code').value=s.access||accessFromLink||''
  if(keyed)box.parentElement.prepend(box)
  }
@@ -56,13 +57,18 @@ async function makeBook(full){
  const token=full?($('#code')?.value.trim()||purchase?.key||''):''
  if(full&&!/^[a-f0-9]{48}$/.test(token)&&!/^WHOP-[a-zA-Z0-9-]{10,100}$/.test(token)){status.textContent='That doesn’t look like a key. It starts with WHOP- and sits in your Whop order.';return}
  status.dataset.busy='1'
+ let pacing
  const buttons=[...document.querySelectorAll('button')]
  buttons.forEach(b=>b.disabled=true)
  try{
  let chapters=null,device
  if(full){
  s.access=''
- status.textContent='Writing your chapters. This takes a minute or two, so keep this page open…'
+ const scenes=['Starting with your heart line…','How you decide, and what you keep reopening…','Your Sun, your Moon and where they pull apart…','Love, home, work, money…','The turning point…','Last page: a letter to you…']
+ let scene=0
+ const show=()=>{status.innerHTML='<b></b><br>It takes a minute or two. Keep this page open.';status.querySelector('b').textContent=scenes[scene]}
+ show()
+ pacing=setInterval(()=>{if(scene<scenes.length-1){scene++;show()}},12000)
  const body=JSON.stringify(facts())
  for(let i=0;i<60;i++){
  const response=await fetch('/api/report',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','X-Vespera-Library':'open'},body})
@@ -73,10 +79,11 @@ async function makeBook(full){
  if(!$('#openLibrary'))$('#readyBook').insertAdjacentHTML('afterend','<a id="openLibrary" href="/member.html" target="_blank" rel="noopener">Open My Vespera ↗</a>')
  break
  }
- if(!chapters)throw Error('Still writing. Give it a minute and press the button again.')
+ if(!chapters)throw Error('Your reading needs another minute. Press the button again shortly.')
  }
+ clearInterval(pacing)
  const pages=[]
- const pdf=await drawBook(chapters,n=>status.textContent='Preparing page '+n+'…',pages)
+ const pdf=await drawBook(chapters,n=>status.textContent='Page '+n+'…',pages)
  const book={pages,pdf,chapters,device}
  const saved=full&&await Reading.save(book)
  const ready=$('#readyBook')
@@ -88,10 +95,10 @@ async function makeBook(full){
   document.querySelectorAll(".access > .link,.access > .primary").forEach(b=>b.hidden=true)
   if($('#member')){$("#member").hidden=true;$('#code').value=''}
  }
- status.textContent=full?'Your 22 pages are ready.':'Your five pages are ready.'
+ status.textContent=full?'Your reading is open.':'Your five pages are open.'
  Reading.open(book)
  }catch(e){status.textContent=e.message||'Please try again.'}
- finally{delete status.dataset.busy;buttons.forEach(b=>b.disabled=false)}
+ finally{clearInterval(pacing);delete status.dataset.busy;buttons.forEach(b=>b.disabled=false)}
 }
 const coverColors={Red:'#7d333c',Yellow:'#7d5d2c',Blue:'#2f4a7c',Orange:'#87492c',Green:'#265f55',Violet:'#584386'}
 // These opening paragraphs appear both on the paywall and on pages 5–8.

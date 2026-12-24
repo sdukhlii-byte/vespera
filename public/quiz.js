@@ -911,7 +911,7 @@ function offer() {
  <h3></h3><canvas width="736" height="310" role="img"></canvas>
  <p aria-live="polite"></p>
  <aside>✧　HOW THIS CHAPTER OPENS</aside></article>
- <div class="leafNote">The full page goes on with the rest of this line and one question written for you.</div>
+ <div class="leafNote">The full page goes on with the rest of this line and one question to sit with.</div>
  </div>
  <div id="plans">
  <small class="folio">THE FULL READING</small>
@@ -935,9 +935,9 @@ function offer() {
  ${[['17 chapters about you','One for every line we traced, plus love, home, work and money. Focus: '+focus.toLowerCase()+'.'],s.practice?['Your seven days','One five-minute exercise a day, taken from your own chapters.']:['An evening for yourself','One quiet exercise to read before bed.'],['A reason to come back','A new practice each Monday and the Moon every day.'],['A letter that ends it','The last chapter ties two of your lines to what you want.']].map(([title,copy],i)=>`<div class="benefit">${art[4][i]}<div><b>${title}</b><p>${copy}</p></div></div>`).join('')}</article>
  <div class="answers"><h2>Good questions</h2>
  <details><summary>How is this different from my horoscope?</summary>A horoscope gives everyone with your sign the same text. Vespera measures the four lines in your own photo and reads them with your Sun, Moon and rising sign. Another ${sun} with another hand gets another book.</details>
- <details><summary>How do I open my 22 pages?</summary>They open by themselves. Pay, check your lines, and your chapters are written while you wait. You also get a key that opens My Vespera on any other device. Illustrated pages stay in this browser, so download the PDF to keep them.</details>
+ <details><summary>How do I open my 22 pages?</summary>They open by themselves. Pay, check your lines, and start reading. You also get a key that opens My Vespera on any other device. Illustrated pages stay in this browser, so download the PDF to keep them.</details>
  <details><summary>How do I cancel?</summary>Open Whop Orders and cancel before the next renewal. You keep access until the end of the period you paid for.</details>
- <details><summary>Who sees my photo?</summary>Nobody but you. It never leaves this device. The book is put together right here in your browser.</details></div>
+ <details><summary>Who sees my photo?</summary>Nobody but you. It never leaves this device. Even the pages with your palm on them stay in your browser.</details></div>
  ${link('Read my free five pages','render(18)')}${link('Start over','reset()')}${policies}
  ${live?`<div class="purchase" hidden>${cont('openPlan()',label)}<small>$4.99 for 7 days, then $19.99 every 30 days until you cancel.</small></div>`:''}</article>`
  if(!live)loadMembership().then(()=>{
@@ -1038,7 +1038,7 @@ async function recoverCheckout(){
       $('#saleError').textContent='That payment didn’t go through. Check Whop Orders before you try again. Your reading is still here.'
     }else{
       render(17)
-      if(claiming)paymentNotice('You’re in. Check your lines once, and your 22 pages get written.',false)
+      if(claiming)paymentNotice('You’re in. One look at your lines, and your reading opens.',false)
       else paymentNotice('Your key is in your Whop order. Copy it, check your lines below, then paste it on the next screen to open all 22 pages.')
     }
   }catch{

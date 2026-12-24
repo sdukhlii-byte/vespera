@@ -181,9 +181,9 @@ function showPhoto(box) {
     "</div><small>If a line sits off the crease, tap Adjust and drag it. Your reading follows what you see here.</small>" +
     link("Adjust lines", "void 0") +
     "<footer>" +
-    cont("next()", purchase ? "Yes, write my 22 pages" : "Yes, these are my lines") +
+    cont("next()", purchase ? "Yes, show me my reading" : "Yes, these are my lines") +
     (purchase
-      ? "<small>Next, line measurements, signs and topics go to OpenAI to write your chapters. Your photo stays here.</small>"
+      ? "<small>Your photo stays here. Line measurements, signs and topics are processed by OpenAI.</small>"
       : "") +
     "</footer>";
   $(".photo").prepend(canvas);
