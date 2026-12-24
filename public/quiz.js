@@ -927,7 +927,7 @@ function offer() {
  <div id="plans">
  <h2>Now open <em>the whole reading</em></h2>
  <div class="club planCard">
- <div class="bookShot" aria-hidden="true"><div class="page"><canvas width="368" height="190"></canvas><i></i><i></i><i></i><i></i></div><div class="cover" style="--cover:${coverColors[s.color]||'#744857'}"><small>VESPERA</small><i>${sym(chart.trio[1])}</i><b>Your palm<br>&amp; sky</b></div></div>
+ <div class="bookShot" aria-hidden="true"><div class="page"><canvas width="420" height="588"></canvas></div><div class="cover" style="--cover:${coverColors[s.color]||'#744857'}"><small>VESPERA</small><i>${sym(chart.trio[1])}</i><b>Your palm<br>&amp; sky</b></div></div>
  <h3>Your 22-page reading</h3>
  <p class="lead">Written from the lines in your palm and your ${sun} Sun and ${moon} Moon.</p>
  <ul><li>All four palm lines, one by one</li><li>Love, home, work and money</li><li>Where your hand and your sky disagree</li><li>A letter to you at the end</li></ul>
@@ -963,9 +963,7 @@ function offer() {
   const y=scrollY;offer();scrollTo(0,y)
  })
  previewChapters()
- const shot=$('.bookShot canvas').getContext('2d')
- shot.setTransform(1,0,0,1,-32,0)
- bookSnapshot(shot,0,190,0)
+ pagePreview($('.bookShot canvas'))
  mountPhoto($('.hero .scanFrame'),false)(1)
  const thumb=$('.panel .scanFrame'), copy=photo.canvas.cloneNode()
  copy.getContext('2d').drawImage(photo.canvas,0,0)
@@ -979,6 +977,29 @@ function offer() {
   sync()
   mountPayment()
  }
+}
+// The page behind the cover: the reader's four lines laid on a drawn hand, no photo.
+const handOutline='M135 208L133 182Q116 158 111 139Q103 128 105 117L102 108Q103 100 110 105Q116 109 122 131Q128 144 132 131Q136 120 136 101L137 65Q138 56 145 60Q148 62 148 72L149 110Q152 119 155 108L162 59Q164 50 171 55Q174 56 172 71L168 111Q168 116 171 113L183 65Q187 58 193 64Q195 67 192 76L182 120Q182 127 186 122L200 87Q205 80 210 86Q211 88 209 95L195 136Q193 158 181 181L179 208'
+// Moves a photo point to the drawing by matching wrist, index and little finger.
+function ontoDrawing(point){
+ const [a,b,c]=[0,5,17].map(i=>photo.pts[i]),[A,B,C]=[[157,190],[143,120],[188,133]]
+ const u=sub(b,a),v=sub(c,a),p=sub(point,a),det=u[0]*v[1]-u[1]*v[0]
+ const m=(p[0]*v[1]-p[1]*v[0])/det,n=(u[0]*p[1]-u[1]*p[0])/det
+ return [0,1].map(k=>A[k]+m*(B[k]-A[k])+n*(C[k]-A[k]))
+}
+async function pagePreview(canvas){
+ await document.fonts.load('30px P').catch(()=>{})
+ if(!canvas.isConnected)return
+ const g=canvas.getContext('2d'),k=2.05
+ g.fillStyle='#fbf2e7';g.fillRect(0,0,420,588)
+ g.fillStyle='#3a2434';g.font='34px P';g.textAlign='center';g.fillText('Your palm map',268,76)
+ g.save();g.translate(276-157*k,104-52*k);g.scale(k,k);g.lineCap=g.lineJoin='round'
+ g.strokeStyle='#9c7a68';g.lineWidth=1.5;g.stroke(new Path2D(handOutline))
+ g.lineWidth=2.6
+ photo.curves.forEach((line,i)=>{g.strokeStyle=['#d2574f','#c08a1e','#17907f','#8a62c4'][i];g.stroke(new Path2D(smooth(line.map(ontoDrawing))))})
+ g.restore()
+ g.fillStyle='#dcc8ba'
+ ;[214,226,190,130].forEach((w,i)=>{g.beginPath();g.roundRect(156,462+i*25,w,7,4);g.fill()})
 }
 function jumpPlans() {
   $("#plans").scrollIntoView({ behavior: "smooth" });

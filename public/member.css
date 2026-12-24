@@ -153,16 +153,14 @@ dialog.reading[open]{position:fixed;inset:0;margin:auto;padding:env(safe-area-in
 .edition #plans .planCard ul{margin:16px auto 20px;padding:0;border:0;width:fit-content;text-align:left}
 .edition #plans .planCard li{margin:7px 0;font:15px/1.4 O;color:#fff4ea}
 .edition #plans .planCard li:before{content:'✓';color:#ffca9e}
-.bookShot{position:relative;width:236px;height:212px;margin:0 auto}
+.bookShot{position:relative;width:262px;height:212px;margin:0 auto}
 .bookShot .cover,.bookShot .page{position:absolute;width:140px;height:196px;border-radius:4px 9px 9px 4px;box-shadow:0 14px 28px #0d0610a8}
 .bookShot .cover{left:14px;top:4px;transform:rotate(-5deg);background:radial-gradient(circle at 50% 42%,var(--cover),#241628 78%);border:1px solid #d9a483;color:#ffe2c0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:16px 8px}
 .bookShot .cover small{font:600 9px O;letter-spacing:3px;color:#ffd9b5}
 .bookShot .cover i{font:38px S,serif;width:68px;height:68px;line-height:66px;border:1px solid #ffdcaa88;border-radius:50%;box-shadow:0 0 0 5px #ffc18814}
 .bookShot .cover b{font:400 20px/1.05 P}
-.bookShot .page{right:8px;top:12px;transform:rotate(6deg);background:#fbf2e7;padding:12px 10px}
-.bookShot .page canvas{display:block;width:100%;border-radius:6px}
-.bookShot .page i{display:block;height:4px;border-radius:2px;background:#d9c3b4;margin:10px 0 0}
-.bookShot .page i:last-child{width:60%}
+.bookShot .page{right:8px;top:12px;transform:rotate(6deg);background:#fbf2e7;overflow:hidden}
+.bookShot .page canvas{display:block;width:100%;height:100%}
 #plans .plan{display:flex;align-items:center;gap:12px;text-align:left;cursor:pointer;padding:15px 14px;border:1.5px solid #ffd0a680;border-radius:16px;background:#ffffff0a;margin:0;transition:border-color .15s,background .15s}
 #plans .plan input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;margin:0;padding:0}
 #plans .plan .tick{flex:none;width:26px;height:26px;border:2px solid #ffd0a6;border-radius:50%;display:grid;place-items:center}
