@@ -37,3 +37,49 @@ function moonDisc(c,degrees){
   g.fillRect(96+x,96+y,1,1)
  }
 }
+
+// Two scans of one palm. Measurements are [length, bend, trace quality] per line.
+const shiftNames=['Heart','Head','Life','Fate'],shiftColors=['#ff7a83','#f7c65b','#2fd0b8','#b78cf5'],shiftPlanets=['Venus','Mercury','Mars','Saturn']
+const shiftNotes=[
+ ['Palmists read that as feeling coming closer to the surface. Who noticed first?','Palmists read that as love turning quiet and practical. What did you do for someone instead of saying it?','The way you love hasn’t moved. Is that comfort, or habit?'],
+ ['In palmistry, that’s instinct getting more of a say. Which decision did you make without a list?','In palmistry, that’s a mind asking for proof. What do you keep checking twice?','You decide the way you did then. Has it been working?'],
+ ['Palmists see energy going out into more things. Which of them gives some back?','Palmists see energy being kept closer. What did you say no to?','Same pace as last time. Would you choose it again?'],
+ ['By tradition, that’s a change of course. What made you turn?','By tradition, that’s a direction settling. What did you stop debating?','You’re on the same road. What would tell you it’s time to turn?']
+]
+function palmShifts(before,after){
+ const bend=v=>v>45?2:v>12?1:0
+ return after.map((now,i)=>{
+  const then=before[i],name=shiftNames[i]+' line',faintThen=then[2]===1,faintNow=now[2]===1
+  let title=name+': steady',text='It holds its shape. '+shiftNotes[i][2],moved=false
+  if(faintNow){
+   title=name+': '+(faintThen?'still faint':'fainter this time')
+   text='The photo doesn’t show it well enough to compare. Try brighter light next time.'
+  }else if(faintThen){
+   title=name+': now visible';moved=true
+   text='Last time it was too faint to read. '+shiftNotes[i][0]
+  }else{
+   const longer=now[0]/Math.max(1,then[0])
+   const open=bend(now[1])>bend(then[1])&&now[1]-then[1]>12?'bends more':longer>1.2?'runs longer':''
+   const close=bend(now[1])<bend(then[1])&&then[1]-now[1]>12?'runs straighter':longer<.8?'stops sooner':''
+   const word=open.startsWith('bends')||close.startsWith('runs')?(open.startsWith('bends')?open:close):open||close
+   if(word){
+    moved=true
+    title=name+': '+word
+    text=shiftNotes[i][word===open?0:1]
+   }
+  }
+  return {title,text,moved,color:shiftColors[i],sketch:shiftSketch(then,now)}
+ })
+}
+// Curves drawn from the two measurements, not traced from a photo.
+function shiftSketch(then,now){
+ const most=Math.max(then[0],now[0],1)
+ const curve=([span,bend])=>{const w=104*span/most,h=Math.min(34,w*Math.sqrt(.375*bend/1000));return `M8 ${10}Q${(8+w/2).toFixed(1)} ${(10+2*h).toFixed(1)} ${(8+w).toFixed(1)} 10`}
+ return `<svg viewBox="0 0 120 50" aria-hidden="true"><path d="${curve(then)}" class="was"/><path d="${curve(now)}"/></svg>`
+}
+function skyShift(i,then,now){
+ const names='Aries Taurus Gemini Cancer Leo Virgo Libra Scorpio Sagittarius Capricorn Aquarius Pisces'.split(' ')
+ const at=t=>names[Math.floor(Astronomy.Ecliptic(Astronomy.GeoVector(shiftPlanets[i],new Date(t),true)).elon/30)]
+ const a=at(then),b=at(now)
+ return a===b?'':`${shiftPlanets[i]} moved from ${a} to ${b}.`
+}

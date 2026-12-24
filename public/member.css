@@ -167,7 +167,7 @@ dialog.reading[open]{position:fixed;inset:0;margin:auto;padding:env(safe-area-in
 @keyframes nudge{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 @media(prefers-reduced-motion:reduce){#plans .plan.missing{animation:none}}
 .pay{margin-top:12px}.pay.locked{cursor:pointer}.pay.locked #wallets,.pay.locked #cardForm{pointer-events:none}
-#wallets{min-height:55px}.pay.noWallet #wallets{min-height:0;height:0;overflow:hidden}
+#wallets{min-height:55px;border-radius:12px}.pay:not(.ready):not(.noWallet) #wallets{background:#ffffff12}.pay.noWallet #wallets{min-height:0;height:0;overflow:hidden}
 #byCard{display:block;width:100%;min-height:55px;margin:10px 0 0;border-radius:14px;border:1.5px solid #ffd0a6;background:none;color:#ffe3cb;font:600 17px O;cursor:pointer}
 #byCard:disabled{opacity:.5}.pay.noWallet #byCard{margin:0;background:linear-gradient(100deg,#ffd7a8,#f0b295);color:#2a1827}
 #byCard[hidden],#cardForm[hidden],#retryPayment[hidden]{display:none}
@@ -196,3 +196,11 @@ dialog.reading[open]{position:fixed;inset:0;margin:auto;padding:env(safe-area-in
 .moonTile{display:flex;align-items:center;gap:14px}.moonTile canvas{width:78px;height:78px;flex:none}
 .roomTile .dots{display:flex;gap:6px;margin:9px 0 8px}.roomTile .dots i{flex:1;max-width:34px;aspect-ratio:1;border:1px solid #ffd0a688;border-radius:50%;display:grid;place-items:center;font:600 13px O;color:#ffdcbd}
 .roomTile .dots i:first-child{background:#ffd0a6;color:#2a1827}
+.shifts>div{display:grid;grid-template-columns:92px 1fr;column-gap:14px;padding:14px 0;border-top:1px solid #ffffff1a}
+.shifts>div svg{grid-row:1/4;width:92px;fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round}
+.shifts svg .was{stroke:#fff;stroke-opacity:.45;stroke-width:1.8;stroke-dasharray:4 5}
+.shifts>div b{font:600 16px O;color:var(--ink)}
+.room .shifts>div p{font:15px/1.45 O;margin:4px 0 0}
+.room .shifts>div .sky{color:#cdb9c6;font-size:14px}
+.shifts .mind{display:block}.shifts .mind b{color:#ffd2ae}
+.room .shifts .fine{font-size:13px;color:#cdb9c6;margin:12px 0 0;border-top:1px solid #ffffff1a;padding-top:12px}

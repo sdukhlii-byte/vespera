@@ -15,11 +15,14 @@ export function validFacts(f){
  const nums=(a,n,m)=>Array.isArray(a)&&a.length===n&&a.every(v=>Number.isInteger(v)&&v>=0&&v<=m)
  return f&&typeof f==='object'&&Object.keys(f).sort().join()==='chart,goals,lines,practice,unknown'&&nums(f.chart,3,12)&&typeof f.unknown==='boolean'&&typeof f.practice==='boolean'&&Array.isArray(f.goals)&&f.goals.length<=8&&nums(f.goals,f.goals.length,7)&&Array.isArray(f.lines)&&f.lines.length===4&&f.lines.every(l=>nums(l,3,500)&&l[2]<=2)
 }
-export async function generate(f,key,send=fetch){
+export async function generate(f,key,send=fetch,previous=null){
  const signs='Aries Taurus Gemini Cancer Leo Virgo Libra Scorpio Sagittarius Capricorn Aquarius Pisces Unknown'.split(' ')
- const input={moon:signs[f.chart[0]],sun:signs[f.chart[1]],ascendant:f.unknown?'Unknown':signs[f.chart[2]],approximateTime:f.unknown,goals:f.goals.map(j=>['family harmony','career','wellbeing','marriage','travel','education','friends','children'][j]),lines:f.lines.map(([span,arc,quality],i)=>({line:topics[i],spanPercentOfKnuckleWidth:span,arcExcessPercent:arc/10,source:['estimated','indistinct','adjusted by reader'][quality]}))}
+ const input={moon:signs[f.chart[0]],sun:signs[f.chart[1]],ascendant:f.unknown?'Unknown':signs[f.chart[2]],approximateTime:f.unknown,goals:f.goals.map(j=>['family harmony','career','wellbeing','marriage','travel','education','friends','children'][j])}
+ const describe=lines=>lines.map(([span,arc,quality],i)=>({line:topics[i],spanPercentOfKnuckleWidth:span,arcExcessPercent:arc/10,source:['estimated','indistinct','adjusted by reader'][quality]}))
+ input.lines=describe(f.lines)
+ if(previous)input.previousReading={daysAgo:previous.days,lines:describe(previous.lines)}
  const order=topics.slice();if(!f.practice)order[15]='A single evening reflection'
- const instructions=`Write a personal Vespera palmistry book in English. Address the reader as you. Output exactly ${sections} chapters in this order: ${order.join('; ')}. Each body 60-85 words, max 590 characters, then one fresh, practical question under 125 characters. Plain text, no headings. Make each section specific to the supplied features. Describe geometric differences, then a symbolic reading, then a concrete possible situation. Do not invent biographical facts. Arc excess means path length over chord minus one, percent. An indistinct line is uncertain, not absent. Never infer character as fact, health, lifespan, fertility, number of children, wealth, or future dates. No medical, legal or investment advice. Never claim access to a photo, planets beyond the provided signs, or exact time when unknown. No repetitive imagery. Honor the selected goals. End with a personal letter that connects two line observations and one goal.`
+ const instructions=`Write a personal Vespera palmistry book in English. Address the reader as you. Output exactly ${sections} chapters in this order: ${order.join('; ')}. Each body 60-85 words, max 590 characters, then one fresh, practical question under 125 characters. Plain text, no headings. Make each section specific to the supplied features. Describe geometric differences, then a symbolic reading, then a concrete possible situation. Do not invent biographical facts. Arc excess means path length over chord minus one, percent. An indistinct line is uncertain, not absent. Never infer character as fact, health, lifespan, fertility, number of children, wealth, or future dates. No medical, legal or investment advice. Never claim access to a photo, planets beyond the provided signs, or exact time when unknown. No repetitive imagery. Honor the selected goals.${previous?' The reader has an earlier scan in previousReading. In each of the four line chapters, compare the two in one plain sentence, naming the change or the steadiness. Treat differences under 20 percent of span or 1.5 points of arc excess as steady, and an indistinct line as not comparable. Never call a change proof of anything. Write new observations, and let the letter mention what stayed and what moved.':''} End with a personal letter that connects two line observations and one goal.`
  const response=await send('https://api.openai.com/v1/responses',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},signal:AbortSignal.timeout(145000),body:JSON.stringify({model,store:false,instructions,input:JSON.stringify(input),reasoning:{effort:'none'},max_output_tokens:8000,text:{format:{type:'json_schema',name:'vespera',schema,strict:true}}})})
  if(!response.ok){
  const detail=await response.json().catch(()=>null)
@@ -178,7 +181,9 @@ export function service(env=process.env,run=generate,send=fetch){
  if(row.body){remember();return respond(200,{device:device(code,row.expires),chapters:JSON.parse(row.body)})}
  if(!db.prepare('UPDATE reports SET busy=?,fingerprint=? WHERE code=? AND busy<? AND body IS NULL').run(Date.now()+180000,fingerprint,code,Date.now()).changes)return respond(202,{pending:true})
  try{
- const chapters=await run(payload,key)
+ const past=db.prepare('SELECT facts,created FROM library WHERE member=? AND reading!=? ORDER BY created DESC LIMIT 1').get(id,code)
+ const previous=past?{days:Math.max(1,Math.round((Date.now()-past.created)/86400000)),lines:JSON.parse(past.facts).lines}:null
+ const chapters=await run(payload,key,send,previous)
  db.exec('BEGIN IMMEDIATE')
  db.prepare('INSERT OR REPLACE INTO library VALUES (?,?,?,?,?)').run(id,code,JSON.stringify(payload),Date.now(),row.expires)
  db.prepare('UPDATE reports SET body=?,busy=0 WHERE code=?').run(JSON.stringify(chapters),code)
