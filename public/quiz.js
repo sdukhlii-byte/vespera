@@ -1137,7 +1137,30 @@ async function recoverCheckout(){
 }
 recoverCheckout()
 
+// Whop labels the Apple Pay total "Total", so the iPhone sheet reads "Pay Total".
+// Apple asks for the business name there. Only that label changes, never an amount,
+// and if anything here fails the sheet opens with Whop's own label.
+function nameApplePay(name){
+  const Native=window.ApplePaySession
+  if(typeof Native!=='function'||Native.named)return
+  const label=line=>line?.label==='Total'?{...line,label:name}:line
+  try{
+    window.ApplePaySession=new Proxy(Native,{
+      get:(target,key)=>key==='named'||Reflect.get(target,key),
+      construct(target,[version,request,...rest]){
+        const session=new target(version,request?.total?{...request,total:label(request.total)}:request,...rest)
+        // The sheet asks for the total again when the buyer changes a card or an address.
+        for(const step of ['completePaymentMethodSelection','completeShippingContactSelection','completeShippingMethodSelection','completeCouponCodeChange'])try{
+          const send=session[step]
+          if(typeof send==='function')session[step]=(update,...more)=>send.call(session,update?.newTotal?{...update,newTotal:label(update.newTotal)}:update,...more)
+        }catch{}
+        return session
+      }
+    })
+  }catch{}
+}
 function loadWhopElements(){
+  nameApplePay('Vespera')
   if(window.WhopElements)return Promise.resolve()
   return new Promise((resolve,reject)=>{
     const script=document.createElement('script')

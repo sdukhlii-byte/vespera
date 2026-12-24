@@ -500,3 +500,26 @@ test('Then and now counts real shifts and ignores photo noise',()=>{
  assert.deepEqual([...now].map(r=>r.title),['Heart line: bends more','Head line: stops sooner','Life line: runs straighter','Fate line: now visible'])
  assert.match(box.skyShift(0,Date.parse('2026-12-01'),Date.parse('2027-01-20')),/^Venus moved from \w+ to \w+\.$/)
 })
+
+test('The Apple Pay sheet names Vespera and keeps every amount',()=>{
+ const source=readFileSync(new URL('./public/quiz.js',import.meta.url),'utf8').match(/function nameApplePay[\s\S]*?\n}\n/)[0]
+ const seen=[]
+ class Session{
+  static canMakePayments(){return true}
+  constructor(version,request){if(!request.total)throw TypeError('total');seen.push([version,request])}
+  completePaymentMethodSelection(update){assert.ok(this instanceof Session);seen.push(update)}
+  begin(){seen.push('begin')}
+ }
+ const window={ApplePaySession:Session},box=vm.createContext({window,Proxy,Reflect,TypeError})
+ vm.runInContext(source+";nameApplePay('Vespera');nameApplePay('Vespera')",box)
+ const request={total:{label:'Total',amount:'1.00'},recurringPaymentRequest:{trialBilling:{label:'Free trial',amount:'0.00'}}}
+ assert.equal(window.ApplePaySession.canMakePayments(),true)
+ const sheet=new window.ApplePaySession(14,request)
+ assert.ok(sheet instanceof window.ApplePaySession)
+ sheet.begin();sheet.completePaymentMethodSelection({newTotal:{label:'Total',amount:'1.21'},newLineItems:[]})
+ sheet.completePaymentMethodSelection({newTotal:{label:'Other name',amount:'1.00'}})
+ assert.equal(JSON.stringify(seen),JSON.stringify([[14,{...request,total:{label:'Vespera',amount:'1.00'}}],'begin',{newTotal:{label:'Vespera',amount:'1.21'},newLineItems:[]},{newTotal:{label:'Other name',amount:'1.00'}}]))
+ assert.equal(request.total.label,'Total')
+ assert.throws(()=>new window.ApplePaySession(14,{}),/total/)
+ vm.runInContext("window.ApplePaySession=undefined;nameApplePay('Vespera')",box)
+})
