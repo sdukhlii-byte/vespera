@@ -12,7 +12,8 @@ const weekPrompts=[
 ]
 function moonToday(now=new Date()){
  const phase=Astronomy.MoonPhase(now)
- const name=phase<1||phase>359?'New moon':Math.abs(phase-180)<1?'Full moon':Math.abs(phase-90)<1?'First quarter':Math.abs(phase-270)<1?'Last quarter':phase<90?'Waxing crescent':phase<180?'Waxing gibbous':phase<270?'Waning gibbous':'Waning crescent'
+ // A main phase names the whole day around it. The Moon moves about 12° a day.
+ const name=phase<6||phase>354?'New moon':Math.abs(phase-180)<6?'Full moon':Math.abs(phase-90)<6?'First quarter':Math.abs(phase-270)<6?'Last quarter':phase<90?'Waxing crescent':phase<180?'Waxing gibbous':phase<270?'Waning gibbous':'Waning crescent'
  const light=Math.round(50*(1-Math.cos(phase*Math.PI/180)))
  const sign='Aries Taurus Gemini Cancer Leo Virgo Libra Scorpio Sagittarius Capricorn Aquarius Pisces'.split(' ')[Math.floor(Astronomy.EclipticGeoMoon(now).lon/30)]
  return {phase,name,light,sign}

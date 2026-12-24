@@ -208,3 +208,4 @@ dialog.reading[open]{position:fixed;inset:0;margin:auto;padding:env(safe-area-in
 .keep{margin-top:18px;border-top:1px solid #ffffff1c;padding-top:14px;text-align:center}
 .keep .keepScan{display:block;width:100%;min-height:50px;margin:0 0 8px;border-radius:14px;border:1.5px solid #ffd0a6;background:none;color:#ffe3cb;font:600 16px O;cursor:pointer}
 .keep .fine,.room .keep .fine{font-size:13px;line-height:1.45;margin:0;color:#c6b8bf}.keep .fine a,.room .tile .keep .fine a{display:inline;margin:0;color:#ffd0a6}
+.room nav #leave{min-height:44px;padding:0 0 0 14px}
