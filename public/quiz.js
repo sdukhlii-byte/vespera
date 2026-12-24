@@ -904,6 +904,7 @@ function offer() {
  ['Your life line','What gives you your energy back?'],
  ['Your fate line','What would you change first?']
  ]
+ const sky=moonToday(),goal=weekGoal(s.goals.map(v=>goals.indexOf(v)))
  const label='Open all 22 pages · '+price.first
  closeVesperaPay?.()
  main.innerHTML=`<article class="sale edition">
@@ -928,10 +929,15 @@ function offer() {
  <h2>The rest is <em>still sealed</em></h2>
  <div class="club planCard">
  ${sealedCard(sym(chart.trio[1]),sym(chart.trio[0]))}
- <h3>Your 22-page reading</h3>
+ <h3>22 pages today. <em>More every week.</em></h3>
  <p class="lead">Written for one hand and one sky. Another ${sun} would get a different book.</p>
- <ul><li>How you love, and what you leave unsaid</li><li>What you do with money and work</li><li>The turning point in your fate line</li><li>A letter written only to you</li></ul>
- ${live?`<label class="plan"><input id="accept" type="checkbox"><span class="tick"></span><span class="terms"><b>7 days, all 22 pages</b>Then ${price.then} every ${price.every}. Cancel any time, keep the PDF.</span><strong>${price.first}</strong></label>
+ <dl class="rhythm">
+ <div><dt>Today</dt><dd><b>All 22 pages.</b> How you love, money and work, your turning point, and a letter to you.</dd></div>
+ <div><dt>Every day</dt><dd><b>The Moon next to yours.</b> Your Moon is in ${moon}. Today’s is in ${sky.sign}.</dd></div>
+ <div><dt>Every Monday</dt><dd><b>A new practice</b> drawn from your own pages.</dd></div>
+ <div><dt>Every 2 weeks</dt><dd><b>A new 22-page reading</b> from a new scan of your palm.</dd></div>
+ </dl>
+ ${live?`<label class="plan"><input id="accept" type="checkbox"><span class="tick"></span><span class="terms"><b>7 days, everything open</b>Then ${price.then} every ${price.every}, with a new reading each time. Cancel any time, keep your PDFs.</span><strong>${price.first}</strong></label>
  <p id="saleError" role="alert"></p>
  <p id="payStatus" role="status"></p>
  <div class="pay locked"><div id="wallets"></div><button type="button" id="byCard">Pay by card</button><div id="cardForm" hidden></div></div>
@@ -948,12 +954,16 @@ function offer() {
  ${match.map(r=>`<div class="matchRow" style="--ink:${r.color}"><div><b>${r.line} line</b><small>${r.planet}</small></div><span class="verdict ${r.verdict===null?'':r.verdict?'yes':'no'}">${r.word}</span></div>`).join('')}
  ${cont('jumpPlans()','Tell me why')}</article>
  <article class="panel"><small class="folio">03　/　MY VESPERA</small>
- <h2>Same sign, different hand, <em>different book</em></h2>
- <div class="booklet"><div style="--cover:${coverColors[s.color]||'#744857'}"><small>✧　VESPERA</small><b>${sun}</b><i>${sym(chart.trio[1])}</i><small>PALM &amp; SKY　 /　22 PAGES</small></div></div>
- ${[['17 chapters about you','One for every line we traced, plus love, home, work and money. Focus: '+focus.toLowerCase()+'.'],s.practice?['Your seven days','One five-minute exercise a day, taken from your own chapters.']:['An evening for yourself','One quiet exercise to read before bed.'],['A reason to come back','A new practice each Monday and the Moon every day.'],['A letter to finish','The last chapter ties two of your lines to what you want.']].map(([title,copy],i)=>`<div class="benefit">${art[4][i]}<div><b>${title}</b><p>${copy}</p></div></div>`).join('')}</article>
+ <h2>Your own room, <em>open any hour</em></h2>
+ <p>Everything you open is kept in your private library. Sign in from any device.</p>
+ <div class="roomTile moonTile"><canvas width="192" height="192" aria-hidden="true"></canvas><div><small>THE SKY TODAY</small><b>${sky.name} in ${sky.sign}</b><p>${sky.light}% lit. Your natal Moon is in ${moon}.</p></div></div>
+ <div class="roomTile"><small>THIS WEEK’S PRACTICE · ${weekFocus[goal].toUpperCase()}</small><b>${weekPrompts[goal][0]}</b><p>That’s the first step. The rest comes from your own chapters.</p></div>
+ ${s.practice?`<div class="roomTile"><small>YOUR SEVEN DAYS</small><div class="dots">${range(7).map(i=>`<i>${i+1}</i>`).join('')}</div><p>Five minutes a day. Tick off each one as you go.</p></div>`:''}
+ <div class="roomTile"><small>YOUR LIBRARY</small><b>Every reading you open</b><p>Kept for 90 days, with a new one at each renewal. PDFs you download are yours for good.</p></div></article>
  <div class="answers"><h2>Good questions</h2>
  <details><summary>How is this different from my horoscope?</summary>A horoscope gives everyone with your sign the same text. Vespera measures the four lines in your own photo and reads them with your Sun, Moon and rising sign. Another ${sun} with another hand gets another book.</details>
  <details><summary>How do I open my 22 pages?</summary>They open by themselves. Pay, check your lines, and start reading. You also get a key that opens My Vespera on any other device. Illustrated pages stay in this browser, so download the PDF to keep them.</details>
+ <details><summary>What am I paying for after the first week?</summary>A new 22-page reading every 2 weeks, written from a new scan. Between readings you have the daily Moon, a new practice every Monday and your library.</details>
  <details><summary>How do I cancel?</summary>Open Whop Orders and cancel before the next renewal. You keep access until the end of the period you paid for.</details>
  <details><summary>Who sees my photo?</summary>Nobody but you. It never leaves this device. Even the pages with your palm on them stay in your browser.</details></div>
  ${link('Read my free reading','render(18)')}${link('Start over','reset()')}${policies}
@@ -963,6 +973,7 @@ function offer() {
   const y=scrollY;offer();scrollTo(0,y)
  })
  previewChapters()
+ moonDisc($('.moonTile canvas'),sky.phase)
  mountPhoto($('.hero .scanFrame'),false)(1)
  const thumb=$('.panel .scanFrame'), copy=photo.canvas.cloneNode()
  copy.getContext('2d').drawImage(photo.canvas,0,0)

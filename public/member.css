@@ -148,7 +148,7 @@ dialog.reading[open]{position:fixed;inset:0;margin:auto;padding:env(safe-area-in
 .reading section,.room .shelf{animation:none;padding:0}
 .reading article{padding:30px clamp(18px,6vw,42px)}
 .edition #plans .planCard{padding:26px 20px 20px;text-align:center}
-.edition #plans .planCard h3{font:clamp(27px,7.6vw,33px)/1.1 P;color:#fff4ea;margin:22px 0 0}
+.edition #plans .planCard h3{font:clamp(27px,7.6vw,33px)/1.1 P;color:#fff4ea;margin:14px 0 0}
 .edition #plans .planCard .lead{font:15px/1.45 O;color:#ecdce3;text-align:center;margin:8px auto 0;max-width:290px}
 .edition #plans .planCard ul{margin:16px auto 20px;padding:0;border:0;width:fit-content;text-align:left}
 .edition #plans .planCard li{margin:7px 0;font:15px/1.4 O;color:#fff4ea}
@@ -177,7 +177,22 @@ dialog.reading[open]{position:fixed;inset:0;margin:auto;padding:env(safe-area-in
 #plans .planCard .fine+.fine{margin-top:6px;color:#bfa9b6;font-size:12.5px}
 #plans .planCard #payStatus{color:#ffd2ae;margin:10px 0 0;text-align:center}
 #plans .planCard #saleError{margin:10px 0 0;text-align:center}
-.sealed{display:block;width:min(88%,240px);margin:-8px auto 0;filter:drop-shadow(0 16px 26px #0d0610a0)}
+.sealed{display:block;width:min(78%,208px);margin:-10px auto 0;filter:drop-shadow(0 16px 26px #0d0610a0)}
 .keyGlow{transform-box:fill-box;transform-origin:center;animation:keyGlow 3.4s ease-in-out infinite alternate}
 @keyframes keyGlow{from{opacity:.62;transform:scale(.9)}to{opacity:1;transform:scale(1.12)}}
 @media(prefers-reduced-motion:reduce){.keyGlow{animation:none}}
+.edition #plans .planCard h3 em{display:block;color:#ffcfac}
+.rhythm{margin:18px 0 20px;text-align:left}
+.rhythm div{position:relative;padding:0 0 15px 26px}
+.rhythm div:before{content:'';position:absolute;left:4px;top:6px;width:9px;height:9px;border-radius:50%;background:#ffd0a6;box-shadow:0 0 0 4px #ffd0a622}
+.rhythm div:not(:last-child):after{content:'';position:absolute;left:8px;top:21px;bottom:-1px;width:1px;background:#ffd0a655}
+.rhythm div:last-child{padding-bottom:0}
+.rhythm dt{font:600 11.5px/1.7 O;letter-spacing:1.5px;text-transform:uppercase;color:#f5bc94}
+.rhythm dd{margin:0;text-wrap:pretty;font:15px/1.42 O;color:#efe0e4}.rhythm dd b{color:#fff4ea;font-weight:600}
+.roomTile{text-align:left;border:1px solid #ffffff1f;border-radius:16px;background:#ffffff0a;padding:14px 15px;margin:10px 0}
+.roomTile small{display:block;font:600 11px O;letter-spacing:1.4px;color:#f5bc94}
+.roomTile b{display:block;font:400 21px/1.2 P;color:#fff4ea;margin:5px 0 3px;text-wrap:balance}
+.edition .panel .roomTile p{font:14px/1.45 O;margin:0;color:#e2d2da}
+.moonTile{display:flex;align-items:center;gap:14px}.moonTile canvas{width:78px;height:78px;flex:none}
+.roomTile .dots{display:flex;gap:6px;margin:9px 0 8px}.roomTile .dots i{flex:1;max-width:34px;aspect-ratio:1;border:1px solid #ffd0a688;border-radius:50%;display:grid;place-items:center;font:600 13px O;color:#ffdcbd}
+.roomTile .dots i:first-child{background:#ffd0a6;color:#2a1827}
