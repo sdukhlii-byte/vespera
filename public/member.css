@@ -204,3 +204,7 @@ dialog.reading[open]{position:fixed;inset:0;margin:auto;padding:env(safe-area-in
 .room .shifts>div .sky{color:#cdb9c6;font-size:14px}
 .shifts .mind{display:block}.shifts .mind b{color:#ffd2ae}
 .room .shifts .fine{font-size:13px;color:#cdb9c6;margin:12px 0 0;border-top:1px solid #ffffff1a;padding-top:12px}
+.palmScan{margin:12px 0 16px}.palmScan img{display:block;width:100%;max-height:min(58vh,420px);object-fit:cover;object-position:50% 40%;border-radius:16px;background:#1b1520}
+.keep{margin-top:18px;border-top:1px solid #ffffff1c;padding-top:14px;text-align:center}
+.keep .keepScan{display:block;width:100%;min-height:50px;margin:0 0 8px;border-radius:14px;border:1.5px solid #ffd0a6;background:none;color:#ffe3cb;font:600 16px O;cursor:pointer}
+.keep .fine,.room .keep .fine{font-size:13px;line-height:1.45;margin:0;color:#c6b8bf}.keep .fine a,.room .tile .keep .fine a{display:inline;margin:0;color:#ffd0a6}

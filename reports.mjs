@@ -1,3 +1,4 @@
+import {scanStore} from './scans.mjs'
 import {audience} from './audience.mjs'
 import {practiceStore,brevoReady} from './practice.mjs'
 import {offer,gateway,hash} from './whop.mjs'
@@ -45,7 +46,7 @@ export function service(env=process.env,run=generate,send=fetch){
  const personal=Boolean(key&&/^[a-f0-9]{48}$/.test(owner)&&owner!==secret)
  const enabled=billing||personal||whop.ready
  const ownerId=personal?'personal:'+createHash('sha256').update(owner).digest('hex'):null
- let db,practice,crm
+ let db,practice,crm,scans
  if(enabled){
  if(dir)mkdirSync(dir,{recursive:true})
  db=new DatabaseSync(dir?join(dir,'readings.sqlite'):':memory:')
@@ -53,6 +54,7 @@ export function service(env=process.env,run=generate,send=fetch){
  db.exec('CREATE TABLE IF NOT EXISTS library (member TEXT, reading TEXT PRIMARY KEY, facts TEXT, created INTEGER, expires INTEGER)')
  db.exec('CREATE TABLE IF NOT EXISTS device_keys (reading TEXT PRIMARY KEY, material TEXT NOT NULL)')
  practice=practiceStore(db,env,whop,send)
+ scans=scanStore(db)
  if(practice.enabled){
   practice.setReady(false)
   const verify=async()=>practice.setReady(await brevoReady(env,send))
@@ -66,6 +68,7 @@ export function service(env=process.env,run=generate,send=fetch){
  practice.clean()
  db.prepare('DELETE FROM library WHERE expires<=?').run(Date.now())
  db.exec('DELETE FROM device_keys WHERE reading NOT IN (SELECT reading FROM library)')
+ scans.clean()
  db.prepare('UPDATE reports SET body=NULL,code=NULL,fingerprint=NULL WHERE expires<? AND code IS NOT NULL').run(Date.now())}
  clean();setInterval(clean,3600000).unref()
  }
@@ -104,7 +107,7 @@ export function service(env=process.env,run=generate,send=fetch){
  if(req.method!=='POST'||req.headers['content-type']?.split(';')[0]!=='application/json')return respond(400,{error:'Invalid request'})
  const sessionId=(req.headers.cookie||'').split(/; */).find(v=>v.startsWith(cookieName+'='))?.slice(cookieName.length+1)
  const session=sessions.get(sessionId)
- const fromSession=['/api/library','/api/practice'].includes(path)&&!req.headers.authorization
+ const fromSession=['/api/library','/api/practice','/api/scan'].includes(path)&&!req.headers.authorization
  if(path==='/api/logout'){
    sessions.delete(sessionId)
    res.setHeader('Set-Cookie',cookie('',0))
@@ -125,7 +128,7 @@ export function service(env=process.env,run=generate,send=fetch){
  const admin=Buffer.from(secret),given=Buffer.from(auth)
  if(path==='/api/orders'&&(admin.length!==given.length||!timingSafeEqual(admin,given)))return respond(403,{error:'Not authorized'})
  let payload
- try{let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>4096)throw Error()}payload=JSON.parse(raw)}catch{return respond(400,{error:'Bad request'})}
+ try{let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>(path==='/api/scan'?600000:4096))throw Error()}payload=JSON.parse(raw)}catch{return respond(400,{error:'Bad request'})}
  if(path==='/api/orders'){
  const id=payload?.orderId
  if(typeof id!=='string'||/^(personal|whop):/.test(id)||!/^[a-zA-Z0-9._:-]{3,120}$/.test(id))return respond(400,{error:'Invalid invoice ID'})
@@ -156,7 +159,7 @@ export function service(env=process.env,run=generate,send=fetch){
   return found.key?respond(200,{key:found.key}):respond(202,{pending:true})
  }
  if(path==='/api/reminder-link')return practice.action(payload||{},respond)
- if(!['/api/report','/api/library','/api/practice'].includes(path))return respond(404,{})
+ if(!['/api/report','/api/library','/api/practice','/api/scan'].includes(path))return respond(404,{})
  const own=personal&&given.length===48&&timingSafeEqual(Buffer.from(owner),given)
  let member
  try{member=own?null:await whop.check(auth)}
@@ -170,10 +173,16 @@ export function service(env=process.env,run=generate,send=fetch){
  const row=db.prepare('SELECT * FROM reports WHERE code=? AND expires>?').get(code,Date.now())
  if(!member&&!row&&!(own&&path==='/api/library'))return respond(403,{error:'Create your first reading with an active code.'})
  if(path==='/api/practice')return practice.update(id,member,payload,respond)
+ if(path==='/api/scan'){
+  if(req.headers['sec-fetch-site']&&req.headers['sec-fetch-site']!=='same-origin')return respond(403,{})
+  // The page knows a reading only by its device ID. Match it within this member's own readings.
+  const mine=db.prepare('SELECT l.reading,l.expires FROM library l WHERE l.member=? AND l.expires>?').all(id,Date.now()).find(r=>device(r.reading,r.expires).id===payload?.reading)
+  return mine?scans.action(payload,mine.reading,auth,respond):respond(404,{error:'This reading isn’t in your library.'})
+ }
  if(path==='/api/library'){
  const rows=db.prepare('SELECT l.reading,l.expires,l.facts,l.created,r.body FROM library l JOIN reports r ON r.code=l.reading WHERE l.member=? AND l.expires>? AND r.expires>? AND r.body IS NOT NULL ORDER BY l.created DESC LIMIT 6').all(id,Date.now(),Date.now())
  remember()
- return respond(200,{end:member?.end||row?.expires||null,cancel:member?.cancel,manage:member?.manage,used:!!row?.body,practice:rows.length&&JSON.parse(rows[0].facts).practice?practice.state(rows[0].reading):null,books:rows.map(r=>({device:device(r.reading,r.expires),facts:JSON.parse(r.facts),created:r.created,chapters:JSON.parse(r.body)}))})
+ return respond(200,{end:member?.end||row?.expires||null,cancel:member?.cancel,manage:member?.manage,used:!!row?.body,practice:rows.length&&JSON.parse(rows[0].facts).practice?practice.state(rows[0].reading):null,books:rows.map(r=>({scan:scans.has(r.reading),device:device(r.reading,r.expires),facts:JSON.parse(r.facts),created:r.created,chapters:JSON.parse(r.body)}))})
  }
  if(!row)return respond(403,{error:'Access expired.'})
  if(!validFacts(payload))return respond(400,{error:'Check the scan and birth chart.'})

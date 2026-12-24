@@ -209,7 +209,7 @@ function menu() {
   $("dialog").innerHTML =
     title(
       "Two maps of one person",
-      "Your birth chart is the sky you were born under. Your palm is what you’ve done with it since. Vespera lays one over the other. Your photo stays on this device.",
+      "Your birth chart is the sky you were born under. Your palm is what you’ve done with it since. Vespera lays one over the other. Your photo stays on this device unless you choose to save it.",
     ) +
     policies + link("Start over", "this.closest('dialog').close();reset()") +
     cont("this.closest('dialog').close()", "Close");
@@ -1086,7 +1086,7 @@ function offer() {
  <details><summary>How do I open my 22 pages?</summary>They open by themselves. Pay, check your lines, and start reading. You also get a key that opens My Vespera on any other device. Illustrated pages stay in this browser, so download the PDF to keep them.</details>
  <details><summary>What am I paying for after the first week?</summary>A new 22-page reading every 2 weeks, written from a new scan and compared with your last one. Between readings you have the daily Moon, a new practice every Monday and your library.</details>
  <details><summary>How do I cancel?</summary>Open Whop Orders and cancel before the next renewal. You keep access until the end of the period you paid for.</details>
- <details><summary>Who sees my photo?</summary>Nobody but you. It never leaves this device. Even the pages with your palm on them stay in your browser.</details></div>
+ <details><summary>Who sees my photo?</summary>Nobody but you. It stays on this device, and so do the pages with your palm on them. If you’d like to see your scan on your other devices, you can save it to My Vespera after your reading opens.</details></div>
  ${link('Read my free reading','render(18)')}${link('Start over','reset()')}${policies}
  ${live?`<div class="purchase" hidden>${cont('jumpPlans()',label)}<small>${price.first} for 7 days, then ${price.then} every ${price.every}. Cancel any time.</small></div>`:''}</article>`
  if(!live)loadMembership().then(()=>{

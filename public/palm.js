@@ -13,7 +13,7 @@ function camera(box) {
   box.innerHTML =
     title("Now show us your <em>left palm</em>", "Open hand, fingers apart, good light. We trace four lines right on your photo.") +
     handArt +
-    '<p class="small" id="notice" role="status" style="margin:auto 0">Your photo never leaves this device.</p>' +
+    '<p class="small" id="notice" role="status" style="margin:auto 0">Your photo stays on this device unless you choose to save it.</p>' +
     (matchMedia("(pointer:coarse)").matches
       ? cont("document.getElementById('cam').click()", "Take a photo") +
         link("Choose from my gallery", "guide()")

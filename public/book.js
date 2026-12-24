@@ -19,7 +19,7 @@ function addAccess(box){
 }
 // Paid in this browser: no key to hunt for, the reading opens by itself.
 async function openPurchase(box){
- box.innerHTML=`<div class="access"><h2>Your reading <em>is opening</em></h2><p role="status" id="bookStatus" data-busy="1">Confirming your payment…</p><div id="readyBook"></div><small>Your photo stays here. Line measurements, signs and topics are processed by OpenAI.</small><button class="primary" id="writeBook" hidden onclick="makeBook(true)">Try again</button><details id="keyNote" hidden></details></div>`+policies
+ box.innerHTML=`<div class="access"><h2>Your reading <em>is opening</em></h2><p role="status" id="bookStatus" data-busy="1">Confirming your payment…</p><div id="readyBook"></div><small>Line measurements, signs and topics are processed by OpenAI. Your photo isn’t.</small><button class="primary" id="writeBook" hidden onclick="makeBook(true)">Try again</button><details id="keyNote" hidden></details></div>`+policies
  await membershipLoaded
  const key=await purchase.ready
  if(!box.isConnected)return
@@ -85,10 +85,16 @@ async function makeBook(full){
  const pdf=await drawBook(chapters,n=>status.textContent='Page '+n+'…',pages)
  const book={pages,pdf,chapters,device}
  const saved=full&&await Reading.save(book)
+ const scan=full&&await scanPicture().catch(()=>null)
+ if(scan)await Reading.saveScan(device,scan)
  const ready=$('#readyBook')
  ready.innerHTML='<button class="primary">Open my reading</button><p></p>'
  ready.querySelector('button').onclick=()=>Reading.open(book)
  ready.querySelector('p').textContent=saved?'It’s saved in My Vespera in this browser. Download the PDF inside to keep it for good.':full?'This browser could not save the illustrations. Download the PDF to keep them. Your chapters are in My Vespera.':'These pages live in this tab. Download the PDF to keep them.'
+ if(scan){
+  ready.insertAdjacentHTML('beforeend','<div class="keep"></div>')
+  Reading.keeper(ready.lastChild,device,scan,false,token)
+ }
  if(full){
   writeClaim(null)
   forgetOrders()
@@ -102,6 +108,26 @@ async function makeBook(full){
  Reading.open(book)
  }catch(e){status.textContent=e.message||'Please try again.'}
  finally{clearInterval(pacing);delete status.dataset.busy;buttons.forEach(b=>b.disabled=false)}
+}
+// The palm photo with its four lines, small enough for a card in My Vespera.
+async function scanPicture(){
+ const from=photo.canvas,scale=Math.min(1,900/Math.max(from.width,from.height)),c=document.createElement('canvas')
+ c.width=Math.round(from.width*scale);c.height=Math.round(from.height*scale)
+ const g=c.getContext('2d')
+ g.scale(scale,scale)
+ g.drawImage(from,0,0)
+ g.lineCap=g.lineJoin='round'
+ g.lineWidth=Math.max(3.2/scale,len(sub(photo.pts[5],photo.pts[17]))*.013)
+ photo.curves.forEach((line,i)=>{
+  g.globalAlpha=line.weak&&!line.adjusted?.62:1
+  g.strokeStyle=lineColors[i]
+  g.stroke(new Path2D(smooth(line)))
+ })
+ for(const quality of [.84,.7,.5]){
+  const blob=await new Promise(done=>c.toBlob(done,'image/jpeg',quality))
+  if(blob&&blob.size<380000)return blob
+ }
+ return null
 }
 const coverColors={Red:'#7d333c',Yellow:'#7d5d2c',Blue:'#2f4a7c',Orange:'#87492c',Green:'#265f55',Violet:'#584386'}
 const heartThoughts=[
