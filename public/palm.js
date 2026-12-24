@@ -269,21 +269,9 @@ function showPhoto(box) {
   svg.onlostpointercapture = svg.onpointerup = () => (drag = null);
 }
 function report(box) {
-  const metrics = lineStats();
-  box.innerHTML =
-    title(
-      paid ? "Your palm <em>at a glance</em>" : "Your free <em>first reading</em>",
-      signs[chart.trio[1]] + " Sun • " + signs[chart.trio[0]] + " Moon • " + s.goals.join(" · "),
-    ) +
-    trio() +
-    names
-      .map(
-        (name, i) =>
-          `<details open><summary style="color:${lineColors[i]}">${name} line</summary><p>${chapterOpening(i, metrics)}</p></details>`,
-      )
-      .join("") +
-    '<div id="save"></div>' +
-    link("Start over", "reset()");
+  // Buyers see their book and nothing else. Everyone else gets the free reading.
+  if (!paid && !s.access && !accessFromLink) return freeReading(box);
+  box.innerHTML = '<div id="save"></div>';
   addAccess($("#save"));
 }
 function guide() {

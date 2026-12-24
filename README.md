@@ -2,7 +2,7 @@
 
 Node 24. Run npm test and npm start. Railway uses the provided railway.json and PORT. Health probe GET /health. No build step. Deploy this directory at repository root.
 
-The English quiz derives line geometry from the uploaded photo locally. Review uncertain lines before creating a reading. The date, time and place are used locally to calculate signs. Unknown time uses noon and omits the ascendant in the request. The free 5-page PDF needs no API. The 22-page member PDF uses the same photo and reviewed line paths, with 17 generated chapters. Save it before leaving the tab. The server cannot reconstruct a lost photo or PDF. The email field is optional cover text only.
+The English quiz derives line geometry from the uploaded photo locally. Review uncertain lines before creating a reading. The date, time and place are used locally to calculate signs. Unknown time uses noon and omits the ascendant in the request. The free reading (insight.js) compares each palm line with a planet, runs in the browser and needs no API. Its PDF has 6 pages. The 22-page member PDF uses the same photo and reviewed line paths, with 17 generated chapters. Save it before leaving the tab. The server cannot reconstruct a lost photo or PDF. The email field is optional cover text only.
 
 ## Member configuration
 

@@ -47,7 +47,7 @@ for (const name of [
   "tz.js",
   "sky.js",
   "quiz.js",
-  "palm.js","book.js",
+  "palm.js","book.js","insight.js",
   "places.bin",
   "hand.task",
   "vision_bundle.mjs",

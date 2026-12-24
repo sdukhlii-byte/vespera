@@ -1884,3 +1884,39 @@ section:has(#matches button) .geo {
 footer small{display:block;margin-top:10px;font-size:12px;line-height:1.4;color:#c6b8bf}
 .access [hidden]{display:none!important}
 #bookStatus b{font:24px/1.25 P;color:#ffe0bf;font-weight:400}
+
+.free{text-align:left;padding-bottom:12px}
+.free>.folio,.free section .folio{display:block;font:600 11px O;letter-spacing:2px;color:#edbe9c;margin:18px 0 0}
+.free h2{text-align:left;font:clamp(33px,9.6vw,42px)/1.04 P;margin:12px 0 16px}
+.free .lead{font:clamp(21px,5.9vw,25px)/1.2 P;color:#ffcfa8;margin:0 0 16px;text-align:left}
+.free p{font:16px/1.55 O;color:#eadde4;text-align:left;margin:0 0 14px}
+.free .leaf{margin:30px 0 34px}
+.free .leaf p{color:#3b293a;margin:14px 0 0;font:16px/1.5 O;min-height:0}
+.free .leaf strong{display:block;font:400 clamp(21px,5.9vw,24px)/1.22 P;color:#8a3b2a}
+.free .leaf aside{margin-top:20px}
+.free .leaf .ask{font:19px/1.3 P;color:#271927;margin-top:8px}
+.matchRow{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:16px 0;border-top:1px solid #ffffff1c;text-align:left}
+.matchRow b{display:block;font:400 22px/1.1 P;color:var(--ink)}
+.matchRow small{display:block;font:13px O;letter-spacing:0;color:#cdb9c4;margin-top:3px}
+.matchRow p{grid-column:1/-1;margin:6px 0 0!important}
+.verdict{font:600 12px O;padding:6px 11px;border-radius:20px;border:1px solid #ffffff2e;color:#e4d3dc;white-space:nowrap}
+.verdict.yes{color:#c7f0d6;border-color:#8fcfab80;background:#24443a80}
+.verdict.no{color:#ffd0bd;border-color:#e89a7c80;background:#5a2f3080}
+.matchRow .closed{color:#bfa9b6;display:flex;align-items:center;gap:8px}
+.closed svg{width:15px;height:15px;flex:none}
+.free .task{margin:20px 0 34px;padding:4px 20px 20px;border-radius:20px;background:linear-gradient(135deg,#3d2a38,#261d2c);border:1px solid #e6b28c55;display:block}
+.free .task p{font:clamp(20px,5.6vw,23px)/1.26 P;color:#fff1df;margin:10px 0 0}
+.free section{display:block;padding-left:0;padding-right:0;animation:none}
+.free section.task{padding:4px 20px 20px}
+.free .next{text-align:center}
+.free .next .primary{width:100%;margin:8px 0 10px}
+.free .next .terms{font-size:13px;text-align:center;color:#cdb9c4}
+.free .link{display:block;margin:6px auto;text-align:center}
+a.pdfReady{color:#ffd2ae;text-decoration:underline;text-underline-offset:4px;padding:10px;font-weight:600}
+.free details.hasKey,.access details#keyNote{background:none;border-top:1px solid #ffffff1c;border-radius:0;margin-top:18px;padding:12px 0;text-align:center}
+.hasKey summary,#keyNote summary{color:#cdb9c4;font:15px O;cursor:pointer;text-align:center}
+.hasKey p,#keyNote p{text-align:center;font-size:14px}
+.free>.folio{text-transform:uppercase}
+.hasKey div,.hasKey p,#keyNote p{display:block;animation:none;opacity:1;margin:0 0 12px;text-align:center}
+.hasKey input{margin:8px 0 12px}
+.hasKey .access{margin-top:14px}
