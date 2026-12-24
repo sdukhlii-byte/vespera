@@ -1074,7 +1074,7 @@ function offer() {
  <div><dt>Every Monday</dt><dd><b>A new practice</b> drawn from your own pages.</dd></div>
  <div><dt>Every 2 weeks</dt><dd><b>A new 40-page reading</b> from a new scan, and what moved since the last one.</dd></div>
  </dl>
- ${live?`<label class="plan"><input id="accept" type="checkbox"><span class="tick"></span><span class="terms"><b>7 days, everything open</b>Then ${price.then} every ${price.every}, with a new reading each time. Cancel any time, keep your PDFs.</span><strong>${price.first}</strong></label>
+ ${live?`<label class="plan"><input id="accept" type="checkbox"><span class="tick"></span><span class="terms"><b>7 days, everything open</b>Then ${price.then} every ${price.every} until you cancel</span><strong>${price.first}</strong></label>
  <p id="saleError" role="alert"></p>
  <p id="payStatus" role="status"></p>
  <div class="pay locked"><div id="wallets"></div><button type="button" id="byCard">Pay by card</button><div id="cardForm" hidden></div></div>
@@ -1101,10 +1101,10 @@ function offer() {
  <details><summary>How is this different from my horoscope?</summary>A horoscope gives everyone with your sign the same text. Vespera measures the four lines in your own photo and reads them with your Sun, Moon and rising sign. Another ${sun} with another hand gets another book.</details>
  <details><summary>How do I open my 40 pages?</summary>They open by themselves. Pay, check your lines, and start reading. You also get a key that opens My Vespera on any other device. Illustrated pages stay in this browser, so download the PDF to keep them.</details>
  <details><summary>What am I paying for after the first week?</summary>A new 40-page reading every 2 weeks, written from a new scan and compared with your last one. Between readings you have the daily Moon, a new practice every Monday and your library.</details>
- <details><summary>How do I cancel?</summary>Open Whop Orders and cancel before the next renewal. You keep access until the end of the period you paid for.</details>
+ <details><summary>How do I cancel?</summary>Open Whop Orders and cancel before the next renewal. You keep access until the end of the period you paid for, and your PDFs for good.</details>
  <details><summary>Who sees my photo?</summary>Nobody but you. It stays on this device, and so do the pages with your palm on them. If you’d like to see your scan on your other devices, you can save it to My Vespera after your reading opens.</details></div>
  ${link('Read my free reading','render(18)')}${link('Start over','reset()')}${policies}
- ${live?`<div class="purchase" hidden>${cont('jumpPlans()',label)}<small>${price.first} for 7 days, then ${price.then} every ${price.every}. Cancel any time.</small></div>`:''}</article>`
+ ${live?`<div class="purchase" hidden>${cont('jumpPlans()',label)}<small>${price.first} for 7 days, then ${price.then} every ${price.every} until you cancel.</small></div>`:''}</article>`
  if(!live)loadMembership().then(()=>{
   if(!membership.available||step!==16||!$('.sale'))return
   const y=scrollY;offer();scrollTo(0,y)
