@@ -83,6 +83,11 @@ function show(data){
   });shelf.append(card)
  }
 }
+// The quiz looks for a paid order in this browser and brings its buyer back here. Once the
+// reading exists, or the reader signs out, a new scan must start from the first question.
+function forget(...names){
+  for(const name of names)for(const store of ['localStorage','sessionStorage'])try{window[store].removeItem('vespera.'+name+'.v1')}catch{}
+}
 const form=el('enter'),submit=form.querySelector('button')
 let locked=false,expires,token=''
 function clearView(){
@@ -107,6 +112,7 @@ async function request(action,key,body={},wait=14000){
 }
 el('leave').onclick=async()=>{
   clearView()
+  forget('claim','orders','checkout')
   submit.disabled=true
   try{
     if(!(await request('logout')).ok)throw Error()
@@ -129,6 +135,7 @@ async function openLibrary(key){
     el('pass').value=''
     el('error').textContent=''
     expires=setTimeout(()=>{clearView();el('error').textContent='Sign in again to continue.'},Math.min(900000,data.end?Math.max(0,data.end-Date.now()):900000))
+    if(data.books.length)forget('claim','orders')
     show(data)
     return data.books[0]
   }catch{clearView();el('error').textContent='Unable to open the library. Please try again.'}
