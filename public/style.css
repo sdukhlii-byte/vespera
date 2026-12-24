@@ -1877,3 +1877,9 @@ section:has(#matches button) .geo {
  [data-step="1"] .policies{justify-content:flex-start}
 }
 @media(max-height:800px){main .map{width:min(210px,56vw,25vh)}}
+
+#keyNote{margin-top:18px;border-top:1px solid #ffffff1c;padding-top:8px}
+#keyNote p{margin:6px 0}
+#keyNote code{font:15px ui-monospace,Menlo,monospace;color:#ffd2ae;overflow-wrap:anywhere;user-select:all}
+footer small{display:block;margin-top:10px;font-size:12px;line-height:1.4;color:#c6b8bf}
+.access [hidden]{display:none!important}

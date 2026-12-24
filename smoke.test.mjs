@@ -414,3 +414,42 @@ test('A Whop hiccup does not close sales for visitors',async()=>{
   assert.equal(await config(),true)
  }finally{Date.now=now}
 })
+
+test('A paid checkout opens without a key only for the browser that started it',async()=>{
+ const sha=v=>pixelHash('sha256').update(v).digest('hex')
+ const dir=mkdtempSync(join(tmpdir(),'vespera-claim-'))
+ const secret='ab'.repeat(32),key='WHOP-TEST-TEST-TEST'
+ const m={id:'mem_1',product_id:'prod_1',variant_id:'plan_1',status:'trialing',license_key:key,current_period_start:new Date(Date.now()-10000),current_period_end:new Date(Date.now()+604800000)}
+ const good={id:'pay_abc123',status:'paid',substatus:'succeeded',paid_at:new Date().toISOString(),product_id:'prod_1',variant_id:'plan_1',membership_id:'mem_1',metadata:{vespera_claim:sha(secret)}}
+ let p={...good},down=false
+ const env={DATA_DIR:dir,WHOP_API_KEY:'fake',WHOP_PRODUCT_ID:'prod_1',WHOP_VARIANT_ID:'plan_1',OPENAI_API_KEY:'fake'}
+ const api=service(env,undefined,async url=>{
+  if(down)return new Response('',{status:403})
+  if(url.includes('/payments/'))return url.endsWith(p.id)?Response.json(p):new Response('',{status:404})
+  return Response.json(m)
+ })
+ const server=createServer((req,res)=>api(req,res,req.url)).listen(0,'127.0.0.1')
+ await once(server,'listening')
+ const claim=async(payment='pay_abc123',mine=secret,headers={})=>{
+  const r=await fetch('http://127.0.0.1:'+server.address().port+'/api/claim',{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify({payment,secret:mine})})
+  return [r.status,(await r.json()).key]
+ }
+ try{
+  assert.deepEqual(await claim(),[200,key])
+  assert.deepEqual(await claim('pay_abc123','cd'.repeat(32)),[403,undefined])
+  assert.deepEqual(await claim('pay_abc123',sha(secret)),[403,undefined])
+  assert.deepEqual(await claim('pay_missing9'),[403,undefined])
+  assert.deepEqual(await claim('../memberships/mem_1'),[403,undefined])
+  assert.deepEqual(await claim('pay_abc123',secret,{'Sec-Fetch-Site':'cross-site'}),[403,undefined])
+  for(const change of [{metadata:null},{variant_id:'plan_2'},{product_id:'prod_2'},{substatus:'refunded'},{status:'void'},{status:'open',substatus:'failed'},{paid_at:new Date(Date.now()-90000000).toISOString()}]){
+   p={...good,...change};assert.equal((await claim())[0],403,JSON.stringify(change))
+  }
+  for(const change of [{status:'pending',substatus:'pending',paid_at:null},{membership_id:null}]){
+   p={...good,...change};assert.equal((await claim())[0],202,JSON.stringify(change))
+  }
+  p={...good};m.status='canceled';assert.equal((await claim())[0],403);m.status='active'
+  down=true;assert.equal((await claim())[0],503);down=false
+  let last;for(let i=0;i<41;i++)last=(await claim())[0]
+  assert.equal(last,429)
+ }finally{server.close();rmSync(dir,{recursive:true,force:true})}
+})

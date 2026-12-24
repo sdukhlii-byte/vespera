@@ -1,5 +1,6 @@
-import {createHash} from 'node:crypto'
+import {createHash,timingSafeEqual} from 'node:crypto'
 export const offer={initial:4.99,days:7,renewal:19.99,period:30,currency:'usd'}
+const claimWindow=86400000
 export const hash=s=>createHash('sha256').update(s).digest('hex')
 export function gateway(env,send=fetch){
  const {WHOP_API_KEY:key,WHOP_PRODUCT_ID:product='prod_5TsW2MNjC6rWw',WHOP_VARIANT_ID:variant='plan_O5zfII7ZBQbyW'}=env
@@ -7,7 +8,7 @@ export function gateway(env,send=fetch){
  const live=ready&&env.WHOP_SALES==='enabled'
  async function get(path){
   const res=await send('https://api.whop.com/api/v1/'+path,{headers:{Authorization:'Bearer '+key,'Api-Version-Date':'2026-08-21-1'},signal:AbortSignal.timeout(8000),redirect:'error'})
-  if(res.status===404&&path.startsWith('memberships/'))return null
+  if(res.status===404&&/^(memberships|payments)\//.test(path))return null
   if(!res.ok)throw Object.assign(Error('Whop unavailable'),{status:res.status})
   return res.json()
  }
@@ -86,5 +87,21 @@ export function gateway(env,send=fetch){
   const m=await get('memberships/'+ref)
   return m?.id===ref?access(m):null
  }
- return {ready,live,checkout,check,verifyConnection,active,payments,membership}
+ // Match a finished checkout to the browser that started it. The browser keeps a random
+ // secret and only its hash travels with the order, so a payment ID alone opens nothing.
+ async function purchase(payment,secret){
+  if(!ready||!/^pay_[a-zA-Z0-9]{6,80}$/.test(payment)||!/^[a-f0-9]{64}$/.test(secret))return null
+  const p=await get('payments/'+payment)
+  const mark=String(p?.metadata?.vespera_claim||'')
+  if(!p||p.id!==payment||mark.length!==64||!timingSafeEqual(Buffer.from(mark),Buffer.from(hash(secret))))return null
+  if((p.product_id??p.product?.id)!==product||(p.variant_id??p.plan_id??p.plan?.id)!==variant)return null
+  if(p.status!=='paid'||!p.paid_at)return ['draft','open','authorized','pending'].includes(p.status)&&!['failed','blocked','canceled'].includes(p.substatus)?{pending:true}:null
+  if(['refunded','auto_refunded','dispute_lost','open_dispute','dispute_needs_response','dispute_under_review'].includes(p.substatus)||Date.now()-Date.parse(p.paid_at)>claimWindow)return null
+  const ref=p.membership_id??p.membership?.id
+  if(!/^mem_[a-zA-Z0-9]+$/.test(ref||''))return {pending:true}
+  const m=await get('memberships/'+ref)
+  if(!m||m.id!==ref||!/^WHOP-[a-zA-Z0-9-]{10,100}$/.test(m.license_key||''))return {pending:true}
+  return access(m)?{key:m.license_key}:null
+ }
+ return {ready,live,checkout,purchase,check,verifyConnection,active,payments,membership}
 }

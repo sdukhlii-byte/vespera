@@ -180,7 +180,12 @@ function showPhoto(box) {
       .join("") +
     "</div><small>If a line sits off the crease, tap Adjust and drag it. Your reading follows what you see here.</small>" +
     link("Adjust lines", "void 0") +
-    "<footer>" + cont("next()", "Yes, these are my lines") + "</footer>";
+    "<footer>" +
+    cont("next()", purchase ? "Yes, write my 22 pages" : "Yes, these are my lines") +
+    (purchase
+      ? "<small>Next, line measurements, signs and topics go to OpenAI to write your chapters. Your photo stays here.</small>"
+      : "") +
+    "</footer>";
   $(".photo").prepend(canvas);
   let svg = $(".photo svg"),
     btn = $(".link"),
@@ -267,7 +272,7 @@ function report(box) {
   const metrics = lineStats();
   box.innerHTML =
     title(
-      "Your free <em>first reading</em>",
+      paid ? "Your palm <em>at a glance</em>" : "Your free <em>first reading</em>",
       signs[chart.trio[1]] + " Sun • " + signs[chart.trio[0]] + " Moon • " + s.goals.join(" · "),
     ) +
     trio() +

@@ -14,6 +14,33 @@ function description([span,arc,flag]){
 }
 function statsHTML(){return lineStats().map((row,i)=>`<div class="feature"><b style="color:${lineColors[i]}">${names[i]} line</b><small>${description(row)}</small></div>`).join('')}
 function addAccess(box){
+ if(purchase)return openPurchase(box)
+ keyForm(box)
+}
+// Paid in this browser: no key to hunt for, the book starts writing itself.
+async function openPurchase(box){
+ box.innerHTML=`<div class="access"><h2>Your <em>22 pages</em></h2><p role="status" id="bookStatus" data-busy="1">Confirming your payment…</p><div id="readyBook"></div><button class="primary" id="writeBook" hidden onclick="makeBook(true)">Try again</button><div id="keyNote"></div></div>`+policies
+ box.parentElement.prepend(box)
+ await membershipLoaded
+ const key=await purchase.ready
+ if(!box.isConnected)return
+ if(!key){
+  keyForm(box)
+  $('#bookStatus').textContent='Your payment is safe, but we couldn’t match it automatically. Paste your key to open your pages.'
+  return
+ }
+ delete $('#bookStatus').dataset.busy
+ $('#keyNote').innerHTML='<p>Your key for other devices. Save it.</p><p><code></code></p><button class="link">Copy key</button>'
+ $('#keyNote code').textContent=key
+ $('#keyNote button').onclick=async e=>{
+  try{await navigator.clipboard.writeText(key);e.target.textContent='Copied'}
+  catch{getSelection().selectAllChildren($('#keyNote code'))}
+ }
+ await makeBook(true)
+ const again=$('#writeBook')
+ if(again)again.hidden=!!$('#readyBook button')
+}
+function keyForm(box){
  const keyed=paid||s.access||accessFromLink
  // The key form leads only for readers who came back with an order.
  box.innerHTML=`<div class="access"><p role="status" id="bookStatus"></p><div id="readyBook"></div>${keyed?'':cont('makeBook(false)','Open my free five pages')}<div id="member"></div>${keyed?link('Read my free five pages','makeBook(false)'):link('See all 22 pages','render(16)')}</div>`+policies
@@ -26,7 +53,7 @@ function addAccess(box){
 async function makeBook(full){
  const status=$('#bookStatus')
  if(!status||status.dataset.busy)return
- const token=full?$('#code').value.trim():''
+ const token=full?($('#code')?.value.trim()||purchase?.key||''):''
  if(full&&!/^[a-f0-9]{48}$/.test(token)&&!/^WHOP-[a-zA-Z0-9-]{10,100}$/.test(token)){status.textContent='That doesn’t look like a key. It starts with WHOP- and sits in your Whop order.';return}
  status.dataset.busy='1'
  const buttons=[...document.querySelectorAll('button')]
@@ -56,7 +83,11 @@ async function makeBook(full){
  ready.innerHTML='<button class="primary">Read again</button><p></p>'
  ready.querySelector('button').onclick=()=>Reading.open(book)
  ready.querySelector('p').textContent=saved?'Return to My Vespera in this browser for the illustrated edition. Download a copy to keep it permanently.':full?'This browser could not save the illustrations. Download the PDF to keep them. Your chapters are in My Vespera.':'These pages live in this tab. Download the PDF to keep them.'
- if(full){document.querySelectorAll(".access > .link,.access > .primary").forEach(b=>b.hidden=true);$("#member").hidden=true;$('#code').value=''}
+ if(full){
+  writeClaim(null)
+  document.querySelectorAll(".access > .link,.access > .primary").forEach(b=>b.hidden=true)
+  if($('#member')){$("#member").hidden=true;$('#code').value=''}
+ }
  status.textContent=full?'Your 22 pages are ready.':'Your five pages are ready.'
  Reading.open(book)
  }catch(e){status.textContent=e.message||'Please try again.'}
