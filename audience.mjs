@@ -17,31 +17,6 @@ export function audience(db,env,whop,mailReady,send=fetch){
  CREATE TABLE IF NOT EXISTS receipts(pid TEXT PRIMARY KEY,email TEXT,ref TEXT,paid INTEGER,kind TEXT,renewed INTEGER,message TEXT,delivered INTEGER DEFAULT 0);
  CREATE INDEX IF NOT EXISTS receipts_email ON receipts(email,paid DESC);`)
  const sql=q=>db.prepare(q)
- // One-time, recipient-locked verification. Do not retry sends on restarts.
- async function checkMail(){
-  const email=address(env.BREVO_TEST_TO)
-  if(!email||!mailReady())return
-  const {createHash}=await import('node:crypto')
-  if(createHash('sha256').update(email).digest('hex')!=='8973f44c093c38fdaa68cec00a17bff42a3167447797c24751dcacdc616031a3'){console.warn('Brevo check recipient mismatch');return}
-  const subject='Vespera · Your reading library'
-  const textContent='Your Vespera email is working. This is a delivery check. No purchase or subscription was created.\n\nhttps://vesperalines.com/member.html\n\nVespera · support@vesperalines.com'
-  const events=async()=>{
-   const r=await api.request('smtp/statistics/events?days=2&limit=100&email='+encodeURIComponent(email))
-   for(const name of ['Vespera · Email delivery check',subject]){
-    const results=(r.events||[]).filter(e=>e.email?.toLowerCase()===email&&e.subject===name).map(e=>e.event).filter(e=>/^[a-z_]{2,30}$/i.test(e))
-    console.info('Brevo verified recipient',name===subject?'branded':'previous',results.join(',')||'pending')
-   }
-  }
-  db.exec('CREATE TABLE IF NOT EXISTS brand_delivery_check (id INTEGER PRIMARY KEY)')
-  if(sql('SELECT id FROM brand_delivery_check WHERE id=1').get())return events()
-  const icon=await fetch('https://vesperalines.com/vespera-mail.png',{signal:AbortSignal.timeout(10000)})
-  if(!icon.ok||!icon.headers.get('content-type')?.includes('image/png')){console.warn('Brevo check waiting for logo');return}
-  if(!sql('INSERT OR IGNORE INTO brand_delivery_check VALUES (1)').run().changes)return
-  await api.request('smtp/email','POST',{sender:{email:env.REMINDER_FROM,name:'Vespera'},to:[{email}],subject,textContent,htmlContent:htmlMail(subject,textContent),headers:{idempotencyKey:'20a5c9db-ad56-4262-af6e-1e72fa256edf'}})
-  console.info('Brevo branded check accepted')
-  for(const ms of [10000,35000,75000,120000])setTimeout(()=>events().catch(()=>console.warn('Brevo check log unavailable')),ms).unref()
- }
- if(env.BREVO_TEST_TO)setTimeout(()=>checkMail().catch(e=>console.warn('Brevo check unavailable',e.status||0)),25000).unref()
  let ids,busy=false,lastFull=0
  // Match a previously requested delivery diagnostic without logging addresses or message IDs.
  if(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='delivery_check'").get()){
