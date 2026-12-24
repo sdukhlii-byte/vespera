@@ -21,6 +21,13 @@ test("Vespera HTTP and client assets", { timeout: 15000 }, async (t) => {
     if(page === "terms.html") assert.ok(body.includes("support@example.org?subject=Vespera%20refund"));
   }
   const home = await get("/?utm_source=smoke");
+  const icon=await get('/vespera.svg')
+  assert.equal(icon.headers.get('content-type'),'image/svg+xml')
+  assert.match(await icon.text(),/<title>Vespera<\/title>/)
+  for(const path of ['/','/quiz-palm','/member.html','/terms.html','/privacy.html','/reminders.html']){
+    const html=await (await get(path)).text()
+    assert.ok(html.includes('rel="icon" href="/vespera.svg"') && html.includes('/brand.css'))
+  }
   const landing=await home.text()
   assert.match(landing,/href="\/quiz-palm"/)
   assert.match(landing,/href="\/member.html"/)

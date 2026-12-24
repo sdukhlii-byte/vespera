@@ -78,8 +78,7 @@ function sphere() {
   surface = c;
   return c;
 }
-const sigil =
-  '<svg class="sigil" viewBox="-20 -20 40 40" fill="none" stroke="currentColor"><circle r="14"/><ellipse rx="19" ry="6" transform="rotate(-34)"/><path fill="currentColor" d="M0 -11Q1 -1 8 0Q1 1 0 11Q-1 1 -8 0Q-1 -1 0 -11"/></svg>';
+const sigil = '<i class="sigil" aria-hidden="true"></i>';
 function astrolabe() {
   const stars = range(83)
     .map(

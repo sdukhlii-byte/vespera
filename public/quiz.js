@@ -675,7 +675,7 @@ function render(n) {
 }
 reset();
 function mailing() {
-  main.innerHTML = `<article class="mail">
+  main.innerHTML = `<article class="mail"><b class="brand"><i class="brandMark" aria-hidden="true"></i>Vespera</b>
 <div class="envelope"><svg viewBox="0 0 80 80" fill="none" stroke="#44ebea" stroke-width="2"><rect x="19" y="26" width="42" height="28" rx="3"/><path d="M20 28L40 43L60 28"/></svg></div>
 <h2>Add a seven-day practice to your member edition?</h2>
 <h5>YOUR WEEK INCLUDES</h5>
@@ -899,7 +899,7 @@ async function openPlan(){
   const zone=document.createElement('section')
   zone.id='payZone'
   zone.style.cssText='max-width:510px;margin:auto;padding:20px 12px 50px;text-align:center'
-  zone.innerHTML=`<b>✧ Vespera</b><h2>Secure checkout</h2>
+  zone.innerHTML=`<b class="brand"><i class="brandMark" aria-hidden="true"></i>Vespera</b><h2>Secure checkout</h2>
     <div class="club planCard">
     <strong>$4.99 <span>today for 7 days</span></strong>
     <p>My Vespera includes your report, daily Moon updates, weekly exercises and one new reading you can create each renewal.</p>

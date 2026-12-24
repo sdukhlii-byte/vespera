@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">
+ <title>Vespera</title>
+ <defs>
+  <linearGradient id="gold" x1="0" x2=".8" y1="0" y2="1">
+   <stop stop-color="#ffbf90"/><stop offset=".43" stop-color="#fff1c8"/><stop offset=".74" stop-color="#f8c298"/><stop offset="1" stop-color="#e99d83"/>
+  </linearGradient>
+ </defs>
+ <g fill="url(#gold)">
+  <path d="M25 7.4A35 35 0 1 0 70.7 23C79.8 48.5 58.2 73.6 32 67.9C4.3 61.9 1.8 23.2 25 7.4Z"/>
+  <path d="M16 20h21v1.8c-5.3.3-6.1 1.7-4.3 6.1L43 51.6l10.1-24c1.7-4 .2-5.4-4.8-5.8V20h16.3v1.8c-4.3.6-5.7 2-7.9 6.8L41.4 63h-2.2L23.1 27.3c-1.6-3.6-2.8-5-7.1-5.5Z"/>
+  <path d="M41 1C42.3 12.6 44.2 15.1 54 17C44.2 18.7 42.3 21.3 41 33C39.7 21.3 37.7 18.7 28 17C37.7 15.1 39.7 12.6 41 1Z"/>
+  <circle cx="61" cy="10" r="3"/>
+ </g>
+</svg>

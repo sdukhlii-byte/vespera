@@ -10,6 +10,7 @@ import { createHash } from "node:crypto";
 const root = new URL("./public/", import.meta.url);
 const types = {
   ".html": "text/html; charset=utf-8",
+  ".svg": "image/svg+xml",
   ".css": "text/css; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
   ".mjs": "text/javascript; charset=utf-8",
@@ -39,7 +40,7 @@ for (const entry of readdirSync(root, { withFileTypes: true })) {
   files.set("/" + entry.name, { raw, compressed, etag, type: types[ext] });
 }
 for (const name of [
-  "index.html", "quiz-palm.html", "cookies.js", "home.css", "moon.js",
+  "vespera.svg", "brand.css", "index.html", "quiz-palm.html", "cookies.js", "home.css", "moon.js",
   "style.css",
   "astro.js",
   "tz.js",
@@ -66,6 +67,7 @@ const server = createServer((req, res) => {
   if (!["GET", "HEAD"].includes(req.method))
     return res.writeHead(405, { Allow: "GET, HEAD" }).end();
   const path = req.url.split("?")[0];
+  if (path === "/favicon.ico") return res.writeHead(302,{Location:"/vespera.svg"}).end();
   if (path === associationPath) return serveAssociation(req,res);
   if (path === "/health")
     return res
