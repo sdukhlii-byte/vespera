@@ -1,7 +1,7 @@
-// Meta pixel, the same one Biblia Clara uses. cookies.js starts it when the visitor's
+// Meta pixel for the Vespera ads. cookies.js starts it when the visitor's
 // choice allows ads measurement. Only the events below are sent, never answers or photos.
 (()=>{
- const id='1013115991174937',custom=['QuizComplete']
+ const id='1309048631407264',custom=['QuizComplete']
  let on=false
  const cookie=name=>document.cookie.split('; ').find(v=>v.startsWith(name+'='))?.slice(name.length+1)
  window.metaStart=allowed=>{
