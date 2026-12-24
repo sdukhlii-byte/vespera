@@ -25,6 +25,9 @@ function measure(name){
  if(funnelEvents.has(name))return
  funnelEvents.add(name)
  try{if(window.vesperaAnalytics)window.whop?.track(name)}catch{}
+ if(name==='quiz_started')window.metaEvent?.('ViewContent',{content_name:'palm quiz'})
+ if(name==='quiz_completed')window.metaEvent?.('QuizComplete')
+ if(name==='checkout_started')window.metaEvent?.('InitiateCheckout',{value:1,currency:'USD',content_ids:['vespera'],content_type:'product'})
 }
 function reset() {
   funnelEvents.clear()
@@ -96,10 +99,14 @@ async function findOrder(tries = 1) {
       const r = await fetch("/api/claim", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ secrets }),
+        body: JSON.stringify({ secrets, meta: window.metaIds?.() }),
         signal: AbortSignal.timeout(20000),
       });
-      if (r.status === 200) return (await r.json()).key;
+      if (r.status === 200) {
+        const order = await r.json();
+        window.metaPurchase?.(order.payment);
+        return order.key;
+      }
       if (r.status === 202) tries = Math.max(tries, 12);
     } catch {}
   }
@@ -120,10 +127,13 @@ function claimPurchase(secret, payment) {
         const r = await fetch("/api/claim", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ payment, secret }),
+          body: JSON.stringify({ payment, secret, meta: window.metaIds?.() }),
           signal: AbortSignal.timeout(20000),
         });
-        if (r.status === 200) return (purchase.key = (await r.json()).key);
+        if (r.status === 200) {
+          window.metaPurchase?.(payment);
+          return (purchase.key = (await r.json()).key);
+        }
         if (r.status === 403) return (purchase.key = (await findOrder(4)) || "") || null;
       } catch {}
       await new Promise((r) => setTimeout(r, 2500));
@@ -1383,6 +1393,7 @@ async function mountPayment(){
     agree.closest('label').classList.remove('missing')
     if(status.dataset.ask){delete status.dataset.ask;status.textContent=''}
     countScreen('form')
+    measure('checkout_started')
   }
   agree.onchange=lock
   lock()

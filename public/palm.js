@@ -407,6 +407,7 @@ function saveReadingEmail(){
  if(!validEmail(email)||!input.validity.valid)return
  s.email=email
  countScreen('email')
+ window.metaEvent?.('Lead')
  // A slow or unavailable mail service must not hold up the reading.
  const send=()=>fetch('/api/reading-email',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,save:true}),keepalive:true}).then(r=>{if(!r.ok)throw Error()})
  send().catch(()=>setTimeout(()=>send().catch(()=>{}),15000))
