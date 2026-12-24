@@ -40,6 +40,8 @@ My Vespera links to /quiz-palm?again=1 with the key in the URL fragment. The qui
 
 ## Funnel page
 
+Meta: public/meta.js holds the pixel (1013115991174937, shared with Biblia Clara) and sends PageView, ViewContent (quiz started), QuizComplete, Lead (email saved), InitiateCheckout (payment step opened) and Purchase ($1, event ID = Whop payment ID). Set META_CAPI_TOKEN so the server sends Purchase too. META_TEST_EVENT_CODE routes the server event to Test events. Do not also add this pixel under Tracking pixels in Whop, or purchases are counted twice. In Ads Manager use a custom conversion limited to vesperalines.com, because Biblia Clara reports to the same pixel. The pixels run by default in every country, without a banner. The EU, UK and Switzerland require consent first: to ask there, return undefined from choice() in public/cookies.js for those visitors. Global Privacy Control turns them off.
+
 /funnel.html shows how many visits reach each screen, by period and traffic source. funnel.mjs keeps daily totals in DATA_DIR/funnel.sqlite, with no visitor IDs. Set STATS_KEY (12 characters or more) to open the page. Counting works without it. Opening the page with the key stops counting visits from that browser. Days follow Madrid time. A new screen needs its name in funnel.mjs, a countScreen call and a label in public/funnel.js.
 
 ## Domain and support

@@ -3,6 +3,7 @@ import {scanStore} from './scans.mjs'
 import {audience} from './audience.mjs'
 import {practiceStore,brevoReady} from './practice.mjs'
 import {offer,gateway,hash,keepWindow} from './whop.mjs'
+import {conversions} from './meta.mjs'
 import {DatabaseSync} from 'node:sqlite'
 import {randomBytes,timingSafeEqual,createHash} from 'node:crypto'
 import {mkdirSync} from 'node:fs'
@@ -132,7 +133,7 @@ function tidy(result,names,last){
  return {chapters,week:last?result.week.map(d=>({title:title(d.title),step:cut(d.step,170)})):null}
 }
 export function service(env=process.env,run=generate,send=fetch){
- const whop=gateway(env,send)
+ const whop=gateway(env,send),reportPurchase=conversions(env,send)
  const secret=env.ORDER_SECRET||'',key=env.OPENAI_API_KEY,dir=env.DATA_DIR
  const billing=Boolean(key&&secret.length>=32&&dir)
  const owner=env.OWNER_REPORT_CODE||''
@@ -265,7 +266,8 @@ export function service(env=process.env,run=generate,send=fetch){
   catch{return respond(503,{error:'Whop is temporarily unavailable. Please retry shortly.'})}
   if(!found)return respond(403,{error:'Unable to match this payment.'})
   if(found.key)crm?.tick() // The email with the access link leaves now, not at the next minute.
-  return found.key?respond(200,{key:found.key}):respond(202,{pending:true})
+  if(found.key)reportPurchase({payment:found.payment,ids:payload.meta,ip,agent:req.headers['user-agent'],value:offer.initial})
+  return found.key?respond(200,{key:found.key,payment:found.payment}):respond(202,{pending:true})
  }
  if(path==='/api/reminder-link')return practice.action(payload||{},respond)
  if(!['/api/report','/api/library','/api/practice','/api/scan'].includes(path))return respond(404,{})

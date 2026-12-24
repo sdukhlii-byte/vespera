@@ -569,7 +569,7 @@ test('A list without order marks is completed one payment at a time',async()=>{
   if(id.startsWith('pay_'))return Response.json({...row(id.slice(-1)),metadata:{vespera_claim:id==='pay_order2'?hash(secret):''}})
   return Response.json({id:'mem_1',product_id:'prod_1',variant_id:'plan_1',status:'active',license_key:'V-TEST00-TEST0000-TEST00W',current_period_start:new Date(Date.now()-1e4),current_period_end:new Date(Date.now()+1e8)})
  })
- assert.deepEqual(await w.find([secret]),{key:'V-TEST00-TEST0000-TEST00W'})
+ assert.deepEqual(await w.find([secret]),{key:'V-TEST00-TEST0000-TEST00W',payment:'pay_order2'})
  const before=calls.length
  assert.equal(await w.find(['cd'.repeat(32)]),null)
  assert.equal(calls.length,before)
@@ -706,4 +706,22 @@ test('Every buyer gets the $1 week through one reusable checkout configuration',
   assert.equal(calls.length,before+1)
  }
  assert.equal(await gateway({...env,WHOP_SALES:''},send).checkoutLink(),'')
+})
+
+test('Meta purchase from the server',async()=>{
+ const {conversions}=await import('./meta.mjs')
+ const calls=[],ok=async(url,options)=>{calls.push([url,JSON.parse(options.body)]);return new Response('{}')}
+ const ids={fbp:'fb.1.1798111111111.123456',fbc:'bad value'},order={payment:'pay_abc123',ids,ip:'203.0.113.4',agent:'Phone',value:1}
+ assert.equal(await conversions({},ok)(order),false)
+ const report=conversions({META_CAPI_TOKEN:'test'},ok)
+ assert.equal(await report({...order,ids:undefined}),false)
+ assert.equal(await report(order),true)
+ assert.equal(await report(order),false)
+ assert.equal(calls.length,1)
+ assert.match(calls[0][0],/\/1013115991174937\/events$/)
+ const [event]=calls[0][1].data
+ assert.equal(event.event_id,'pay_abc123')
+ assert.equal(event.custom_data.value,1)
+ assert.equal(event.user_data.fbp,ids.fbp)
+ assert.equal('fbc' in event.user_data,false)
 })

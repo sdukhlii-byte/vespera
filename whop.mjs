@@ -153,7 +153,7 @@ export function gateway(env,send=fetch){
   if(!/^mem_[a-zA-Z0-9]+$/.test(ref||''))return {pending:true}
   const m=await get('memberships/'+ref)
   if(!m||m.id!==ref||!isKey(m.license_key))return {pending:true}
-  return access(m)?{key:m.license_key}:null
+  return access(m)?{key:m.license_key,payment}:null
  }
  // Whop can take the buyer away before the page learns the payment ID, so look the order
  // up by the same secret among the latest payments.
