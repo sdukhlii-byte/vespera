@@ -501,25 +501,36 @@ test('Then and now counts real shifts and ignores photo noise',()=>{
  assert.match(box.skyShift(0,Date.parse('2026-12-01'),Date.parse('2027-01-20')),/^Venus moved from \w+ to \w+\.$/)
 })
 
-test('The Apple Pay sheet names Vespera and keeps every amount',()=>{
+test('The Apple Pay sheet names Vespera and shows the paid first week',()=>{
  const source=readFileSync(new URL('./public/quiz.js',import.meta.url),'utf8').match(/function nameApplePay[\s\S]*?\n}\n/)[0]
  const seen=[]
  class Session{
   static canMakePayments(){return true}
-  constructor(version,request){if(!request.total)throw TypeError('total');seen.push([version,request])}
+  constructor(version,request){if(!request.total)throw TypeError('total');seen.push(request)}
   completePaymentMethodSelection(update){assert.ok(this instanceof Session);seen.push(update)}
-  begin(){seen.push('begin')}
  }
  const window={ApplePaySession:Session},box=vm.createContext({window,Proxy,Reflect,TypeError})
  vm.runInContext(source+";nameApplePay('Vespera');nameApplePay('Vespera')",box)
- const request={total:{label:'Total',amount:'1.00'},recurringPaymentRequest:{trialBilling:{label:'Free trial',amount:'0.00'}}}
+ const last=()=>JSON.parse(JSON.stringify(seen.at(-1)))
+ const plan=()=>({billingAgreement:'$19.99 per 2 weeks after a 7-day free trial',regularBilling:{label:'Subscription',amount:'19.99'},trialBilling:{label:'Free trial',amount:'0.00',recurringPaymentIntervalUnit:'day',recurringPaymentIntervalCount:7}})
+ const request={currencyCode:'USD',total:{label:'Total',amount:'1.00'},recurringPaymentRequest:plan()},before=JSON.stringify(request)
+ const paid={billingAgreement:'$1.00 for the first 7 days, then $19.99 per 2 weeks',regularBilling:plan().regularBilling,trialBilling:{...plan().trialBilling,label:'First 7 days',amount:'1.00'}}
  assert.equal(window.ApplePaySession.canMakePayments(),true)
  const sheet=new window.ApplePaySession(14,request)
  assert.ok(sheet instanceof window.ApplePaySession)
- sheet.begin();sheet.completePaymentMethodSelection({newTotal:{label:'Total',amount:'1.21'},newLineItems:[]})
- sheet.completePaymentMethodSelection({newTotal:{label:'Other name',amount:'1.00'}})
- assert.equal(JSON.stringify(seen),JSON.stringify([[14,{...request,total:{label:'Vespera',amount:'1.00'}}],'begin',{newTotal:{label:'Vespera',amount:'1.21'},newLineItems:[]},{newTotal:{label:'Other name',amount:'1.00'}}]))
- assert.equal(request.total.label,'Total')
+ assert.deepEqual(last(),{currencyCode:'USD',total:{label:'Vespera',amount:'1.00'},recurringPaymentRequest:paid})
+ assert.equal(JSON.stringify(request),before)
+ sheet.completePaymentMethodSelection({newTotal:{label:'Total',amount:'1.00'},newLineItems:[],newRecurringPaymentRequest:plan()})
+ assert.deepEqual(last(),{newTotal:{label:'Vespera',amount:'1.00'},newLineItems:[],newRecurringPaymentRequest:paid})
+ // A week that really is free, a different wording and other currencies keep the truth.
+ new window.ApplePaySession(14,{...request,total:{label:'Total',amount:'0.00'}})
+ assert.deepEqual(last().recurringPaymentRequest,plan())
+ new window.ApplePaySession(14,{...request,recurringPaymentRequest:{...plan(),trialBilling:{...plan().trialBilling,label:'Intro'}}})
+ assert.equal(last().recurringPaymentRequest.trialBilling.label,'Intro')
+ new window.ApplePaySession(14,{...request,currencyCode:'EUR'})
+ assert.equal(last().recurringPaymentRequest.billingAgreement,undefined)
+ new window.ApplePaySession(14,{total:{label:'Other name',amount:'1.00'}})
+ assert.deepEqual(last(),{total:{label:'Other name',amount:'1.00'}})
  assert.throws(()=>new window.ApplePaySession(14,{}),/total/)
  vm.runInContext("window.ApplePaySession=undefined;nameApplePay('Vespera')",box)
 })

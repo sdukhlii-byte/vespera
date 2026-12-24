@@ -1137,22 +1137,41 @@ async function recoverCheckout(){
 }
 recoverCheckout()
 
-// Whop labels the Apple Pay total "Total", so the iPhone sheet reads "Pay Total".
-// Apple asks for the business name there. Only that label changes, never an amount,
-// and if anything here fails the sheet opens with Whop's own label.
+// Whop fills the Apple Pay sheet with "Total" where Apple expects the business name,
+// and calls the paid first week a free trial. Put the name and the real first price there.
+// This is display only: the amount charged is the total, and it stays as Whop sent it.
+// Anything unexpected keeps Whop's own text.
 function nameApplePay(name){
   const Native=window.ApplePaySession
   if(typeof Native!=='function'||Native.named)return
   const label=line=>line?.label==='Total'?{...line,label:name}:line
+  const terms=(plan,total,currency)=>{
+    const trial=plan?.trialBilling,days=trial?.recurringPaymentIntervalCount
+    if(!(total?.amount>0)||trial?.label!=='Free trial'||+trial.amount!==0||trial.recurringPaymentIntervalUnit!=='day'||!(days>1))return plan
+    const next={...plan,trialBilling:{...trial,label:`First ${days} days`,amount:total.amount}}
+    const renewal=/^(.+) after a \d+-day free trial$/.exec(plan.billingAgreement)?.[1]
+    if(renewal){
+      if(currency==='USD')next.billingAgreement=`$${total.amount} for the first ${days} days, then ${renewal}`
+      else delete next.billingAgreement
+    }
+    return next
+  }
+  const rewrite=(source,totalKey,planKey,total,currency)=>{
+    if(!source)return source
+    const next={...source}
+    if(source[totalKey])next[totalKey]=label(source[totalKey])
+    if(source[planKey])next[planKey]=terms(source[planKey],source[totalKey]||total,currency)
+    return next
+  }
   try{
     window.ApplePaySession=new Proxy(Native,{
       get:(target,key)=>key==='named'||Reflect.get(target,key),
       construct(target,[version,request,...rest]){
-        const session=new target(version,request?.total?{...request,total:label(request.total)}:request,...rest)
+        const session=new target(version,rewrite(request,'total','recurringPaymentRequest',null,request?.currencyCode),...rest)
         // The sheet asks for the total again when the buyer changes a card or an address.
         for(const step of ['completePaymentMethodSelection','completeShippingContactSelection','completeShippingMethodSelection','completeCouponCodeChange'])try{
           const send=session[step]
-          if(typeof send==='function')session[step]=(update,...more)=>send.call(session,update?.newTotal?{...update,newTotal:label(update.newTotal)}:update,...more)
+          if(typeof send==='function')session[step]=(update,...more)=>send.call(session,update&&typeof update==='object'?rewrite(update,'newTotal','newRecurringPaymentRequest',request.total,request.currencyCode):update,...more)
         }catch{}
         return session
       }
