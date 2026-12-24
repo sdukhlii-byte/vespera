@@ -71,7 +71,7 @@ function show(data){
  shelf.className='shelf'
  shelf.innerHTML='<small>MY VESPERA　 /　 LIBRARY</small><h1>Your readings</h1>'
  view.prepend(shelf)
- if(!data.used&&data.manage)shelf.insertAdjacentHTML('beforeend','<a href="/quiz-palm">Create this period’s new reading</a>')
+ if(!data.used&&data.manage)shelf.insertAdjacentHTML('beforeend','<a href="/quiz-palm">Open this period’s new reading</a>')
  for(const book of data.books){
   const card=document.createElement('div');card.className='tile'
   card.innerHTML='<small>'+day(book.created).toUpperCase()+' · '+sign[book.facts.chart[1]].toUpperCase()+' SUN</small>'
