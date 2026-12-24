@@ -37,7 +37,7 @@ function reset() {
     goals: [],
   };
   photo = null;
-  paid = !!purchase;
+  paid = !!purchase || again;
   try { sessionStorage.removeItem(quizStorage); } catch {}
   render(1);
 }
@@ -45,6 +45,9 @@ function reset() {
 // evicts the page does not send the reader back to the first question.
 const quizStorage = "vespera.quiz.v1";
 let paid = false;
+// A member back for the next reading: no price, no first questions, straight to the scan.
+const again = checkoutReturn.has("again") || !!accessFromLink;
+const meStorage = "vespera.me.v1";
 // whop.mjs refuses to sell when the Whop plan differs from these terms.
 const price = { first: "$1", then: "$19.99", every: "2 weeks" };
 // A finished order. Its promise resolves to the license key, or null when the
@@ -104,8 +107,10 @@ function start() {
       saved = JSON.parse(sessionStorage.getItem(quizStorage));
     } catch {}
   const all = range(18).map((i) => "s" + (i + 1));
-  if (checkoutReturn.has("vespera_return") || accessFromLink)
-    skipScreens([...all, "photo", "email", "plan", "form"]);
+  if (accessFromLink)
+    purchase = { payment: "member", key: accessFromLink, ready: Promise.resolve(accessFromLink) };
+  if (checkoutReturn.has("vespera_return") || again)
+    skipScreens([...all, "photo", "email", "plan", "form", ...(again ? ["book"] : [])]);
   else if (repeatVisit) {
     const reached = history.state?.step || 1;
     skipScreens(all.slice(0, reached));
@@ -113,9 +118,31 @@ function start() {
     if (reached > 15) skipScreens(["plan", "form"]);
   }
   reset();
+  if (again && !(saved?.expires > Date.now())) return welcomeBack();
   if (!(saved?.expires > Date.now())) return;
   Object.assign(s, saved.quiz);
+  known = again && !!s.color;
   render(Math.min(resume, 11), "init");
+}
+// The birth details stay in this browser after a paid reading, so the next one is quick.
+function rememberMe() {
+  const { gender, date, time, unknown, place, status, goals, color, element } = s;
+  try {
+    localStorage.setItem(meStorage, JSON.stringify({ until: Date.now() + 120 * 86400000, me: { gender, date, time, unknown, place, status, goals, color, element } }));
+  } catch {}
+}
+let known = false;
+function welcomeBack() {
+  let saved;
+  try {
+    saved = JSON.parse(localStorage.getItem(meStorage));
+    if (saved && !(saved.until > Date.now())) localStorage.removeItem(meStorage), (saved = null);
+  } catch {}
+  if (!saved?.me?.date?.every(Boolean) || !saved.me.place) return render(2, "init");
+  Object.assign(s, saved.me);
+  s.goals = [];
+  known = true;
+  render(6, "init");
 }
 addEventListener("popstate", (e) => {
   const to = e.state?.step;
@@ -561,6 +588,9 @@ function render(n, how = "go") {
   if (n > 2 && !s.date.every(Boolean)) n = 1;
   else if (n > 4 && !s.place) n = 4;
   else if (n > 11 && !photo) n = 11;
+  // A returning member has picked the cover and left an email already.
+  if (known && how === "go" && n > 7 && n < 11) n = 11;
+  if (again && n === 13) n = 14;
   // Never offer a second checkout to someone who has just paid.
   if (paid && n === 16) n = 17;
   if (n > 5) calc();
@@ -935,7 +965,7 @@ function offer() {
  <div><dt>Today</dt><dd><b>All 22 pages.</b> How you love, money and work, your turning point, and a letter to you.</dd></div>
  <div><dt>Every day</dt><dd><b>The Moon next to yours.</b> Your Moon is in ${moon}. Today’s is in ${sky.sign}.</dd></div>
  <div><dt>Every Monday</dt><dd><b>A new practice</b> drawn from your own pages.</dd></div>
- <div><dt>Every 2 weeks</dt><dd><b>A new 22-page reading</b> from a new scan of your palm.</dd></div>
+ <div><dt>Every 2 weeks</dt><dd><b>A new 22-page reading</b> from a new scan, and what moved since the last one.</dd></div>
  </dl>
  ${live?`<label class="plan"><input id="accept" type="checkbox"><span class="tick"></span><span class="terms"><b>7 days, everything open</b>Then ${price.then} every ${price.every}, with a new reading each time. Cancel any time, keep your PDFs.</span><strong>${price.first}</strong></label>
  <p id="saleError" role="alert"></p>
@@ -959,11 +989,11 @@ function offer() {
  <div class="roomTile moonTile"><canvas width="192" height="192" aria-hidden="true"></canvas><div><small>THE SKY TODAY</small><b>${sky.name} in ${sky.sign}</b><p>${sky.light}% lit. Your natal Moon is in ${moon}.</p></div></div>
  <div class="roomTile"><small>THIS WEEK’S PRACTICE · ${weekFocus[goal].toUpperCase()}</small><b>${weekPrompts[goal][0]}</b><p>That’s the first step. The rest comes from your own chapters.</p></div>
  ${s.practice?`<div class="roomTile"><small>YOUR SEVEN DAYS</small><div class="dots">${range(7).map(i=>`<i>${i+1}</i>`).join('')}</div><p>Five minutes a day. Tick off each one as you go.</p></div>`:''}
- <div class="roomTile"><small>YOUR LIBRARY</small><b>Every reading you open</b><p>Kept for 90 days, with a new one at each renewal. PDFs you download are yours for good.</p></div></article>
+ <div class="roomTile"><small>YOUR LIBRARY</small><b>Then and now</b><p>Each renewal brings a new scan. We lay it over the last one and show what moved, line by line. Readings are kept for 90 days, your PDFs for good.</p></div></article>
  <div class="answers"><h2>Good questions</h2>
  <details><summary>How is this different from my horoscope?</summary>A horoscope gives everyone with your sign the same text. Vespera measures the four lines in your own photo and reads them with your Sun, Moon and rising sign. Another ${sun} with another hand gets another book.</details>
  <details><summary>How do I open my 22 pages?</summary>They open by themselves. Pay, check your lines, and start reading. You also get a key that opens My Vespera on any other device. Illustrated pages stay in this browser, so download the PDF to keep them.</details>
- <details><summary>What am I paying for after the first week?</summary>A new 22-page reading every 2 weeks, written from a new scan. Between readings you have the daily Moon, a new practice every Monday and your library.</details>
+ <details><summary>What am I paying for after the first week?</summary>A new 22-page reading every 2 weeks, written from a new scan and compared with your last one. Between readings you have the daily Moon, a new practice every Monday and your library.</details>
  <details><summary>How do I cancel?</summary>Open Whop Orders and cancel before the next renewal. You keep access until the end of the period you paid for.</details>
  <details><summary>Who sees my photo?</summary>Nobody but you. It never leaves this device. Even the pages with your palm on them stay in your browser.</details></div>
  ${link('Read my free reading','render(18)')}${link('Start over','reset()')}${policies}
@@ -1221,7 +1251,7 @@ async function mountPayment(){
     byCard.disabled=true
     card.hidden=true
     wallets.replaceChildren()
-    box.classList.remove('noWallet')
+    box.classList.remove('noWallet','ready')
     status.textContent=''
     let message='Payment isn’t available right now and you haven’t been charged. Please try again in a few minutes.'
     try{
@@ -1236,11 +1266,16 @@ async function mountPayment(){
       if(!active())return
       byCard.disabled=false
       // A phone without a wallet gets no button here, so the card becomes the main one.
-      const check=()=>{if(active())box.classList.toggle('noWallet',(wallets.firstElementChild?.offsetHeight||0)<30)}
-      const settle=()=>{check();setTimeout(check,700);setTimeout(check,2500)}
-      checkout(current,{theme:payTheme},settle)
-        .create('expressCheckout',{layout:'vertical',onReady:settle,onError:()=>{if(active())box.classList.add('noWallet')}}).mount('#wallets')
-      setTimeout(check,6000)
+      // Whop can take seconds to draw the button, so follow its size instead of asking once.
+      const shown=()=>(wallets.firstElementChild?.offsetHeight||0)>=30
+      const follow=()=>{if(!active()||!shown())return;box.classList.remove('noWallet');box.classList.add('ready')}
+      const giveUp=()=>{if(active()&&!shown())box.classList.add('noWallet')}
+      checkout(current,{theme:payTheme},follow)
+        .create('expressCheckout',{layout:'vertical',onReady:follow,onError:giveUp}).mount('#wallets')
+      const size=new ResizeObserver(()=>shown()?follow():setTimeout(()=>{if(box.classList.contains('ready'))giveUp()},1500))
+      new MutationObserver((_,watch)=>{if(!active()){watch.disconnect();size.disconnect()}else if(wallets.firstElementChild)size.observe(wallets.firstElementChild)}).observe(wallets,{childList:true})
+      if(wallets.firstElementChild)size.observe(wallets.firstElementChild)
+      setTimeout(giveUp,4500)
     }catch{
       if(active())failed(message)
     }

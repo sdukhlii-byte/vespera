@@ -45,7 +45,8 @@ function show(data){
  shelf.className='shelf'
  shelf.innerHTML='<small>MY VESPERA　 /　 LIBRARY</small><h1>Your readings</h1>'
  view.prepend(shelf)
- if(!data.used&&data.manage)shelf.insertAdjacentHTML('beforeend','<a href="/quiz-palm">Open this period’s new reading</a>')
+ if(data.manage)nextScan(data,shelf)
+ if(data.books.length>1)thenAndNow(data.books[1],data.books[0],shelf)
  for(const book of data.books){
   const card=document.createElement('div');card.className='tile'
   card.innerHTML='<small>'+day(book.created).toUpperCase()+' · '+sign[book.facts.chart[1]].toUpperCase()+' SUN</small>'
@@ -81,10 +82,11 @@ function show(data){
  }
 }
 const form=el('enter'),submit=form.querySelector('button')
-let locked=false,expires
+let locked=false,expires,token=''
 function clearView(){
   Reading.close()
   clearTimeout(expires)
+  token=''
   el('view').replaceChildren()
   el('pass').value=''
   el('manage').removeAttribute('href')
@@ -121,6 +123,7 @@ async function openLibrary(key){
       el('error').textContent=!key&&[401,503].includes(r.status)?'':data.error
       return
     }
+    token=key||''
     show(data)
     el('pass').value=''
     el('error').textContent=''
@@ -132,6 +135,32 @@ form.onsubmit=e=>{e.preventDefault();const key=el('pass').value.trim();if(key)op
 addEventListener('pagehide',clearView)
 addEventListener('pageshow',e=>{if(e.persisted)openLibrary()})
 openLibrary()
+
+// The key travels in the address fragment, which never reaches a server and is removed on arrival.
+function scanAgain(){location.href='/quiz-palm?again=1'+(token?'#access='+encodeURIComponent(token):'')}
+function nextScan(data,shelf){
+ const tile=document.createElement('div')
+ tile.className='tile next'
+ if(!data.used){
+  tile.innerHTML='<small>READY NOW</small><h2>Your new reading is waiting</h2><p>Scan your palm again. We’ll write 22 new pages and show what moved since '+day(data.books[0].created)+'.</p><button class="primary">Scan my palm again</button>'
+  tile.querySelector('button').onclick=scanAgain
+ }else if(!data.cancel){
+  tile.innerHTML='<small>NEXT READING</small><h2>Opens '+day(data.end)+'</h2><p>Scan the same hand in the same light, and we’ll lay the new lines over these.</p>'
+ }else return
+ shelf.querySelector('h1').after(tile)
+}
+function thenAndNow(before,after,shelf){
+ const rows=palmShifts(before.facts.lines,after.facts.lines),moved=rows.filter(r=>r.moved).length
+ const tile=document.createElement('section')
+ tile.className='tile shifts'
+ tile.innerHTML='<small>'+day(before.created).toUpperCase()+'　→　'+day(after.created).toUpperCase()+'</small><h2>'+(moved?moved+(moved===1?' line has moved':' lines have moved'):'Your lines are holding still')+'</h2>'+
+  rows.map((r,i)=>'<div style="--ink:'+r.color+'">'+r.sketch+'<b>'+r.title+'</b><p>'+r.text+'</p>'+(sky=>sky&&'<p class="sky">'+sky+'</p>')(skyShift(i,before.created,after.created))+'</div>').join('')+
+  '<p class="fine">The dashed curve is your last scan, the solid one is this scan. Light and angle can nudge a trace too, so we only count larger shifts.</p>'
+ const then=before.facts.goals[0],now=after.facts.goals[0]
+ if(then!==undefined&&now!==undefined&&then!==now)tile.querySelector('.fine').insertAdjacentHTML('beforebegin','<div class="mind"><b>What’s on your mind</b><p>Last time you put '+weekFocus[then].toLowerCase()+' first. This time it’s '+weekFocus[now].toLowerCase()+'.</p></div>')
+ const at=shelf.querySelector('.next')||shelf.querySelector('h1')
+ at.after(tile)
+}
 
 function dailyPractice(data){
  const book=data.books[0],chapters=book.chapters

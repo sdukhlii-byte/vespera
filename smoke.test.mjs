@@ -135,7 +135,8 @@ test('Whop price, period, cancellation and private member library',async t=>{
  const key='WHOP-TEST-TEST-TEST', m={id:'mem_1',product_id:'prod_1',variant_id:'plan_1',status:'trialing',license_key:key,current_period_start:new Date(Date.now()-10000),current_period_end:new Date(Date.now()+604800000)}
  const v={unlimited_stock:false,stock:0,product:{id:'prod_1'},id:'plan_1',billing_period:14,billing_type:'renewal',trial_period_days:7,initial_price:1,renewal_price:19.99,currency:'usd',release_method:'buy_now',purchase_url:'https://whop.com/checkout/plan_1/'}
  let calls=0
- const api=service(env,async()=>{calls++;return [{body:'private book'}]},async url=>Response.json(url.includes('/variants/')?v:m))
+ const past=[]
+ const api=service(env,async(f,k,s,previous)=>{calls++;past.push(previous);return [{body:'private book'}]},async url=>Response.json(url.includes('/variants/')?v:m))
  const server=createServer((req,res)=>api(req,res,req.url)).listen(0,'127.0.0.1')
  await once(server,'listening')
  t.after(()=>{server.close();rmSync(dir,{recursive:true,force:true})})
@@ -165,6 +166,9 @@ test('Whop price, period, cancellation and private member library',async t=>{
  m.status='active';m.current_period_start=new Date(Date.now()-5000)
  assert.equal((await post('report',facts)).status,200)
  assert.equal(calls,2)
+ // The second reading gets the first one's measurements to compare with.
+ assert.equal(past[0],null)
+ assert.deepEqual(past[1],{days:1,lines:facts.lines})
  m.product_id='prod_other'
  assert.equal((await post('library')).status,403)
 })
@@ -483,4 +487,16 @@ test('Screen counts are anonymous totals behind the owner key',async t=>{
  const read=f=>readFileSync(new URL('./public/'+f,import.meta.url),'utf8'),page=read('funnel.js')
  for(const id of screens)assert.ok(page.includes("['"+id+"'"),id)
  for(const f of ['quiz.js','palm.js','book.js','index.html'])for(const [,id] of read(f).matchAll(/countScreen\(["'](\w+)["']\)/g))assert.ok(screens.includes(id),id)
+})
+
+import vm from 'node:vm'
+test('Then and now counts real shifts and ignores photo noise',()=>{
+ const box=vm.createContext({});vm.runInContext(readFileSync(new URL('./public/astro.js',import.meta.url),'utf8')+readFileSync(new URL('./public/today.js',import.meta.url),'utf8')+';this.palmShifts=palmShifts;this.skyShift=skyShift',box)
+ const was=[[100,20,0],[100,20,0],[100,60,0],[50,8,1]]
+ const same=box.palmShifts(was,[[108,26,0],[93,15,0],[104,52,0],[50,8,1]])
+ assert.deepEqual([...same].map(r=>r.moved),[false,false,false,false])
+ assert.match(same[3].title,/still faint/)
+ const now=box.palmShifts(was,[[100,70,0],[70,20,0],[100,20,0],[55,30,0]])
+ assert.deepEqual([...now].map(r=>r.title),['Heart line: bends more','Head line: stops sooner','Life line: runs straighter','Fate line: now visible'])
+ assert.match(box.skyShift(0,Date.parse('2026-12-01'),Date.parse('2027-01-20')),/^Venus moved from \w+ to \w+\.$/)
 })
