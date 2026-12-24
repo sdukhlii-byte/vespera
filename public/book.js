@@ -91,10 +91,11 @@ async function makeBook(full){
  ready.querySelector('p').textContent=saved?'It’s saved in My Vespera in this browser. Download the PDF inside to keep it for good.':full?'This browser could not save the illustrations. Download the PDF to keep them. Your chapters are in My Vespera.':'These pages live in this tab. Download the PDF to keep them.'
  if(full){
   writeClaim(null)
+  countScreen('book')
   document.querySelectorAll(".access > .link,.access > .primary").forEach(b=>b.hidden=true)
   if($('#member')){$("#member").hidden=true;$('#code').value=''}
  }
- status.textContent=full?'Your reading is open.':'Your five pages are open.'
+ status.textContent=full?'Your reading is open.':'Your pages are open.'
  Reading.open(book)
  }catch(e){status.textContent=e.message||'Please try again.'}
  finally{clearInterval(pacing);delete status.dataset.busy;buttons.forEach(b=>b.disabled=false)}
@@ -127,7 +128,7 @@ function chapterOpening(index,metrics=lineStats()){
   'At home, who notices when you’re tired of being the one who keeps the peace?',
   'At work, what would you ask for if a “no” couldn’t hurt you?',
   'Which hour of an ordinary day gives you more than it takes?',
-  'Picture an ordinary Tuesday, married. What small gesture would make you feel chosen again?',
+  'Picture an ordinary Tuesday as a married couple. What small gesture would make you feel chosen?',
   'When you imagine arriving somewhere new, who do you want to call first?',
   'Who made it safe for you to get something wrong? Who does that now?',
   'Which friend can you call without rehearsing what to say?',
@@ -135,7 +136,7 @@ function chapterOpening(index,metrics=lineStats()){
  ]
  const sun=signs[chart.trio[1]],moon=signs[chart.trio[0]]
  const thought=[
-  heartThoughts[statusList.indexOf(s.status)]||'Who in your life knows how you show it?',
+  heartThoughts[statusList.indexOf(s.status)]||'Who in your life knows how much you care?',
   'Think of the decision you keep reopening. What would you tell a friend to do?',
   themes[focus]||'Which part of an ordinary day leaves you with more energy than you had going in?',
   metrics[index][1]>12?'Your '+sun+' Sun made some of those turns. Your '+moon+' Moon made the rest. Which one is steering now?':'Your '+sun+' Sun likes where this is going. When did you last ask your '+moon+' Moon?'
@@ -222,7 +223,7 @@ async function drawBook(chapters,notify=()=>{},pages=[]){
  }
  wheel(216,252,144);text('Your palm & sky',216,475,48,'P',ink,'center')
  text(astro[0]+' Sun   /   '+astro[1]+' Moon',216,519,18,'P',gold,'center')
- text(s.email||'A personal reading',216,560,12,'O',ink,'center');await finish()
+ text('A personal reading',216,560,12,'O',ink,'center');await finish()
  const rows=compare(metrics),plain=t=>t.replace(/<[^>]+>/g,'')
  async function matchPage(n){
   page(n);text('Hand and sky',32,106,35,'P');text(plain(agreement(rows)),34,132,14,'O',gold)

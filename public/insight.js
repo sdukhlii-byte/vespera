@@ -8,9 +8,9 @@ const pairs = [
     point: 3,
     about: "how you love",
     sky: [
-      "falls fast and wants to see it returned",
-      "trusts what shows up twice",
-      "falls for a mind first and needs the conversation",
+      "falls fast and wants to be loved back",
+      "trusts people who keep showing up",
+      "falls for a mind first and needs good conversation",
       "knows a mood before a word is said",
     ],
     // For each line shape: [agrees, what it looks like] by element.
@@ -22,16 +22,16 @@ const pairs = [
         [0, "You notice everything and announce nothing. People find out how much you cared after it’s over."],
       ],
       [
-        [0, "Your chart is halfway through the confession while your hand is still editing it."],
-        [1, "You open slowly and on purpose. Once you’re in, you stay longer than you should, because leaving feels like waste."],
+        [0, "Your chart wants to say it right away. Your hand is still choosing the words."],
+        [1, "You open slowly and on purpose. Once you’re in, you stay longer than you should, because leaving feels like a waste."],
         [0, "You talk your way toward a feeling and stop one sentence short. That last sentence is the one they’re waiting for."],
-        [1, "You feel it first and say it third. The person who asks twice gets the real answer."],
+        [1, "You feel it long before you say it. The person who asks twice gets the real answer."],
       ],
       [
-        [1, "You know early and it shows. The hard lesson was that fast and sure are two different things."],
-        [0, "Your hand gives the heart away in week one. Your Venus spends the next six months checking if that was wise."],
+        [1, "You know early and it shows. The hard lesson was that being fast and being sure are two different things."],
+        [0, "Your hand falls in love in the first week. Your Venus spends the next six months checking if that was wise."],
         [0, "You’re open about everything, so people assume they’ve seen it all. They haven’t seen the part that scares you."],
-        [1, "You love with no coat on. It works beautifully with someone who notices the weather."],
+        [1, "You love without protecting yourself. It works beautifully with someone careful enough to notice."],
       ],
     ],
   },
@@ -54,14 +54,14 @@ const pairs = [
       ],
       [
         [1, "You jump and think in the same second. From outside it looks like luck."],
-        [0, "Instinct speaks first, and then you make it fill in a form. By the time it’s approved, the moment has moved."],
+        [0, "Your instinct answers first, and then you ask it for proof. By the time you’re sure, the moment has passed."],
         [1, "You can argue both sides and mean it. People ask your advice for this reason, and you rarely take your own."],
         [1, "You read the room, then the facts. When the two disagree, that’s the moment worth slowing down for."],
       ],
       [
-        [1, "You see the ending before anyone has agreed to the beginning. Explaining the middle is the part you skip."],
-        [0, "You picture something large and then price it down to something safe. The first sketch deserves a second look."],
-        [1, "Ideas arrive in crowds. Finishing one means disappointing the others, so they all stay open."],
+        [1, "You see the ending before anyone has agreed to the beginning. The middle is the part you forget to explain."],
+        [0, "You picture something big, then trim it down to something safe. The first idea deserves a second look."],
+        [1, "Ideas come to you all at once. Finishing one means giving up the others, so they all stay open."],
         [1, "You think in scenes. You remember exactly how a place felt and forget what was decided there."],
       ],
     ],
@@ -85,15 +85,15 @@ const pairs = [
       ],
       [
         [0, "You want to sprint and you do best at a steady walk. Your best weeks have a routine in them you never asked for."],
-        [1, "Same time, same place, quietly done. Check that the routine is still one you’d choose."],
-        [0, "You need a rhythm and get bored by it in nine days. Change the place and keep the hour."],
-        [1, "You run well when the people around you do. Check whose tiredness you’re carrying before you call it yours."],
+        [1, "You do things at the same time, in the same place, without a fuss. Check that the routine is still one you’d choose."],
+        [0, "You need a routine and get bored of it in nine days. Keep the hour and change the place."],
+        [1, "You feel well when the people around you feel well. Check whose tiredness you’re carrying before you call it yours."],
       ],
       [
         [1, "You say yes before the question is finished. Everything on your list was exciting the day you added it."],
         [0, "You take on a lot and refuse to drop any of it. That’s how a full life starts to feel like a shift."],
         [1, "Five things at once is when you feel awake. The sixth is the one that breaks the other five."],
-        [0, "You have room for everyone and no door. The day goes to whoever needed you first."],
+        [0, "You make room for everyone and never close the door. The day goes to whoever needed you first."],
       ],
     ],
   },
@@ -116,9 +116,9 @@ const pairs = [
       ],
       [
         [0, "You changed course once and still defend it. Nobody’s asking anymore."],
-        [1, "You turned, and you built the road as you went. That took longer than anyone noticed."],
-        [1, "You talked yourself into that turn. The next one won’t need so many words."],
-        [1, "Tradition reads this as a turn made because of someone. Part of the work since has been making the road yours."],
+        [1, "You changed direction and built the road as you went. It took longer than anyone noticed."],
+        [1, "You talked yourself into that change. The next one won’t need so many words."],
+        [1, "By tradition, this is a change you made because of someone. Since then, you’ve been making the road your own."],
       ],
       [
         [1, "You’ve started over more than once, and each time it was your idea. That’s a skill, even when it looks like restlessness."],
@@ -137,7 +137,7 @@ const firstImpression = [
   "The room turns a little when you arrive, and you feel it when it doesn’t.",
   "You see the mistake on the menu and decide whether to be kind about it.",
   "You make everyone comfortable and then wonder what you wanted.",
-  "You ask one question too deep for a first meeting.",
+  "You ask one question that is too deep for a first meeting.",
   "You’re halfway out the door with a better plan.",
   "You look like the one who knows what happens next.",
   "You’re friendly with everybody and hard to pin down.",
@@ -165,7 +165,7 @@ const thisWeek = [
   "Pick the place you keep reopening in another tab. Find out one real thing about it: the price of a room, or a flight in March.",
   "Explain what you’re learning to someone who doesn’t care about it. The spot where they get lost is your next lesson.",
   "Write to the person you think about and never message. Skip the apology for the silence. Send a memory.",
-  "Ask a child one question you can’t answer yourself. If there’s none around, ask what you wanted at nine and who noticed.",
+  "Ask a child one question you can’t answer yourself. If there are no children around, ask yourself what you wanted at nine and who noticed.",
 ];
 const shapeOf = (arc) => (arc > 45 ? 2 : arc > 12 ? 1 : 0);
 // One entry per line: verdict is true (agree), false (pull apart) or null (too faint).
@@ -184,7 +184,7 @@ function compare(metrics = lineStats()) {
       sky: `Your ${pair.planet} in ${signs[sign]} ${pair.sky[element]}.`,
       hand: chapterLead(i, metrics),
       verdict: faint ? null : !!agrees,
-      word: faint ? "Open question" : agrees ? "They agree" : "They pull apart",
+      word: faint ? "Open question" : agrees ? "They agree" : "They differ",
       insight: faint
         ? "The line is too faint in your photo to take a side. Try a brighter photo, or trace it yourself."
         : insight,
@@ -195,9 +195,9 @@ function agreement(rows) {
   const known = rows.filter((r) => r.verdict !== null),
     yes = known.filter((r) => r.verdict).length;
   if (!known.length) return "Your lines are <em>keeping quiet</em>";
-  if (yes === known.length) return "Your hand and your sky <em>tell one story</em>";
+  if (yes === known.length) return "Your hand and your sky <em>tell the same story</em>";
   if (!yes) return "Your hand went <em>its own way</em>";
-  return `They agree on <em>${yes} of ${known.length}</em>`;
+  return `Your hand and your sky agree on <em>${yes} of ${known.length} lines</em>`;
 }
 function portrait() {
   const [moon, sun] = chart.trio;
@@ -206,7 +206,7 @@ function portrait() {
     later: "Underneath, " + underneath[moon],
   };
 }
-const heartQuestion = () => heartThoughts[statusList.indexOf(s.status)] || "Who in your life knows how you show it?";
+const heartQuestion = () => heartThoughts[statusList.indexOf(s.status)] || "Who in your life knows how much you care?";
 const weekTask = () => thisWeek[Math.max(0, goals.indexOf(s.goals[0]))];
 function freeReading(box) {
   const rows = compare(),

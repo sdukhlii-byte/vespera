@@ -62,6 +62,7 @@ function camera(box) {
           return;
         }
         photo = { canvas: c, curves: findCreases(ctx, pts), pts };
+        countScreen("photo");
         render(12);
       } catch (e) {
         console.error(e);
@@ -392,11 +393,11 @@ function scanPalm() {
 }
 function gate(){
  main.innerHTML=`<div class="teaser">${title("Four lines, found")}<div class="overview"><div class="metrics"><div class="scanFrame"></div><div>${statsHTML()}</div></div></div></div><div class="emailSheet">
- ${title("Who is this reading <em>for?</em>","Your email goes on the cover and ties this scan to your order.")}
- <input type="email" placeholder="Email address" aria-label="Reading email" autocomplete="email" maxlength="96">
- ${cont("saveReadingEmail()","Put it on my cover")}
+ ${title("Your reading is <em>almost ready</em>","Leave your email so we can find your order if you ever need help.")}
+ <input type="email" placeholder="Email address" aria-label="Email address" autocomplete="email" maxlength="96">
+ ${cont("saveReadingEmail()","Continue")}
  ${link("Skip","s.email='';next()")}
- <small>We save it to match your purchase. No newsletters. <a href="/privacy.html" target="_blank" rel="noopener">Privacy</a></small>
+ <small>We don’t send newsletters. <a href="/privacy.html" target="_blank" rel="noopener">Privacy</a></small>
  </div>`
  mountPhoto($(".scanFrame"),false)(1)
  $(".primary").disabled=true
@@ -408,6 +409,7 @@ function saveReadingEmail(){
  const input=$('.emailSheet input'),email=input.value.trim()
  if(!validEmail(email)||!input.validity.valid)return
  s.email=email
+ countScreen('email')
  // A slow or unavailable mail service must not hold up the reading.
  const send=()=>fetch('/api/reading-email',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,save:true}),keepalive:true}).then(r=>{if(!r.ok)throw Error()})
  send().catch(()=>setTimeout(()=>send().catch(()=>{}),15000))

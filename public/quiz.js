@@ -101,6 +101,15 @@ function start() {
     try {
       saved = JSON.parse(sessionStorage.getItem(quizStorage));
     } catch {}
+  const all = range(18).map((i) => "s" + (i + 1));
+  if (checkoutReturn.has("vespera_return") || accessFromLink)
+    skipScreens([...all, "photo", "email", "plan", "form"]);
+  else if (repeatVisit) {
+    const reached = history.state?.step || 1;
+    skipScreens(all.slice(0, reached));
+    if (reached > 11) skipScreens(["photo"]);
+    if (history.state?.pay) skipScreens(["plan", "form"]);
+  }
   reset();
   if (!(saved?.expires > Date.now())) return;
   Object.assign(s, saved.quiz);
@@ -413,7 +422,7 @@ function skyPull() {
     "Your Sun and Moon <em>pull against each other</em>. Half of you moves while the other half asks if you’re sure.",
     "Your Sun and Moon <em>speak the same language</em>. When something feels right, you tend to know fast.",
     `Your Sun and Moon <em>barely see each other</em>. People meet the ${signs[sun]} in you first, and the ${signs[moon]} much later.`,
-    "Your Sun and Moon sit <em>face to face</em>. What you show people and what you need want opposite things.",
+    "Your Sun and Moon sit <em>face to face</em>. What you show people and what you need are opposites.",
   ][d];
 }
 function bubble(end) {
@@ -569,6 +578,7 @@ function render(n, how = "go") {
   if(n===9||n===10)warmHand()
   if((n===11||n===13)&&!membership.available)loadMembership()
   if(n===16&&!checkoutReturn.has('vespera_return'))measure('paywall_viewed')
+  if(n<17||!paid)countScreen('s'+n)
   step = n;
   document.body.dataset.step = n;
   if (n === 3) loadPlaces().catch(() => {});
@@ -742,7 +752,7 @@ function render(n, how = "go") {
         "Where is your heart <em>right now?</em>",
         statusList,
         [],
-        "Your heart line page opens differently for each answer.",
+        "Your answer changes what your heart line page says.",
       );
       break;
     case 7:
@@ -843,7 +853,7 @@ function analyzing(){
  <button class="link" onclick="render(16)">Skip</button></div>`
  if(!reduced){
   later(()=>$('.binding p').textContent=`Now your ${sun} Sun and ${moon} Moon…`,1150)
-  later(()=>$('.binding p').textContent='Your first lines are in…',2240)
+  later(()=>$('.binding p').textContent='Your reading is ready…',2240)
  }
  later(next,reduced?150:2950)
 }
@@ -879,17 +889,17 @@ function offer() {
  const live=membership.available, sun=signs[chart.trio[1]],moon=signs[chart.trio[0]]
  const focus=s.goals.filter(x=>goals.includes(x))[0]||'What matters now'
  const headline=[
-  'The way you love is <em>written here</em>',
-  'Your heart line is <em>still your own</em>',
-  'Before you say “I do,” <em>read this</em>',
-  'The part of you <em>marriage didn’t change</em>',
-  'Before you find them, <em>meet this side of you</em>',
-  'What your heart line says <em>when nobody’s asking</em>',
-  'It’s complicated. <em>Your lines aren’t.</em>'
- ][statusList.indexOf(s.status)]||'Your first lines <em>are in</em>'
+  'What your palm says <em>about how you love</em>',
+  'What your palm says <em>about starting over</em>',
+  'What your palm says <em>before you say “I do”</em>',
+  'What your palm says <em>about love after “I do”</em>',
+  'What your palm says <em>about the love you want</em>',
+  'What your palm says <em>about you on your own</em>',
+  'What your palm says <em>when it’s complicated</em>'
+ ][statusList.indexOf(s.status)]||'Your palm reading <em>is ready</em>'
  const match=compare()
  const chapters=[
- ['Your heart line','Do they know how you show it?'],
+ ['Your heart line','Do people know when you love them?'],
  ['Your head line','When do you trust your first answer?'],
  ['Your life line','What gives you your energy back?'],
  ['Your fate line','What would you change first?']
@@ -902,7 +912,7 @@ function offer() {
  <div class="planet"><div class="scanFrame"></div>
  ${['Family & home','Love & bonds','Turning points','Money habits'].map((l,i)=>`<div class="tag t${i}" style="animation-delay:${i*.22+.15}s"><i>${art[3][i]}</i>${l}<small><span>Personal reading</span> ${art[5][0]}</small></div>`).join('')}</div>
  <div class="editionNote"><span>${sym(chart.trio[1])}</span> ${sun} Sun <i>✦</i> <span>${sym(chart.trio[0])}</span> ${moon} Moon</div>
- ${cont("document.getElementById('excerpt').scrollIntoView()",'Read my first lines')}
+ ${cont("document.getElementById('excerpt').scrollIntoView()",'Start reading')}
  ${link('See the full reading','jumpPlans()')}</div>
  <div id="excerpt">
  <small class="folio">THE FIRST LINES OF FOUR PAGES</small>
@@ -928,13 +938,13 @@ function offer() {
  ${lineStats().map((row,i)=>`<div class="lineRow" style="--ink:${lineColors[i]}"><b>${chapters[i][0]}</b><small>${description(row)}</small><p>${chapters[i][1]}</p></div>`).join('')}
  ${link('Adjust my lines','render(17)')}</article>
  <article class="panel"><small class="folio">02　/　HAND AND SKY</small><h2>${agreement(match)}</h2>
- <p>Each line on your palm has a planet that speaks for the same thing. Here is where yours line up.</p>
+ <p>Astrology ties a planet to the same part of life as each palm line. Here is where yours agree.</p>
  ${match.map(r=>`<div class="matchRow" style="--ink:${r.color}"><div><b>${r.line} line</b><small>${r.planet}</small></div><span class="verdict ${r.verdict===null?'':r.verdict?'yes':'no'}">${r.word}</span></div>`).join('')}
  ${cont('jumpPlans()','Tell me why')}</article>
  <article class="panel"><small class="folio">03　/　MY VESPERA</small>
  <h2>Same sign, different hand, <em>different book</em></h2>
  <div class="booklet"><div style="--cover:${coverColors[s.color]||'#744857'}"><small>✧　VESPERA</small><b>${sun}</b><i>${sym(chart.trio[1])}</i><small>PALM &amp; SKY　 /　22 PAGES</small></div></div>
- ${[['17 chapters about you','One for every line we traced, plus love, home, work and money. Focus: '+focus.toLowerCase()+'.'],s.practice?['Your seven days','One five-minute exercise a day, taken from your own chapters.']:['An evening for yourself','One quiet exercise to read before bed.'],['A reason to come back','A new practice each Monday and the Moon every day.'],['A letter that ends it','The last chapter ties two of your lines to what you want.']].map(([title,copy],i)=>`<div class="benefit">${art[4][i]}<div><b>${title}</b><p>${copy}</p></div></div>`).join('')}</article>
+ ${[['17 chapters about you','One for every line we traced, plus love, home, work and money. Focus: '+focus.toLowerCase()+'.'],s.practice?['Your seven days','One five-minute exercise a day, taken from your own chapters.']:['An evening for yourself','One quiet exercise to read before bed.'],['A reason to come back','A new practice each Monday and the Moon every day.'],['A letter to finish','The last chapter ties two of your lines to what you want.']].map(([title,copy],i)=>`<div class="benefit">${art[4][i]}<div><b>${title}</b><p>${copy}</p></div></div>`).join('')}</article>
  <div class="answers"><h2>Good questions</h2>
  <details><summary>How is this different from my horoscope?</summary>A horoscope gives everyone with your sign the same text. Vespera measures the four lines in your own photo and reads them with your Sun, Moon and rising sign. Another ${sun} with another hand gets another book.</details>
  <details><summary>How do I open my 22 pages?</summary>They open by themselves. Pay, check your lines, and start reading. You also get a key that opens My Vespera on any other device. Illustrated pages stay in this browser, so download the PDF to keep them.</details>
@@ -998,6 +1008,7 @@ async function recoverCheckout(){
   const query=checkoutReturn
   const id=query.get('vespera_return')
   const waiting=readClaim()
+  if(waiting?.from)window.visitSource=waiting.from
   if(!id){
     clearPayCopy()
     // Paid earlier in this browser, but the reading was never written.
@@ -1013,6 +1024,7 @@ async function recoverCheckout(){
   const claiming=!declined&&waiting?.id===id&&/^pay_\w+$/.test(payment||'')
   if(declined)writeClaim(null)
   if(claiming){
+    if(outcome==='succeeded'&&!waiting.counted)countScreen('paid')
     writeClaim({...waiting,payment})
     claimPurchase(waiting.secret,payment)
   }
@@ -1084,6 +1096,7 @@ async function openPlan(){
     <div id="vespera-payment" style="background:white;border-radius:16px;color:#221b25"></div>
     <button type="button" class="link">Back to my reading</button>
     <button type="button" class="primary" id="retryPayment" hidden>Reload payment options</button>${policies}`
+  countScreen('plan')
   sale.hidden=true
   sale.style.display='none'
   main.append(zone)
@@ -1121,6 +1134,7 @@ async function openPlan(){
      missing[0].id==='accept'?'One more: confirm the price and renewal.':'One more: confirm you’re 18+, in the US and agree to the Terms.'
     return
   }
+  countScreen('form')
   status.textContent='Opening secure payment…'
   let message='Payment isn’t available right now and you haven’t been charged. Please try again in a few minutes.'
   try{
@@ -1134,7 +1148,7 @@ async function openPlan(){
     const secret=hex(crypto.getRandomValues(new Uint8Array(32)))
     const mark=hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(secret)))
     savePayCopy(id)
-    writeClaim({id,secret,until:Date.now()+86400000})
+    writeClaim({id,secret,from:visitSource,until:Date.now()+86400000})
     message='Whop could not load. Check your connection or content blocker and try again.'
     await loadWhopElements()
     if(!active())return
@@ -1148,8 +1162,9 @@ async function openPlan(){
         retry.hidden=true
         status.textContent='Payment received. Taking you back to your reading…'
         paid=true
+        countScreen('paid')
         if(/^pay_\w+$/.test(result.paymentId||'')){
-          writeClaim({id,secret,payment:result.paymentId,until:Date.now()+86400000})
+          writeClaim({id,secret,from:visitSource,counted:true,payment:result.paymentId,until:Date.now()+86400000})
           claimPurchase(secret,result.paymentId)
         }
         zone.querySelector('button').onclick=()=>render(17)

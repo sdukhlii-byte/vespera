@@ -1,6 +1,7 @@
 import {associationPath,associationHandler} from "./apple-pay.mjs";
 const serveAssociation=associationHandler();
 import {service} from "./reports.mjs";const api=service();
+import {funnel} from "./funnel.mjs";const counts=funnel();
 import { createServer } from "node:http";
 import { readFileSync, readdirSync } from "node:fs";
 import { extname } from "node:path";
@@ -47,7 +48,7 @@ for (const name of [
   "tz.js",
   "sky.js",
   "quiz.js",
-  "palm.js","book.js","insight.js",
+  "count.js","funnel.html","funnel.js","palm.js","book.js","insight.js",
   "places.bin",
   "hand.task",
   "vision_bundle.mjs",
@@ -64,7 +65,7 @@ for (const name of [
 const server = createServer((req, res) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
-  const endpoint=req.url.split("?")[0];if(endpoint.startsWith("/api/"))return api(req,res,endpoint).catch(()=>{if(!res.headersSent)res.writeHead(500);res.end()});
+  const endpoint=req.url.split("?")[0];if(endpoint.startsWith("/api/"))return (["/api/step","/api/funnel"].includes(endpoint)?counts:api)(req,res,endpoint).catch(()=>{if(!res.headersSent)res.writeHead(500);res.end()});
   if (!["GET", "HEAD"].includes(req.method))
     return res.writeHead(405, { Allow: "GET, HEAD" }).end();
   const path = req.url.split("?")[0];
