@@ -270,6 +270,13 @@ footer {
   scrollbar-width: none;
   mask-image: linear-gradient(transparent, black 40%, black 60%, transparent);
   overscroll-behavior: contain;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+html:has([data-step="2"]),
+html:has([data-step="3"]) {
+  overscroll-behavior-y: none;
 }
 .wheel::-webkit-scrollbar {
   display: none;

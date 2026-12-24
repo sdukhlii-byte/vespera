@@ -414,8 +414,59 @@ function wheels(type, arr) {
         change(i);
       }
     };
+    spinByTouch(el);
     change(idx);
   });
+}
+// iPhone browsers drag the whole page along with a native scroller, so a finger on a
+// wheel turns only that wheel: it follows the touch, coasts, then rests on a value.
+function spinByTouch(el) {
+  const row = 44, glide = 400;
+  let from, trail = [], frame = 0, coasting = false;
+  const last = () => (Array.from(el.children).filter((b) => !b.hidden).length - 1) * row;
+  const clamp = (y) => Math.max(0, Math.min(last(), y));
+  const stop = () => { cancelAnimationFrame(frame); frame = 0; };
+  el.addEventListener("touchstart", (e) => {
+    if (e.touches.length > 1) return;
+    coasting = !!frame;
+    stop();
+    el.style.scrollSnapType = "none";
+    from = { y: e.touches[0].clientY, top: el.scrollTop, moved: false };
+    trail = [[e.timeStamp, from.y]];
+  }, { passive: true });
+  el.addEventListener("touchmove", (e) => {
+    if (e.cancelable) e.preventDefault();
+    if (!from) return;
+    const y = e.touches[0].clientY;
+    if (Math.abs(y - from.y) > 4) from.moved = true;
+    trail = [...trail.filter(([t]) => e.timeStamp - t < 90), [e.timeStamp, y]];
+    el.scrollTop = clamp(from.top + from.y - y);
+  }, { passive: false });
+  function release(e) {
+    if (!from || e.touches.length) return;
+    // A touch that catches a turning wheel is not a tap on a value.
+    if ((from.moved || coasting) && e.cancelable) e.preventDefault();
+    const tap = !from.moved && !coasting, [t0, y0] = trail[0], [t1, y1] = trail.at(-1);
+    from = null;
+    if (tap) return void (el.style.scrollSnapType = "");
+    const speed = t1 > t0 && e.timeStamp - t1 < 60 ? (y0 - y1) / (t1 - t0) : 0;
+    let top = el.scrollTop, before = performance.now();
+    const goal = clamp(Math.round((top + speed * glide) / row) * row);
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const tick = (now) => {
+      const rest = Math.min(goal, last());
+      top = still ? rest : rest - (rest - top) * Math.exp((before - now) / (Math.abs(rest - top) < row ? 90 : glide));
+      before = now;
+      if (Math.abs(rest - top) > 0.5) frame = requestAnimationFrame(tick);
+      else { top = rest; frame = 0; }
+      el.scrollTop = top;
+      if (!frame) el.style.scrollSnapType = "";
+    };
+    stop();
+    frame = requestAnimationFrame(tick);
+  }
+  el.addEventListener("touchend", release, { passive: false });
+  el.addEventListener("touchcancel", release, { passive: false });
 }
 function trio() {
   return (
