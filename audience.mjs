@@ -64,7 +64,7 @@ export function audience(db,env,whop,mailReady,send=fetch){
   const renew=!!row.renewed
   const subject=renew?'Your Vespera membership has renewed':'Your Vespera membership is active'
   const textContent=[renew?'Your renewal includes a new 22-page reading.':'Your first 22-page reading is included.',
-   'Return to your quiz tab to review your lines and save the PDF. If you closed the tab, start a new scan at https://vesperalines.com before generating your first reading.',
+   'Return to your quiz tab to review your lines and read online. Downloading the PDF is optional. If you closed the tab, start a new scan at https://vesperalines.com before generating your first reading.',
    'Find your Vespera license key in Whop Orders. Use it to unlock the report and open your chapter library at https://vesperalines.com/member.html',
    member.cancel?'Your membership is set to end on '+new Date(member.end).toISOString().slice(0,10)+' UTC.':'Next renewal: $19.99 plus applicable tax on '+new Date(member.end).toISOString().slice(0,10)+' UTC, then every 30 days until canceled.',
    'Manage or cancel before renewal in Whop Orders: https://whop.com/@me/settings/orders/','Vespera · support@vesperalines.com'].join('\n\n')

@@ -771,10 +771,10 @@ function offer() {
  </div>
  <div id="plans">
  <small class="folio">YOUR PERSONAL EDITION</small>
- <h2>Unlock your <em>22-page</em><br>palm &amp; birth chart report</h2>
+ <h2>Your report and<br><em>member library</em></h2>
  <div class="club planCard">
- ${live?`<div class="ticket"><div><b>7-day membership</b><small>First 7 days</small></div><strong>$4.99</strong></div>`:''}
- <ul><li>Your palm photo with four traced lines</li><li>${sun} Sun, ${moon} Moon &amp; your birth chart</li><li>${s.practice?'Seven guided exercises':'An evening reflection'} for you</li><li>Daily Moon, weekly practice &amp; a new PDF at each renewal</li></ul>
+ ${live?`<div class="ticket"><div><b>My Vespera</b><small>First 7 days</small></div><strong>$4.99</strong></div>`:''}
+ <ul><li><b>Today</b> · Read your 22-page palm &amp; birth chart report online. Keep a PDF if you like.</li><li><b>Every day</b> · See the Moon’s phase and sign alongside your ${moon} Moon.</li><li><b>Every Monday</b> · A new guided exercise based on your reading and goals.</li><li><b>Every renewal</b> · Create another report. Revisit up to 90 days of chapters while subscribed.</li></ul>
  <p>${live?renewal+' Cancel in Whop Orders.':'New subscriptions are closed. Your free summary is available.'}</p>
  ${cont('openPlan()',label)}<p id="saleError" role="alert"></p></div>
  </div>
@@ -786,11 +786,11 @@ function offer() {
  <p>What happens when your ${sun} Sun and ${moon} Moon pull you in different directions? Explore both perspectives in your reading.</p>
  ${cont('jumpPlans()','Explore my chart')}</article>
  <article class="panel"><small class="folio">03　/　MY VESPERA</small>
- <h2>Inside your membership</h2>
+ <h2>Inside My Vespera</h2>
  <div class="booklet"><div><small>✧　VESPERA</small><b>${sun}</b><i>${sym(chart.trio[1])}</i><small>PALM &amp; SKY　 /　22 PAGES</small></div></div>
- ${[['Your first reading','Review your lines and save the illustrated PDF. Your focus is '+focus.toLowerCase()+'.'],['In your library',s.practice?'Follow seven exercises and mark each day complete.':'Start with one quiet evening reflection.'],['Every week','Return for a guided practice and check the Moon each day.'],['At each renewal','Create a new reading and revisit your last 90 days of chapters while subscribed.']].map(([title,copy],i)=>`<div class="benefit">${art[4][i]}<div><b>${title}</b><p>${copy}</p></div></div>`).join('')}</article>
+ ${[['Your first reading','Read online, with a chapter on each traced line. Your focus is '+focus.toLowerCase()+'.'],['In your library',s.practice?'Follow seven exercises and mark each day complete.':'Start with one quiet evening reflection.'],['Every week','Return for a guided practice and check the Moon each day.'],['At each renewal','Create a new reading and revisit your last 90 days of chapters while subscribed.']].map(([title,copy],i)=>`<div class="benefit">${art[4][i]}<div><b>${title}</b><p>${copy}</p></div></div>`).join('')}</article>
  <div class="answers"><h2>Before you begin</h2>
- <details><summary>How do I get my report?</summary>After payment, get your license key from Whop Orders. Review your lines, enter the key and save your PDF. Use the same key to sign in to My Vespera.</details>
+ <details><summary>How do I get my report?</summary>After payment, get your license key from Whop Orders. Review your lines, enter the key and start reading in your browser. The same key opens My Vespera on any device. Illustrated pages stay in the original browser when storage is available. Download your PDF to keep a permanent copy.</details>
  <details><summary>Can I cancel online?</summary>Yes. Open Whop Orders and cancel before your next renewal. You keep access through your paid period.</details>
  <details><summary>Where does my photo go?</summary>Your photo stays on this device. Your PDF is assembled here using your photo and the lines you review.</details></div>
  ${link('Get my free summary','render(18)')}${link('Restart','reset()')}
@@ -869,7 +869,7 @@ async function recoverCheckout(){
       $('#saleError').textContent='Checkout was canceled or declined. Check your orders before trying again.'
     }else{
       render(17)
-      paymentNotice('Check your order for your license key. Review your lines, then enter the key to unlock your PDF.')
+      paymentNotice('Check your order for your license key. Review your lines, then enter the key to read online in My Vespera.')
     }
   }catch{
     clearPayCopy()
@@ -902,6 +902,7 @@ async function openPlan(){
   zone.innerHTML=`<b>✧ Vespera</b><h2>Secure checkout</h2>
     <div class="club planCard">
     <strong>$4.99 <span>today for 7 days</span></strong>
+    <p>My Vespera includes your report, daily Moon updates, weekly exercises and one new reading you can create each renewal.</p>
     <p>Auto-renews at $19.99 every 30 days after day 7 until canceled. USD plus applicable tax. <a target="_blank" rel="noopener" href="/terms.html#cancel">Cancel online</a> before renewal.</p>
     <label><input id="eligible" type="checkbox"><span>I'm 18+, a new US subscriber outside Pennsylvania and agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms</a>.</span></label>
     <label><input id="accept" type="checkbox"><span>I authorize today’s charge and automatic renewals at the prices above.</span></label>

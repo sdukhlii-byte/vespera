@@ -13,23 +13,23 @@ function description([span,arc,flag]){
 }
 function statsHTML(){return lineStats().map((row,i)=>`<div class="feature"><b style="color:${lineColors[i]}">${names[i]} line</b><small>${description(row)}</small></div>`).join('')}
 function addAccess(box){
- box.insertAdjacentHTML('beforeend',`<div class="access"><h2>Your reading</h2><p>Save your personal palm map and birth chart on this device.</p>${cont('makeBook(false)','Download my summary')}<div id="member"></div><p role="status" id="bookStatus"></p><a id="pdfLink" hidden>Save PDF</a></div>`)
- box.insertAdjacentHTML('beforeend',policies)
+ box.innerHTML=`<div class="access"><div id="member"></div><p role="status" id="bookStatus"></p><div id="readyBook"></div><button class="link" onclick="makeBook(false)">Read my free summary</button></div>`+policies
  if(membership.enabled){
- $('#member').innerHTML=`<h2>Member edition</h2><p>Enter your Whop license key or reading code. Only line measurements, zodiac signs and chosen themes go to OpenAI. Your scan stays in this tab. Save your PDF now. Your photo cannot be recovered later.</p><input type="password" id="code" placeholder="License key or reading code" autocomplete="off">${cont('makeBook(true)','Create my 22-page book')}`
+ $('#member').innerHTML=`<h2>Read in My Vespera</h2><p>Enter your key from <a href="https://whop.com/@me/settings/orders/" target="_blank" rel="noopener">Whop Orders ↗</a>. Keep it to return to your library. Your photo stays on this device. Only line measurements, signs and themes go to OpenAI.</p><input type="password" id="code" placeholder="License key or reading code" autocomplete="off">${cont('makeBook(true)','Create my 22-page reading')}<p>Illustrated pages are saved encrypted in this browser when available. Your chapters are also available on other devices with your key.</p>`
  $('#code').value=s.access||accessFromLink||''
+ box.parentElement.prepend(box)
  }
 }
 async function makeBook(full){
- const status=$('#bookStatus'),link=$('#pdfLink')
+ const status=$('#bookStatus')
  if(!status||status.dataset.busy)return
  const token=full?$('#code').value.trim():''
  if(full&&!/^[a-f0-9]{48}$/.test(token)&&!/^WHOP-[a-zA-Z0-9-]{10,100}$/.test(token)){status.textContent='Enter your Whop license key or your private reading code.';return}
- status.dataset.busy='1';link.hidden=true
+ status.dataset.busy='1'
  const buttons=[...document.querySelectorAll('button')]
  buttons.forEach(b=>b.disabled=true)
  try{
- let chapters=null
+ let chapters=null,device
  if(full){
  s.access=''
  status.textContent='Writing your personal chapters… Keep this page open.'
@@ -39,15 +39,23 @@ async function makeBook(full){
  const data=await response.json()
  if(response.status===202){await new Promise(r=>setTimeout(r,3000));continue}
  if(!response.ok)throw Error(data.error||'Please try again.')
- chapters=data.chapters
- if(!$('#openLibrary'))status.insertAdjacentHTML('afterend','<a id="openLibrary" href="/member.html" target="_blank" rel="noopener">Open My Vespera ↗</a>')
+ chapters=data.chapters;device=data.device
+ if(!$('#openLibrary'))$('#readyBook').insertAdjacentHTML('afterend','<a id="openLibrary" href="/member.html" target="_blank" rel="noopener">Open My Vespera ↗</a>')
  break
  }
  if(!chapters)throw Error('Still preparing your report. Please try again shortly.')
  }
- const blob=await drawBook(chapters,n=>status.textContent='Preparing page '+n+'…')
- if(link.href)URL.revokeObjectURL(link.href)
- link.href=URL.createObjectURL(blob);link.download=full?'Vespera-Reading.pdf':'Vespera-Summary.pdf';link.hidden=false;status.textContent='Your PDF is ready.';link.click()
+ const pages=[]
+ const pdf=await drawBook(chapters,n=>status.textContent='Preparing page '+n+'…',pages)
+ const book={pages,pdf,chapters,device}
+ const saved=full&&await Reading.save(book)
+ const ready=$('#readyBook')
+ ready.innerHTML='<button class="primary">Read again</button><p></p>'
+ ready.querySelector('button').onclick=()=>Reading.open(book)
+ ready.querySelector('p').textContent=saved?'Return to My Vespera in this browser for the illustrated edition. Download a copy to keep it permanently.':full?'This browser could not save the illustrations. Download the PDF to keep them. Your chapters are in My Vespera.':'Your free summary is available in this tab.'
+ if(full){document.querySelector(".access > .link").hidden=true;$("#member").hidden=true;$('#code').value=''}
+ status.textContent=full?'Your reading is ready.':'Your summary is ready.'
+ Reading.open(book)
  }catch(e){status.textContent=e.message||'Please try again.'}
  finally{delete status.dataset.busy;buttons.forEach(b=>b.disabled=false)}
 }
@@ -98,12 +106,12 @@ function chapterOpening(index,metrics=lineStats()){
  }
 
 // Build a PDF locally, including photographs. Each print page is drawn at 2.5x.
-async function drawBook(chapters,notify=()=>{}){
+async function drawBook(chapters,notify=()=>{},pages=[]){
  await document.fonts.ready
  const width=432,height=660,c=document.createElement('canvas'),scale=2.5
  c.width=width*scale;c.height=height*scale
  const g=c.getContext('2d');g.scale(scale,scale)
- const total=chapters?22:5, pages=[],metrics=lineStats(),[m,d,y]=s.date
+ const total=chapters?22:5, metrics=lineStats(),[m,d,y]=s.date
  const birth=months[m-1]+' '+d+', '+y,astro=[signs[chart.trio[1]], signs[chart.trio[0]],s.unknown?'Unknown':signs[chart.trio[2]]]
  const titles=['Your heart line','Your head line','Your life line','Your fate line','Sun in '+astro[0],'Moon in '+astro[1],s.unknown?'An open question':astro[2]+' rising','Feeling and thought','Rhythm and direction','Relationships','Home and family','Your working life','Money habits','A turning point','One decision, four lines',s.practice?'Seven days of reflection':'An evening reflection','A letter for you']
  let ink,gold,bg,line
@@ -178,23 +186,4 @@ async function drawBook(chapters,notify=()=>{}){
  ;['Which choice deserves more of your attention?','What would change your mind?','What could you try for just one day?'].forEach((q,i)=>{const y=235+94*i;text(q,34,y,19,'P');stroke(34,y+32,398,y+32);stroke(34,y+61,398,y+61)})
  paragraph('Palmistry and astrology are symbolic traditions for reflection and entertainment. They do not predict health, lifespan, wealth or events.',552,592,12);await finish()
  return pdfImages(pages,c.width,c.height)
-}
-function pdfImages(pages,w,h){
- const chunks=[],offsets=[0],encoder=new TextEncoder()
- let size=0
- function add(data){let a=typeof data==='string'?encoder.encode(data):data;chunks.push(a);size+=a.length}
- function obj(n,body,bytes){offsets[n]=size;add(n+' 0 obj\n'+body);if(bytes){add('\nstream\n');add(bytes);add('\nendstream')}add('\nendobj\n')}
- add('%PDF-1.4\n')
- obj(1,'<< /Type /Catalog /Pages 2 0 R >>')
- obj(2,'<< /Type /Pages /Count '+pages.length+' /Kids ['+pages.map((_,i)=>(i*3+3)+' 0 R').join(' ')+'] >>')
- pages.forEach((bytes,i)=>{
- let id=3+i*3,cmd='q 432 0 0 660 0 0 cm /Pic Do Q'
- obj(id,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 432 660] /Resources << /XObject << /Pic '+(id+2)+' 0 R >> >> /Contents '+(id+1)+' 0 R >>')
- obj(id+1,'<< /Length '+cmd.length+' >>',cmd)
- obj(id+2,'<< /Type /XObject /Subtype /Image /ColorSpace /DeviceRGB /BitsPerComponent 8 /Width '+w+' /Height '+h+' /Filter /DCTDecode /Length '+bytes.length+' >>',bytes)
- })
- let start=size;add('xref\n0 '+offsets.length+'\n0000000000 65535 f \n')
- for(let pos of offsets.slice(1))add(String(pos).padStart(10,'0')+' 00000 n \n')
- add('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+start+'\n%%EOF')
- return new Blob(chunks,{type:'application/pdf'})
 }

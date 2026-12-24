@@ -48,6 +48,7 @@ export function service(env=process.env,run=generate,send=fetch){
  db=new DatabaseSync(dir?join(dir,'readings.sqlite'):':memory:')
  db.exec('PRAGMA busy_timeout=3000; CREATE TABLE IF NOT EXISTS reports (orderId TEXT PRIMARY KEY, code TEXT UNIQUE, fingerprint TEXT, body TEXT, busy INTEGER DEFAULT 0, expires INTEGER);')
  db.exec('CREATE TABLE IF NOT EXISTS library (member TEXT, reading TEXT PRIMARY KEY, facts TEXT, created INTEGER, expires INTEGER)')
+ db.exec('CREATE TABLE IF NOT EXISTS device_keys (reading TEXT PRIMARY KEY, material TEXT NOT NULL)')
  practice=practiceStore(db,env,whop,send)
  if(practice.enabled){
   practice.setReady(false)
@@ -61,6 +62,7 @@ export function service(env=process.env,run=generate,send=fetch){
  const clean=()=>{
  practice.clean()
  db.prepare('DELETE FROM library WHERE expires<=?').run(Date.now())
+ db.exec('DELETE FROM device_keys WHERE reading NOT IN (SELECT reading FROM library)')
  db.prepare('UPDATE reports SET body=NULL,code=NULL,fingerprint=NULL WHERE expires<? AND code IS NOT NULL').run(Date.now())}
  clean();setInterval(clean,3600000).unref()
  }
@@ -70,6 +72,12 @@ export function service(env=process.env,run=generate,send=fetch){
  const cookie=(value,ttl)=>cookieName+'='+value+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age='+ttl
  const prune=()=>{for(const [id,v] of sessions)if(v.until<=Date.now())sessions.delete(id)}
  setInterval(prune,60000).unref()
+ // The browser keeps only encrypted illustrations. Release the key with verified chapters.
+ function device(reading,expires){
+  db.prepare('INSERT OR IGNORE INTO device_keys VALUES (?,?)').run(reading,randomBytes(32).toString('base64'))
+  const key=db.prepare('SELECT material FROM device_keys WHERE reading=?').get(reading).material
+  return {key,id:hash(key),expires}
+ }
  const plans=[null,null,null]
  const emailHits=new Map()
  setInterval(()=>emailHits.clear(),60000).unref()
@@ -145,15 +153,15 @@ export function service(env=process.env,run=generate,send=fetch){
  if(!member&&!row&&!(own&&path==='/api/library'))return respond(403,{error:'Create your first reading with an active code.'})
  if(path==='/api/practice')return practice.update(id,member,payload,respond)
  if(path==='/api/library'){
- const rows=db.prepare('SELECT l.reading,l.facts,l.created,r.body FROM library l JOIN reports r ON r.code=l.reading WHERE l.member=? AND l.expires>? AND r.expires>? AND r.body IS NOT NULL ORDER BY l.created DESC LIMIT 6').all(id,Date.now(),Date.now())
+ const rows=db.prepare('SELECT l.reading,l.expires,l.facts,l.created,r.body FROM library l JOIN reports r ON r.code=l.reading WHERE l.member=? AND l.expires>? AND r.expires>? AND r.body IS NOT NULL ORDER BY l.created DESC LIMIT 6').all(id,Date.now(),Date.now())
  remember()
- return respond(200,{end:member?.end||row?.expires||null,cancel:member?.cancel,manage:member?.manage,used:!!row?.body,practice:rows.length&&JSON.parse(rows[0].facts).practice?practice.state(rows[0].reading):null,books:rows.map(r=>({facts:JSON.parse(r.facts),created:r.created,chapters:JSON.parse(r.body)}))})
+ return respond(200,{end:member?.end||row?.expires||null,cancel:member?.cancel,manage:member?.manage,used:!!row?.body,practice:rows.length&&JSON.parse(rows[0].facts).practice?practice.state(rows[0].reading):null,books:rows.map(r=>({device:device(r.reading,r.expires),facts:JSON.parse(r.facts),created:r.created,chapters:JSON.parse(r.body)}))})
  }
  if(!row)return respond(403,{error:'Access expired.'})
  if(!validFacts(payload))return respond(400,{error:'Check the scan and birth chart.'})
  const fingerprint=createHash('sha256').update(JSON.stringify(payload,Object.keys(payload).sort())).digest('hex')
  if(row.fingerprint&&row.fingerprint!==fingerprint)return respond(409,{error:'This code belongs to a different reading.'})
- if(row.body){remember();return respond(200,{chapters:JSON.parse(row.body)})}
+ if(row.body){remember();return respond(200,{device:device(code,row.expires),chapters:JSON.parse(row.body)})}
  if(!db.prepare('UPDATE reports SET busy=?,fingerprint=? WHERE code=? AND busy<? AND body IS NULL').run(Date.now()+180000,fingerprint,code,Date.now()).changes)return respond(202,{pending:true})
  try{
  const chapters=await run(payload,key)
@@ -162,7 +170,7 @@ export function service(env=process.env,run=generate,send=fetch){
  db.prepare('UPDATE reports SET body=?,busy=0 WHERE code=?').run(JSON.stringify(chapters),code)
  db.exec('COMMIT')
  remember()
- return respond(200,{chapters})
+ return respond(200,{device:device(code,row.expires),chapters})
  }catch{
  if(db.isTransaction)db.exec('ROLLBACK')
  db.prepare('UPDATE reports SET busy=?,fingerprint=NULL WHERE code=? AND body IS NULL').run(Date.now()+30000,code)

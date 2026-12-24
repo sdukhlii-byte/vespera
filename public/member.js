@@ -39,7 +39,7 @@ function show(data){
  const phaseName=phase<1||phase>359?'New moon':Math.abs(phase-180)<1?'Full moon':Math.abs(phase-90)<1?'First quarter':Math.abs(phase-270)<1?'Last quarter':phase<90?'Waxing crescent':phase<180?'Waxing gibbous':phase<270?'Waning gibbous':'Waning crescent'
  const light=Math.round(50*(1-Math.cos(phase*Math.PI/180)))
  const moon=sign[Math.floor(Astronomy.EclipticGeoMoon(now).lon/30)]
- view.innerHTML='<small>'+day(now).toUpperCase()+' · UTC</small><h1>Your sky today</h1><div class="tile"><canvas id="moon" class="crest" width="192" height="192" aria-hidden="true"></canvas><h2>'+phaseName+' in '+moon+'</h2><p>'+light+'% illuminated · Your natal Moon is '+(f.unknown?'approximately ':'')+sign[f.chart[0]]+'.</p><p>'+(moon===sign[f.chart[0]]?'The Moon is back in your birth sign. Which familiar routine would you keep?':light>65?'Choose one detail you can see more clearly today. Write down what helped you notice it.':'What could you start quietly, before asking anyone for feedback?')+'</p></div><div class="tile"><label for="weeks">WEEKLY PRACTICE</label><select id="weeks"></select><div id="exercise"></div></div><h2>Your reading shelf</h2><p>Text editions only. Keep the downloaded PDF for your original photos.</p>'
+ view.innerHTML='<small>'+day(now).toUpperCase()+' · UTC</small><h1>Your sky today</h1><div class="tile"><canvas id="moon" class="crest" width="192" height="192" aria-hidden="true"></canvas><h2>'+phaseName+' in '+moon+'</h2><p>'+light+'% illuminated · Your natal Moon is '+(f.unknown?'approximately ':'')+sign[f.chart[0]]+'.</p><p>'+(moon===sign[f.chart[0]]?'The Moon is back in your birth sign. Which familiar routine would you keep?':light>65?'Choose one detail you can see more clearly today. Write down what helped you notice it.':'What could you start quietly, before asking anyone for feedback?')+'</p></div><div class="tile"><label for="weeks">WEEKLY PRACTICE</label><select id="weeks"></select><div id="exercise"></div></div>'
  moonDisc(phase)
  dailyPractice(data)
  const next=(Math.floor((phase+1)/90)+1)*90%360
@@ -67,14 +67,27 @@ function show(data){
   for(const text of theme){const li=document.createElement('li');li.textContent=text;list.append(li)}
  }
  weeks.onchange()
- if(!data.used&&data.manage)view.insertAdjacentHTML('beforeend','<a href="/">Create this period’s new reading</a>')
+ const shelf=document.createElement('section')
+ shelf.className='shelf'
+ shelf.innerHTML='<small>MY VESPERA　 /　 LIBRARY</small><h1>Your readings</h1>'
+ view.prepend(shelf)
+ if(!data.used&&data.manage)shelf.insertAdjacentHTML('beforeend','<a href="/">Create this period’s new reading</a>')
  for(const book of data.books){
   const card=document.createElement('div');card.className='tile'
   card.innerHTML='<small>'+day(book.created).toUpperCase()+' · '+sign[book.facts.chart[1]].toUpperCase()+' SUN</small>'
+  card.insertAdjacentHTML('beforeend','<h2>Your palm &amp; sky</h2><button class="primary readNow">Read my chapters</button><p>Text edition · Your illustrated pages stay in the browser where you created them.</p>')
+  const read=card.querySelector('.readNow')
+  read.onclick=()=>Reading.open(book)
+  Reading.load(book.device).then(pages=>{
+   if(!pages||!card.isConnected)return
+   read.textContent='Read my report'
+   card.querySelector('p').textContent='22 illustrated pages · Saved in this browser. Download the PDF to keep a permanent copy.'
+   read.onclick=()=>Reading.open({...book,pages})
+  })
   const download=document.createElement('button')
   download.type='button'
   download.className='saveText'
-  download.textContent='Save all chapters ↓'
+  download.textContent='Download text only ↓'
   download.onclick=()=>{
     const body=book.chapters.map((c,i)=>topics[i]+'\n'+c.body+'\n'+c.question).join('\n\n')
     const url=URL.createObjectURL(new Blob(['Vespera · '+day(book.created)+'\n\n'+body],{type:'text/plain;charset=utf-8'}))
@@ -83,16 +96,20 @@ function show(data){
     a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)
   }
   card.append(download)
+  const contents=document.createElement('details')
+  contents.innerHTML='<summary>Browse chapters</summary>'
+  card.append(contents)
   book.chapters.forEach((c,i)=>{
    const d=document.createElement('details')
    d.innerHTML='<summary>'+topics[i]+'</summary><p></p><b></b>'
-   d.querySelector('p').textContent=c.body;d.querySelector('b').textContent=c.question;card.append(d)
-  });view.append(card)
+   d.querySelector('p').textContent=c.body;d.querySelector('b').textContent=c.question;contents.append(d)
+  });shelf.append(card)
  }
 }
 const form=el('enter'),submit=form.querySelector('button')
 let locked=false,expires
 function clearView(){
+  Reading.close()
   clearTimeout(expires)
   el('view').replaceChildren()
   el('pass').value=''

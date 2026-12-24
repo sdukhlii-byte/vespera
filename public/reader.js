@@ -1,0 +1,132 @@
+function pdfImages(pages,w,h){
+ const chunks=[],offsets=[0],encoder=new TextEncoder()
+ let size=0
+ function add(data){let a=typeof data==='string'?encoder.encode(data):data;chunks.push(a);size+=a.length}
+ function obj(n,body,bytes){offsets[n]=size;add(n+' 0 obj\n'+body);if(bytes){add('\nstream\n');add(bytes);add('\nendstream')}add('\nendobj\n')}
+ add('%PDF-1.4\n')
+ obj(1,'<< /Type /Catalog /Pages 2 0 R >>')
+ obj(2,'<< /Type /Pages /Count '+pages.length+' /Kids ['+pages.map((_,i)=>(i*3+3)+' 0 R').join(' ')+'] >>')
+ pages.forEach((bytes,i)=>{
+ let id=3+i*3,cmd='q 432 0 0 660 0 0 cm /Pic Do Q'
+ obj(id,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 432 660] /Resources << /XObject << /Pic '+(id+2)+' 0 R >> >> /Contents '+(id+1)+' 0 R >>')
+ obj(id+1,'<< /Length '+cmd.length+' >>',cmd)
+ obj(id+2,'<< /Type /XObject /Subtype /Image /ColorSpace /DeviceRGB /BitsPerComponent 8 /Width '+w+' /Height '+h+' /Filter /DCTDecode /Length '+bytes.length+' >>',bytes)
+ })
+ let start=size;add('xref\n0 '+offsets.length+'\n0000000000 65535 f \n')
+ for(let pos of offsets.slice(1))add(String(pos).padStart(10,'0')+' 00000 n \n')
+ add('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+start+'\n%%EOF')
+ return new Blob(chunks,{type:'application/pdf'})
+}
+
+// Store page images in one authenticated envelope. Login supplies the key, never persisted here.
+const Reading=(()=>{
+ const titles=['Heart line','Head line','Life line','Fate line','Sun','Moon','Rising sign','Heart and head','Life and fate','Relationships','Home','Career','Money habits','Turning point','A dilemma','Your practice','A letter for you']
+ function store(id,record){
+  return new Promise((resolve,reject)=>{
+   const request=indexedDB.open('vespera-pages',1)
+   request.onupgradeneeded=()=>request.result.createObjectStore('books')
+   request.onerror=request.onblocked=()=>reject(Error())
+   request.onsuccess=()=>{
+    const db=request.result
+    const tx=db.transaction('books','readwrite'),s=tx.objectStore('books')
+    let value
+    tx.oncomplete=()=>resolve(value)
+    tx.onabort=()=>reject(Error())
+    const scan=s.openCursor()
+    scan.onsuccess=()=>{
+     const c=scan.result
+     if(c){
+      if(c.value.expires<=Date.now())c.delete()
+      else if(c.key===id)value=c.value
+      c.continue()
+     }else if(record)s.put(record,id)
+    }
+    db.close()
+   }
+  })
+ }
+ const key=d=>crypto.subtle.importKey('raw',Uint8Array.from(atob(d.key),a=>a.charCodeAt(0)),'AES-GCM',false,['encrypt','decrypt'])
+ async function save({device:d,pages}){
+  try{
+   const iv=crypto.getRandomValues(new Uint8Array(12))
+   const lengths=new Uint32Array(pages.map(p=>p.length))
+   const bytes=await new Blob([lengths,...pages]).arrayBuffer()
+   const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},await key(d),bytes)
+   await store(d.id,{data,iv,expires:d.expires})
+   return true
+  }catch{return false}
+ }
+ async function load(d){
+  try{
+   const {data,iv}=await store(d.id)
+   const bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv},await key(d),data)
+   let pos=88
+   return Array.from(new Uint32Array(bytes,0,22),n=>{const page=new Uint8Array(bytes,pos,n);pos+=n;return page})
+  }catch{return null}
+ }
+ let current
+ function open({pages,chapters,device,pdf}){
+  current?.close()
+  const modal=current=document.createElement('dialog')
+  modal.className='reading'
+  modal.setAttribute('aria-label','Vespera reading')
+  modal.innerHTML='<header><button class="readerBack">‹ Back</button><strong>Vespera</strong><button class="mode">Aa</button></header><section><img><article><small></small><h2></h2><p></p><b>FOR REFLECTION</b><p></p></article></section><footer><div><button aria-label="Previous page">‹</button><select aria-label="Go to page"></select><button aria-label="Next page">›</button></div><a target="_blank" rel="noopener">Open PDF ↗</a><a id="pdfLink">Download PDF</a><a href="/member.html" class="home">My Vespera</a></footer>'
+  const get=q=>modal.querySelector(q),area=get('section'),picture=get('img'),article=get('article'),mode=get('.mode'),menu=get('select'),[prev,next]=modal.querySelectorAll('footer button')
+  const labels=pages?['Cover','Birth chart','Palm map','Measurements',...(chapters?[...titles,'Closing page']:['Closing page'])]:titles
+  const prefix=pages?'Page':'Chapter'
+  labels.forEach((v,i)=>menu.add(new Option((i+1)+' / '+labels.length+'  ·  '+v,i)))
+  const mark=device?'vespera-place-'+device.id+(pages?'':'-text'):null
+  let i=0,large=!pages,src,url
+  try{if(mark)i=Number(localStorage.getItem(mark))||0}catch{}
+  if(pages){
+   url=URL.createObjectURL(pdf||pdfImages(pages,1080,1650))
+   get('a').href=get('#pdfLink').href=url
+   get('#pdfLink').download=chapters?'Vespera-Reading.pdf':'Vespera-Summary.pdf'
+  }else get('a').hidden=get('#pdfLink').hidden=true
+  get('.home').hidden=!chapters||location.pathname==='/member.html'
+  function render(n){
+   i=Math.max(0,Math.min(labels.length-1,Math.floor(n)))
+   const idx=pages?i-4:i,part=chapters?.[idx]
+   mode.hidden=!pages||!part
+   mode.textContent=large?'Page':'Aa'
+   mode.setAttribute('aria-label',large?'Show illustrated page':'Show larger chapter text')
+   menu.value=i;prev.disabled=!i;next.disabled=i===labels.length-1
+   const text=large&&part
+   picture.hidden=!!text;article.hidden=!text
+   if(src)URL.revokeObjectURL(src)
+   if(text){
+    get('article small').textContent='VESPERA   /   '+String(idx+1).padStart(2,'0')
+    get('h2').textContent=titles[idx]
+    get('p').textContent=part.body
+    get('p:last-child').textContent=part.question
+   }else{
+    picture.src=src=URL.createObjectURL(new Blob([pages[i]],{type:'image/jpeg'}))
+    picture.alt=prefix+' '+(i+1)+' · '+labels[i]
+   }
+   area.scrollTop=0
+   try{if(mark)localStorage.setItem(mark,i)}catch{}
+  }
+  mode.onclick=()=>{large=!large;render(i)}
+  menu.onchange=()=>render(+menu.value)
+  prev.onclick=()=>render(i-1);next.onclick=()=>render(i+1)
+  modal.onkeydown=e=>{if(e.target!==menu&&['ArrowLeft','ArrowRight'].includes(e.key))render(i+(e.key==='ArrowLeft'?-1:1))}
+  let start
+  area.ontouchstart=e=>start=e.touches.length===1?e.touches[0]:null
+  area.ontouchend=e=>{
+   if(!start||e.touches.length||window.visualViewport?.scale>1)return
+   const dx=e.changedTouches[0].clientX-start.clientX,dy=e.changedTouches[0].clientY-start.clientY
+   if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.6)render(i+(dx<0?1:-1))
+   start=null
+  }
+  get('.readerBack').onclick=()=>modal.close()
+  modal.onclose=()=>{
+   if(src)URL.revokeObjectURL(src)
+   if(url)URL.revokeObjectURL(url)
+   modal.remove()
+   if(current===modal){current=null;document.documentElement.classList.remove('readingOpen')}
+  }
+  document.body.append(modal)
+  render(i);modal.showModal();document.documentElement.classList.add('readingOpen')
+ }
+ return {open,save,load,close:()=>current?.close()}
+})()

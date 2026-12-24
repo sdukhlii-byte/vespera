@@ -131,3 +131,30 @@
 .edition .leaf p{font:500 clamp(20px,5.5vw,23px)/1.23 P;color:#312031;margin:16px 0;min-height:6.15em}
 .leaf aside{border-top:1px solid #cfb29f;padding-top:12px}
 .leafNote{font:14px/1.5 O;color:#e4d1d9;margin:22px 4px 0}
+html.readingOpen,html.readingOpen body{overflow:hidden}
+dialog.reading[open]{position:fixed;inset:0;margin:auto;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);width:100%;height:100%;height:100dvh;max-height:none;max-width:none;display:flex;flex-direction:column;background:#191420;color:#fff4e5;border:0;border-radius:0;overflow:hidden;font:16px O}
+.reading [hidden]{display:none!important}
+.reading header,.reading footer,.reading footer div{display:flex;align-items:center;justify-content:space-between;width:min(100%,600px);margin:0 auto;flex:none;position:static;background:none;padding:0 10px}
+.reading header{min-height:54px}
+.reading strong{font:26px P}
+.reading button,.reading a{background:none;border:0;min-width:52px;color:#ffcca7;font:15px O;min-height:44px;padding:8px;cursor:pointer}
+.reading section{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;align-items:center;background:radial-gradient(ellipse,#443342,transparent 72%)}
+.reading section img,.reading article{margin:auto;flex:none;width:min(100%,600px);max-width:100%;height:auto;box-shadow:0 12px 40px #0004}
+.reading article{background:#fff5e8;color:#301f30;padding:32px 7%;text-align:left}
+.reading article h2{color:inherit;text-align:left;font:36px P;margin:18px 0}
+.reading article p{color:inherit;font:19px/1.6 O;margin:14px 0 24px;text-align:left}
+.reading article b,.reading article small{color:#854931;letter-spacing:2px;font:600 11px O}
+.reading footer{flex-wrap:wrap;justify-content:center;text-align:center;padding:0}
+.reading footer div{padding:0 6px}
+.reading footer a{font-size:clamp(12px,3.55vw,15px);padding:10px 6px;text-decoration:underline;text-underline-offset:4px}
+.reading footer button{font:34px/1 O}
+.reading button:disabled{opacity:.3}
+.reading select{flex:1;min-width:0;width:0;color:#ffead8;background:#302433;font:16px O;border:1px solid #fff2;border-radius:12px;padding:9px;text-align:center}
+.shelf{margin-top:24px}.room .shelf .tile{background:radial-gradient(ellipse at 100% 0,#583749,transparent 65%),#281e2c}
+.room .shelf .primary{margin:6px auto 12px}.room .shelf p{font-size:14px}.room .shelf .saveText{display:block;margin:auto}
+.access a{color:#ffc99e}.access #openLibrary{display:block;padding:14px}
+#plans .planCard li b{color:#ffcca7}
+.reading header{height:56px}
+.reading header button{width:76px;white-space:nowrap;letter-spacing:0}
+.reading section,.room .shelf{animation:none;padding:0}
+.reading article{padding:30px clamp(18px,6vw,42px)}
