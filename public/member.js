@@ -10,7 +10,7 @@ function show(data){
  if(data.manage){el('manage').hidden=false;el('manage').href=data.manage}
  const view=el('view')
  if(!data.books.length&&data.ready){openSaved(view);return}
- if(!data.books.length){view.innerHTML='<h1>Your first book is waiting for your hand</h1><p>Your 22 pages are paid for. Scan your palm and they open by themselves.</p><button class="primary">Scan my palm</button>';view.querySelector('button').onclick=scanAgain;return}
+ if(!data.books.length){view.innerHTML='<h1>Your first book is waiting for your hand</h1><p>Your 40 pages are paid for. Scan your palm and they open by themselves.</p><button class="primary">Scan my palm</button>';view.querySelector('button').onclick=scanAgain;return}
  const now=new Date(),ms=86400000,today=Math.floor(+now/ms),mon=today-(now.getUTCDay()+6)%7
  const f=data.books[0].facts
  const {phase,name:phaseName,light,sign:moon}=moonToday(now)
@@ -58,7 +58,7 @@ function show(data){
   Reading.load(book.device).then(pages=>{
    if(!pages||!card.isConnected)return
    read.textContent='Read my report'
-   card.querySelector('p').textContent='22 illustrated pages · Saved in this browser. Download the PDF to keep a permanent copy.'
+   card.querySelector('p').textContent=pages.length+' illustrated pages · Saved in this browser. Download the PDF to keep a permanent copy.'
    read.onclick=()=>openBook({...book,pages})
   })
   const download=document.createElement('button')
@@ -66,7 +66,7 @@ function show(data){
   download.className='saveText'
   download.textContent='Download text only ↓'
   download.onclick=()=>{
-    const body=book.chapters.map((c,i)=>topics[i]+'\n'+c.body+'\n'+c.question).join('\n\n')
+    const body=book.chapters.map((c,i)=>[topics[i].toUpperCase(),...Reading.passages(c,i,book.facts).flat().map(p=>(p.label?p.label+'\n':'')+(p.hook||p.text)),...(c.week||[]).map((d,j)=>j+1+'. '+d.title+': '+d.step)].join('\n\n')).join('\n\n\n')
     const url=URL.createObjectURL(new Blob(['Vespera · '+day(book.created)+'\n\n'+body],{type:'text/plain;charset=utf-8'}))
     const a=document.createElement('a')
     a.href=url;a.download='Vespera-'+new Date(book.created).toISOString().slice(0,10)+'.txt'
@@ -78,8 +78,8 @@ function show(data){
   card.append(contents)
   book.chapters.forEach((c,i)=>{
    const d=document.createElement('details')
-   d.innerHTML='<summary>'+topics[i]+'</summary><p></p><b></b>'
-   d.querySelector('p').textContent=c.body;d.querySelector('b').textContent=c.question;contents.append(d)
+   d.innerHTML='<summary>'+topics[i]+'</summary><div class="passages"></div>'
+   Reading.write(d.lastChild,Reading.passages(c,i,book.facts).flat());contents.append(d)
   });shelf.append(card)
  }
 }
@@ -257,6 +257,9 @@ function dailyPractice(data){
   ['Choose a direction','Describe what is in your control. Choose one small step you can take without waiting for anyone else.',3],
   ['Close the week',theme[2]+' Compare today with your first note. Choose one habit to carry forward.',16]
  ]
+ // The book's own week replaces the general one.
+ const own=chapters[15].week
+ if(own?.length===7)tasks.forEach((t,i)=>{t[0]=own[i].title;t[1]=own[i].step})
  let state=data.practice
  const done=i=>Boolean(state.mask&(1<<i))
  let selected=Math.max(0,tasks.findIndex((_,i)=>!done(i)))

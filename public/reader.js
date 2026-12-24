@@ -48,7 +48,7 @@ const Reading=(()=>{
  const key=d=>crypto.subtle.importKey('raw',Uint8Array.from(atob(d.key),a=>a.charCodeAt(0)),'AES-GCM',false,['encrypt','decrypt'])
  async function save({device:d,pages}){
   try{
-   const lengths=new Uint32Array(pages.map(p=>p.length))
+   const lengths=new Uint32Array([pages.length,...pages.map(p=>p.length)])
    await seal(d,d.id,new Blob([lengths,...pages]))
    return true
   }catch{return false}
@@ -114,20 +114,42 @@ const Reading=(()=>{
   try{
    const {data,iv}=await store(d.id)
    const bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv},await key(d),data)
-   let pos=88
-   return Array.from(new Uint32Array(bytes,0,22),n=>{const page=new Uint8Array(bytes,pos,n);pos+=n;return page})
+   // Books before the 40-page edition had 22 pages and did not say so.
+   const said=new Uint32Array(bytes,0,1)[0],old=said>1000,count=old?22:said,start=old?0:4
+   let pos=start+count*4
+   return Array.from(new Uint32Array(bytes,start,count),n=>{const page=new Uint8Array(bytes,pos,n);pos+=n;return page})
   }catch{return null}
  }
+ // A chapter as labelled passages. Books written before the 40-page edition have only a text and a question.
+ function passages(c,i,facts){
+  const line=i<4&&facts&&c.hook&&typeof lineSecret==='function'?lineSecret(i,facts.lines[i]):null
+  const body=c.body.split('\n').filter(Boolean)
+  return [
+   [line?{hook:line[0]}:c.hook&&{hook:c.hook},line&&{text:line[1]},...body.map(text=>({text}))],
+   [line&&{hook:c.hook},c.turn&&{label:i===13?'THE MOMENT IT TURNS':i===16?'ONE MORE THING':'WHERE IT TURNS',text:c.turn},c.action&&{label:'TRY THIS WEEK',text:c.action},{label:'ASK YOURSELF',text:c.question}]
+  ].map(half=>half.filter(Boolean))
+ }
+ function write(box,list){
+  for(const p of list){
+   if(p.label){const b=document.createElement('b');b.textContent=p.label;box.append(b)}
+   const el=document.createElement('p')
+   if(p.hook)el.className='hook'
+   el.textContent=p.hook||p.text
+   box.append(el)
+  }
+ }
  let current
- function open({pages,chapters,device,pdf}){
+ function open({pages,chapters,device,pdf,facts}){
   current?.close()
   const modal=current=document.createElement('dialog')
   modal.className='reading'
   modal.setAttribute('aria-label','Vespera reading')
-  modal.innerHTML='<header><button class="readerBack">‹ Back</button><strong class="brand"><i class="brandMark" aria-hidden="true"></i>Vespera</strong><button class="mode">Aa</button></header><section><img><article><small></small><h2></h2><p></p><b>ASK YOURSELF</b><p></p></article></section><footer><div><button aria-label="Previous page">‹</button><select aria-label="Go to page"></select><button aria-label="Next page">›</button></div><a target="_blank" rel="noopener">Open PDF</a><a id="pdfLink">Download PDF</a><a href="/member.html" class="home">My Vespera</a></footer>'
+  modal.innerHTML='<header><button class="readerBack">‹ Back</button><strong class="brand"><i class="brandMark" aria-hidden="true"></i>Vespera</strong><button class="mode">Aa</button></header><section><img><article><small></small><h2></h2><div></div></article></section><footer><div><button aria-label="Previous page">‹</button><select aria-label="Go to page"></select><button aria-label="Next page">›</button></div><a target="_blank" rel="noopener">Open PDF</a><a id="pdfLink">Download PDF</a><a href="/member.html" class="home">My Vespera</a></footer>'
   const get=q=>modal.querySelector(q),area=get('section'),picture=get('img'),article=get('article'),mode=get('.mode'),menu=get('select'),[prev,next]=modal.querySelectorAll('footer button')
-  const labels=pages?['Cover','Birth chart','Palm map','Hand and sky',...(chapters?[...titles,'Closing page']:['Closing page'])]:titles
+  const long=pages?.length===40
+  const labels=pages?['Cover','Birth chart','Palm map','Hand and sky',...(chapters?[...(long?titles.flatMap(t=>[t,t+', continued']):titles),...(long?['Seven small moves']:[]),'Closing page']:['Closing page'])]:titles
   const prefix=pages?'Page':'Chapter'
+  const place=n=>!pages?[n]:long?[Math.floor((n-4)/2),(n-4)%2]:[n-4]
   labels.forEach((v,i)=>menu.add(new Option((i+1)+' / '+labels.length+'  ·  '+v,i)))
   const mark=device?'vespera-place-'+device.id+(pages?'':'-text'):null
   let i=0,large=!pages,src,url
@@ -140,7 +162,7 @@ const Reading=(()=>{
   get('.home').hidden=!chapters||location.pathname==='/member.html'
   function render(n){
    i=Math.max(0,Math.min(labels.length-1,Math.floor(n)))
-   const idx=pages?i-4:i,part=chapters?.[idx]
+   const [idx,half]=place(i),part=chapters?.[idx]
    mode.hidden=!pages||!part
    mode.textContent=large?'Page':'Aa'
    mode.setAttribute('aria-label',large?'Show illustrated page':'Show larger chapter text')
@@ -151,8 +173,9 @@ const Reading=(()=>{
    if(text){
     get('article small').textContent='VESPERA   /   '+String(idx+1).padStart(2,'0')
     get('h2').textContent=titles[idx]
-    get('p').textContent=part.body
-    get('p:last-child').textContent=part.question
+    const both=passages(part,idx,facts)
+    get('article div').replaceChildren()
+    write(get('article div'),half===undefined?both.flat():both[half])
    }else{
     picture.src=src=URL.createObjectURL(new Blob([pages[i]],{type:'image/jpeg'}))
     picture.alt=prefix+' '+(i+1)+' · '+labels[i]
@@ -182,5 +205,5 @@ const Reading=(()=>{
   document.body.append(modal)
   render(i);modal.showModal();document.documentElement.classList.add('readingOpen')
  }
- return {saveScan,scan,kept,keeper,open,save,load,close:()=>current?.close()}
+ return {passages,write,saveScan,scan,kept,keeper,open,save,load,close:()=>current?.close()}
 })()
