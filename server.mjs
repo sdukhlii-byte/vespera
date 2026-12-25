@@ -43,7 +43,7 @@ for (const entry of readdirSync(root, { withFileTypes: true })) {
   files.set("/" + entry.name, { raw, compressed, etag, type: types[ext] });
 }
 for (const name of [
-  "palm-ad.webp", "vespera-mail.png", "vespera.svg", "brand.css", "index.html", "quiz-palm.html", "cookies.js", "home.css", "moon.js",
+  "palm-ad.webp", "palm-map.webp", "vespera-mail.png", "vespera.svg", "brand.css", "index.html", "quiz-palm.html", "cookies.js", "home.css", "moon.js",
   "style.css",
   "astro.js",
   "tz.js",
