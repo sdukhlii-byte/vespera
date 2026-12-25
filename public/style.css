@@ -1951,3 +1951,10 @@ a.pdfReady{color:#ffd2ae;text-decoration:underline;text-underline-offset:4px;pad
 }
 .binding .folio{text-transform:uppercase}
 .edition .hero>.link{min-height:44px}
+
+/* Variant B of the first screen: the hand from the ads */
+.openHand{display:grid;place-items:center}
+.openHand svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 14px 34px #0a060f99)}
+.openHand .lineNames{font:600 9px O;text-anchor:middle}
+.start .fine{margin:12px 0 4px;font:400 12.5px/1.45 O;letter-spacing:0;color:#cdb8c3}
+.start .primary{width:100%}

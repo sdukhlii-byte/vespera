@@ -48,6 +48,23 @@ function reset() {
 // evicts the page does not send the reader back to the first question.
 const quizStorage = "vespera.quiz.v1";
 let paid = false;
+// Split test of the first screen. A opens with the sky and asks for the scan last.
+// B opens with the hand from the ads and scans it first. Everyone else keeps A's order.
+const firstStorage = "vespera.first.v1";
+let scanFirst = false;
+const scanOrder = [1, 11, 12, 2, 3, 4, 5, 6, 7, 8, 9, 10, 13, 14, 15, 16, 17, 18];
+const at = (n) => (scanFirst ? scanOrder.indexOf(n) : n - 1);
+function chooseFirst() {
+  let side = "";
+  if (!again) {
+    try { side = localStorage.getItem(firstStorage) || ""; } catch {}
+    if (/^[ab]$/.test(checkoutReturn.get("first") || "")) side = checkoutReturn.get("first");
+    else if (!/^[ab]$/.test(side)) side = backFromWhop ? "" : crypto.getRandomValues(new Uint8Array(1))[0] & 1 ? "b" : "a";
+    try { if (side) localStorage.setItem(firstStorage, side); } catch {}
+  }
+  scanFirst = side === "b";
+  window.firstScreen = side;
+}
 // Refreshed on the price page or after it: recoverCheckout brings the scan back.
 let reopen = 0;
 // A member back for the next reading: no price, no first questions, straight to the scan.
@@ -154,6 +171,7 @@ function saveAnswers() {
 for (const event of ["pagehide", "visibilitychange"])
   addEventListener(event, () => step > 1 && step < 12 && saveAnswers());
 function start() {
+  chooseFirst();
   if (!backFromWhop && !again && history.state?.book) return location.replace("/member.html");
   const resume = !backFromWhop && history.state?.step;
   if (resume > 15) reopen = resume;
@@ -169,8 +187,8 @@ function start() {
     skipScreens([...all, "photo", "email", "plan", "form", ...(again ? ["book"] : [])]);
   else if (repeatVisit) {
     const reached = history.state?.step || 1;
-    skipScreens(all.slice(0, reached));
-    if (reached > 11) skipScreens(["photo"]);
+    skipScreens(all.filter((_, i) => at(i + 1) <= at(reached)));
+    if (at(reached) > at(11)) skipScreens(["photo"]);
     if (reached > 15) skipScreens(["plan", "form"]);
   }
   reset();
@@ -210,7 +228,7 @@ addEventListener("popstate", (e) => {
   }
   render(to, "pop");
 });
-const before = (n) => ({ 13: 11, 16: 14 })[n] || n - 1;
+const before = (n) => (scanFirst ? { 2: 11, 16: 14 }[n] || scanOrder[at(n) - 1] : { 13: 11, 16: 14 }[n] || n - 1);
 const back = () =>
   history.state?.d > 0 ? history.back() : render(before(step), "init");
 const later = (fn, ms) => timers.push(setTimeout(fn, ms)),
@@ -221,7 +239,9 @@ const later = (fn, ms) => timers.push(setTimeout(fn, ms)),
   link = (text, action) =>
     '<button class="link" onclick="' + action + '">' + text + "</button>",
   title = (a, b = "") => "<h2>" + a + "</h2>" + (b ? "<p>" + b + "</p>" : ""),
-  next = () => render(step + 1);
+  // After a new scan, questions that already have an answer are not asked again.
+  unanswered = () => [[2, s.date.every(Boolean)], [3, s.place], [6, s.status], [7, s.goals.length], [8, s.color], [9, s.element]].find(([, done]) => !done)?.[0] || 10,
+  next = () => render(!scanFirst ? step + 1 : step === 12 ? unanswered() : scanOrder[at(step) + 1]);
 const paths = {
   "♈": '<path transform="scale(0.010870 -0.010870) translate(-465.0 -362.5)" d="M430 0V488Q430 572 389.5 618.0Q349 664 276 664Q232 664 197.0 642.5Q162 621 142.0 584.5Q122 548 122 501Q122 458 141.0 424.0Q160 390 192.5 370.0Q225 350 265 350V290Q203 290 154.5 317.0Q106 344 78.5 391.5Q51 439 51 501Q51 568 79.0 618.0Q107 668 158.0 696.5Q209 725 276 725Q350 725 396.0 692.0Q442 659 465 587Q488 659 534.5 692.0Q581 725 654 725Q721 725 771.5 696.5Q822 668 850.5 618.0Q879 568 879 501Q879 439 851.5 391.5Q824 344 776.0 317.0Q728 290 665 290V350Q706 350 738.5 370.0Q771 390 789.5 424.0Q808 458 808 501Q808 548 788.0 585.0Q768 622 733.5 643.0Q699 664 654 664Q581 664 540.5 617.5Q500 571 500 488V0Z"/>',
   "♉": '<path transform="scale(0.011719 -0.011719) translate(-435.0 -365.5)" d="M435 -13Q382 -13 335.0 7.5Q288 28 252.5 63.5Q217 99 196.5 146.0Q176 193 176 246Q176 293 191.5 335.0Q207 377 236.0 412.0Q265 447 305 470Q272 492 246.5 519.0Q221 546 204 580Q181 625 162.0 647.0Q143 669 118.0 676.0Q93 683 51 683V744Q96 744 135.5 739.0Q175 734 203 705Q217 691 229.0 674.5Q241 658 251 638Q271 600 296.0 566.5Q321 533 356 519Q393 505 435 505Q476 505 513.5 522.0Q551 539 576 571Q589 588 600.0 604.5Q611 621 620 639Q638 675 668.0 705.0Q698 735 738 739Q758 741 778.5 742.5Q799 744 819 744V683Q778 683 753.0 676.0Q728 669 709.0 647.5Q690 626 667 581Q650 548 624.0 520.5Q598 493 564 470Q605 447 634.0 412.0Q663 377 678.5 335.0Q694 293 694 246Q694 192 673.5 145.0Q653 98 617.5 62.5Q582 27 535.0 7.0Q488 -13 435 -13ZM435 61Q486 61 528.0 86.0Q570 111 595.0 153.5Q620 196 620 246Q620 297 595.0 339.0Q570 381 528.0 406.0Q486 431 435 431Q385 431 342.5 406.0Q300 381 275.0 339.0Q250 297 250 246Q250 196 275.0 153.5Q300 111 342.5 86.0Q385 61 435 61Z"/>',
@@ -674,7 +694,7 @@ function profile() {
     "</details>" +
     trio() +
     "</div>" +
-    "<footer>" + cont("next()", "Check my palm") + "</footer>"
+    "<footer>" + cont("next()", scanFirst ? "Show me my reading" : "Check my palm") + "</footer>"
   );
 }
 function render(n, how = "go") {
@@ -686,7 +706,11 @@ function render(n, how = "go") {
   if (how === "pop") n = { 12: 11, 15: 14 }[n] || n;
   // Nobody who has paid sees the price again.
   if (paid && n === 16) n = 17;
-  if (n > 2 && !s.date.every(Boolean)) n = 1;
+  if (scanFirst) {
+    if (at(n) > at(11) && !photo) n = 11;
+    if (at(n) > at(2) && !s.date.every(Boolean)) n = 2;
+    else if (at(n) > at(4) && !s.place) n = 4;
+  } else if (n > 2 && !s.date.every(Boolean)) n = 1;
   else if (n > 4 && !s.place) n = 4;
   else if (n > 11 && !photo) n = 11;
   // A returning member has picked the cover and left an email already.
@@ -694,7 +718,7 @@ function render(n, how = "go") {
   if (again && n === 13) n = 14;
   // Never offer a second checkout to someone who has just paid.
   if (paid && n === 16) n = 17;
-  if (n > 5) calc();
+  if (n > 5 && s.place && s.date.every(Boolean)) calc();
   const depth = history.state?.d || 0;
   if (how === "pop" || how === "init" || step === n || step === 12 || step === 15)
     history.replaceState({ step: n, d: depth }, "");
@@ -704,9 +728,9 @@ function render(n, how = "go") {
   timers = [];
   stopBar?.()
   stopBar=null
-  if(step===1&&n===2)measure('quiz_started')
+  if(step===1&&n===(scanFirst?11:2))measure('quiz_started')
   if(step===15&&(n===16||paid&&n===17))measure('quiz_completed')
-  if(n===9||n===10)warmHand()
+  if(n===9||n===10||scanFirst&&n===11)warmHand()
   if((n===11||n===13)&&!membership.available)loadMembership()
   if(n===16&&!backFromWhop&&!reopen)measure('paywall_viewed')
   if(n<17||!paid)countScreen('s'+n)
@@ -727,14 +751,18 @@ function render(n, how = "go") {
         "<b>" +
         sigil +
         " Vespera</b><span>" +
-        (n > 11 ? "" : n + "/11") +
+        (n > 11 ? "" : at(n) + (scanFirst && at(n) > 1 ? 0 : 1) + "/11") +
         "</span>") +
     "</header>" +
-    (n > 1 && n < 12 ? '<progress max="11" value="' + n + '"></progress>' : "") +
+    (n > 1 && n < 12 ? '<progress max="11" value="' + (at(n) + (scanFirst && at(n) > 1 ? 0 : 1)) + '"></progress>' : "") +
     "<section></section>";
   let box = $("section");
   switch (n) {
     case 1:
+      if (scanFirst) {
+        box.innerHTML = openHand();
+        break;
+      }
       box.innerHTML =
         `<div class="opening"><div class="kicker">✧　Free palm scan · 2 minutes　✧</div><h1>Your birth chart never changes. <em>Your palm does.</em></h1><p class="small">Scan your hand and see what four lines say about how you love, what you want and what you keep putting off.</p></div><div class="intro">${astrolabe()}</div><div class="start"><p>Start here. I am</p><div class="gender">` +
         ["A woman", "A man", "Non-binary"]
@@ -756,10 +784,9 @@ function render(n, how = "go") {
       let years = range(year - 1899).map((i) => 1900 + i);
       years.splice(101, 0, "Year");
       box.innerHTML =
-        title(
-          "When did your story <em>start?</em>",
-          "Set your birthday and watch your sign move into place.",
-        ) +
+        (scanFirst
+          ? title("Your four lines are in. <em>When were you born?</em>", "We’ll lay them over the sky of that day.")
+          : title("When did your story <em>start?</em>", "Set your birthday and watch your sign move into place.")) +
         '<div class="zodiac">' +
         signs
           .map(
@@ -938,6 +965,16 @@ function render(n, how = "go") {
   }
 }
 start();
+// The first screen of variant B: the hand and the button people saw in the ad.
+function openHand() {
+  const line = (d, i) => `<path class="draw" pathLength="1" style="animation-delay:${0.4 + i * 0.5}s" stroke="${lineColors[i]}" d="${d}"/>`;
+  return `<div class="opening"><div class="kicker">✧　Free palm scan · 2 minutes　✧</div><h1>One photo. <em>Four lines.</em></h1><p class="small">Take a photo of your palm. We trace your heart, head, life and fate lines on it and tell you what they say.</p></div>
+<div class="intro openHand"><svg viewBox="60 44 193 172" role="img" aria-label="An open palm with four lines drawn on it"><defs><linearGradient id="skin" x1=".2" x2=".7" y1="0" y2="1"><stop stop-color="#f6cfae"/><stop offset="1" stop-color="#c98f77"/></linearGradient></defs>
+<path d="M135 208L133 182Q116 158 111 139Q103 128 105 117L102 108Q103 100 110 105Q116 109 122 131Q128 144 132 131Q136 120 136 101L137 65Q138 56 145 60Q148 62 148 72L149 110Q152 119 155 108L162 59Q164 50 171 55Q174 56 172 71L168 111Q168 116 171 113L183 65Q187 58 193 64Q195 67 192 76L182 120Q182 127 186 122L200 87Q205 80 210 86Q211 88 209 95L195 136Q193 158 181 181L179 208Z" fill="url(#skin)"/><path d="M135 208L133 182Q116 158 111 139Q103 128 105 117L102 108Q103 100 110 105Q116 109 122 131Q128 144 132 131Q136 120 136 101L137 65Q138 56 145 60Q148 62 148 72L149 110Q152 119 155 108L162 59Q164 50 171 55Q174 56 172 71L168 111Q168 116 171 113L183 65Q187 58 193 64Q195 67 192 76L182 120Q182 127 186 122L200 87Q205 80 210 86Q211 88 209 95L195 136Q193 158 181 181L179 208" fill="none" stroke="#ffe2c4" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/><path d="M137 84q5 2 11 0M137.500 100q5 2 11 0M159 78q5 3 11 1.500M157 94q5 3 12 1.500M179 81q5 3 11 2.500M175.500 96q5 3 11.500 3M195 100q4.500 3 10 3M190 112q5 3 11 3.500" fill="none" stroke="#7d4a45" stroke-opacity=".45" stroke-width=".9" stroke-linecap="round"/>
+<g fill="none" stroke-width="3.6" stroke-linecap="round">${["M191 134C178 137 160 135 147 122","M118 141C134 139 158 147 177 161","M118 141C136 143 144 160 138 181","M160 180C157 168 161 155 158 143"].map(line).join("")}</g>
+<g class="lineNames">${[["Heart",226,124],["Head",226,160],["Life",91,172],["Fate",212,196]].map(([v, x, y], i) => `<text x="${x}" y="${y}" fill="${lineColors[i]}">${v}</text>`).join("")}</g></svg></div>
+<div class="start">${cont("next()", "Scan my palm free")}<p class="fine">Your photo stays on this device unless you choose to save it.</p></div>` + policies;
+}
 function mailing() {
   main.innerHTML = `<article class="mail"><b class="brand"><i class="brandMark" aria-hidden="true"></i>Vespera</b>
 <div class="envelope">${art[4].at(-1)}</div>
