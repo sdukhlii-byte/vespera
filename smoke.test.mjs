@@ -725,3 +725,20 @@ test('Meta purchase from the server',async()=>{
  assert.equal(event.user_data.fbp,ids.fbp)
  assert.equal('fbc' in event.user_data,false)
 })
+
+test('Test visits leave the funnel once',async()=>{
+ const {funnel}=await import('./funnel.mjs'),{DatabaseSync}=await import('node:sqlite')
+ const dir=mkdtempSync(join(tmpdir(),'vespera-')),file=join(dir,'funnel.sqlite')
+ const open=fn=>{const db=new DatabaseSync(file);try{return fn(db)}finally{db.close()}}
+ const left=table=>open(db=>db.prepare(`SELECT source,n FROM ${table} ORDER BY source`).all().map(r=>r.source+':'+r.n).join())
+ open(db=>{
+  db.exec('CREATE TABLE visits(day TEXT,source TEXT,screen TEXT,n INTEGER NOT NULL,PRIMARY KEY(day,source,screen)) WITHOUT ROWID')
+  for(const [source,n] of [['direct',9],['test-pixel',4],['facebook',3],['fb-palm-dark',2]])db.prepare('INSERT INTO visits VALUES (?,?,?,?)').run('2026-12-24',source,'s1',n)
+ })
+ funnel({DATA_DIR:dir})
+ assert.equal(left('visits'),'facebook:3,fb-palm-dark:2')
+ assert.equal(left('visits_tests'),'direct:9,test-pixel:4')
+ open(db=>db.prepare('INSERT INTO visits VALUES (?,?,?,?)').run('2026-12-25','direct','s1',1))
+ funnel({DATA_DIR:dir})
+ assert.equal(left('visits'),'direct:1,facebook:3,fb-palm-dark:2')
+})

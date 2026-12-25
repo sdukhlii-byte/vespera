@@ -14,6 +14,12 @@ export function funnel(env=process.env,now=Date.now){
  if(dir)mkdirSync(dir,{recursive:true})
  const db=new DatabaseSync(dir?join(dir,'funnel.sqlite'):':memory:')
  db.exec('PRAGMA busy_timeout=3000; CREATE TABLE IF NOT EXISTS visits(day TEXT,source TEXT,screen TEXT,n INTEGER NOT NULL,PRIMARY KEY(day,source,screen)) WITHOUT ROWID')
+ // One time only: visits from before the ads were our own tests. They move to visits_tests,
+ // and visits that came from Facebook or Instagram stay.
+ if(!db.prepare('PRAGMA user_version').get().user_version){
+  const tests="source NOT LIKE 'fb%' AND source NOT LIKE 'ig%' AND source NOT IN ('facebook','instagram')"
+  db.exec(`BEGIN IMMEDIATE; CREATE TABLE IF NOT EXISTS visits_tests(day TEXT,source TEXT,screen TEXT,n INTEGER NOT NULL,PRIMARY KEY(day,source,screen)) WITHOUT ROWID; INSERT OR REPLACE INTO visits_tests SELECT * FROM visits WHERE ${tests}; DELETE FROM visits WHERE ${tests}; PRAGMA user_version=1; COMMIT`)
+ }
  const add=db.prepare('INSERT INTO visits VALUES (?,?,?,1) ON CONFLICT DO UPDATE SET n=n+1')
  const hits=new Map(),tries=new Map()
  setInterval(()=>{hits.clear();tries.clear()},60000).unref()
