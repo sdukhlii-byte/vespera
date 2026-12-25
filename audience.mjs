@@ -87,18 +87,6 @@ export function audience(db,env,whop,mailReady,send=fetch){
    ...late?['It took longer than it should have, and we’re sorry for the wait. You don’t need to scan again or pay anything.']:[],
    key?'This link opens your library, so keep it to yourself.':'Sign in with the license key from your Whop order.','Vespera · '+replyAddress(env)].join('\n\n'),id)
  }
- // One personal letter, approved by the owner, to the buyer of the given payment. Sent once.
- async function apology(){
-  const pid='pay_mmWjg60iRHE6wH',name='letter:'+pid
-  if(sql('SELECT 1 FROM alerts WHERE name=?').get(name))return
-  const email=sql('SELECT email FROM receipts WHERE pid=?').get(pid)?.email
-  if(!email)return
-  await letter(email,'Sorry your reading took so long',['Hi! You waited more than twenty minutes for your reading this morning. That was a problem on our side, and we’re sorry.',
-   'Your book is ready now. It’s in My Vespera, through the link in your welcome email, and you can come back to it any time.',
-   'If something doesn’t open or look right, just reply to this email and we’ll fix it.','Vespera'].join('\n\n'),'5b0a4c1e-7d52-4f0e-9a51-2c6f0d3b8e11')
-  sql('INSERT OR REPLACE INTO alerts VALUES (?,?)').run(name,Date.now())
-  console.info('Personal letter accepted by Brevo')
- }
  const owner=(subject,text)=>letter(address(env.ALERT_EMAIL)||replyAddress(env),subject,text,randomUUID())
  async function reconcile(person){
   const {email}=person
@@ -154,5 +142,5 @@ export function audience(db,env,whop,mailReady,send=fetch){
   }catch(e){console.warn('Vespera CRM sync deferred',e.status||0)}
   finally{busy=false}
  }
- return {lead,tick,reach,finished,owner,apology}
+ return {lead,tick,reach,finished,owner}
 }
