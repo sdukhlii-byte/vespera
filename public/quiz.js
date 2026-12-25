@@ -761,6 +761,7 @@ function render(n, how = "go") {
     case 1:
       if (scanFirst) {
         box.innerHTML = openHand();
+        later(tellLines, 3500);
         break;
       }
       box.innerHTML =
@@ -964,17 +965,41 @@ function render(n, how = "go") {
       break;
   }
 }
-start();
-// The first screen of variant B: the hand and the button people saw in the ad.
+// The first screen of variant B: the hand from the ad, scanned in front of the visitor.
+// palm-map.webp holds the creases found in that photo. The points and lines come from
+// our own scanner, head and fate moved onto the crease by hand, as a reader can do.
+const demo = {
+  points: [[252,550],[160,493],[99,404],[76,320],[51,255],[176,279],[160,175],[156,115],[159,59],[235,272],[232,158],[232,90],[235,32],[288,289],[293,183],[295,119],[297,64],[342,325],[353,242],[358,190],[363,141]],
+  lines: [[[231,284],[234,293],[239,301],[244,308],[250,315],[257,320],[264,325],[272,330],[279,334],[287,338],[295,342],[302,345],[310,348],[317,350],[325,351],[332,353],[339,354],[346,355],[352,357],[358,357]],[[148,305],[154,306],[162,308],[172,310],[182,314],[193,320],[204,326],[215,334],[226,341],[237,348],[248,356],[258,363],[268,370],[277,377],[287,384],[296,390],[306,396],[317,402],[326,408],[333,412]],[[165,312],[177,319],[189,327],[199,337],[208,347],[216,359],[222,371],[227,383],[232,395],[236,408],[239,420],[242,432],[246,444],[251,456],[254,469],[254,481],[251,493],[245,503],[237,512],[227,519]],[[250,501],[252,494],[254,484],[256,473],[256,461],[256,449],[256,436],[256,424],[255,414],[255,404],[254,393],[253,381],[252,370],[252,362]]],
+  says: [["Heart line", "deep curve", "You feel it first and explain it later."], ["Head line", "long, sloping", "You decide fast, then check it all night."], ["Life line", "wide arc", "You need more room than you ask for."], ["Fate line", "starts mid-palm", "You changed direction once. On purpose."]],
+};
 function openHand() {
-  const paths = ["M371 360C359 358 320 356 300 350C280 344 264 330 253 321C242 312 239 302 233 293C227 284 220 272 217 268", "M150 306C158 308 182 312 196 318C210 324 219 329 236 341C253 353 283 377 300 390C317 403 330 412 336 417", "M152 309C158 311 179 315 190 323C201 331 211 346 218 358C225 370 230 383 234 397C238 411 244 430 245 443C246 456 244 467 240 477C236 487 227 499 224 503", "M266 506C267 497 271 468 272 450C273 432 273 415 272 396C271 377 269 346 268 336"], colors = ["#ff5fd2", "#ffcf3f", "#2ff0dc", "#c98bff"];
-  const neon = (d, i) => ["glow", "core"].map((kind) => `<path class="draw ${kind}" pathLength="1" style="animation-delay:${0.5 + i * 0.55}s" stroke="${colors[i]}" d="${d}"/>`).join("");
+  const colors = ["#ff7cc8", "#ffd45e", "#45f0df", "#c79bff"], when = (y) => (0.35 + (y / 643) * 1.7).toFixed(2);
+  const bones = [[0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [0, 17, 18, 19, 20], [5, 9, 13, 17]];
+  const mesh = bones.map((b) => `<polyline points="${b.map((i) => demo.points[i]).join(" ")}" style="animation-delay:${when(demo.points[b.at(-1)][1] + 90)}s"/>`).join("");
+  const nodes = demo.points.map(([x, y]) => `<g class="node" style="animation-delay:${when(y)}s;transform-origin:${x}px ${y}px"><circle cx="${x}" cy="${y}" r="8"/><circle cx="${x}" cy="${y}" r="2.6"/></g>`).join("");
+  const traced = demo.lines.map((l, i) => {
+    const d = smooth(l), at = `style="animation-delay:${(2.1 + i * 0.32).toFixed(2)}s"`, end = (p) => `<circle cx="${p[0]}" cy="${p[1]}" r="5.5"/>`;
+    return `<g class="traced" stroke="${colors[i]}"><path class="halo" pathLength="1" ${at} d="${d}"/><path class="hue" pathLength="1" ${at} d="${d}"/><path class="light" pathLength="1" ${at} d="${d}"/><path class="spark" pathLength="1" d="${d}"/><g class="ends" style="animation-delay:${(2.7 + i * 0.32).toFixed(2)}s">${end(l[0])}${end(l.at(-1))}</g></g>`;
+  }).join("");
   return `<div class="opening"><div class="kicker">✧　Free palm scan · 2 minutes　✧</div><h1>One photo. <em>Four lines.</em></h1><p class="small">Take a photo of your palm. We trace your heart, head, life and fate lines on it and tell you what they say.</p></div>
-<div class="intro openHand"><svg viewBox="-30 0 510 643" role="img" aria-label="An open palm with four lines drawn on it"><image href="/palm-ad.webp" width="410" height="643"/>
-<g fill="none" stroke-linecap="round" stroke-linejoin="round">${paths.map(neon).join("")}</g>
-<g class="lineNames">${[["Heart",428,366],["Head",426,424],["Life",38,478],["Fate",418,512]].map(([v, x, y], i) => `<text x="${x}" y="${y}" fill="${colors[i]}">${v}</text>`).join("")}</g></svg></div>
+<div class="intro openHand"><div class="palm" role="img" aria-label="A palm being scanned. Four lines light up on it."><img src="/palm-ad.webp" alt=""><img class="creases" src="/palm-map.webp" alt=""><svg viewBox="0 0 410 643" aria-hidden="true"><g class="mesh">${mesh}${nodes}</g>${traced}</svg><div class="ray"></div></div><div class="says" aria-hidden="true"><small><b></b><i>Example</i></small><p></p></div></div>
 <div class="start">${cont("next()", "Scan my palm free")}<p class="fine">Your photo stays on this device unless you choose to save it.</p></div>` + policies;
 }
+// One line at a time: it brightens on the hand while its meaning shows below.
+function tellLines(i = 0) {
+  const card = $(".says");
+  if (!card) return;
+  const [name, shape, text] = demo.says[i];
+  document.querySelectorAll(".traced").forEach((g, k) => g.classList.toggle("on", k === i));
+  $(".openHand").classList.add("told");
+  card.style.setProperty("--line", $(".traced.on").getAttribute("stroke"));
+  card.querySelector("b").textContent = name + " · " + shape;
+  card.querySelector("p").textContent = text;
+  card.animate?.([{ opacity: 0, transform: "translate(-50%,8px)" }, { opacity: 1, transform: "translate(-50%,0)" }], { duration: 420, easing: "ease-out" });
+  later(() => tellLines((i + 1) % 4), 3400);
+}
+start();
 function mailing() {
   main.innerHTML = `<article class="mail"><b class="brand"><i class="brandMark" aria-hidden="true"></i>Vespera</b>
 <div class="envelope">${art[4].at(-1)}</div>
