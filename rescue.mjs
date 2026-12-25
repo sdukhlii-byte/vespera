@@ -94,6 +94,7 @@ export function rescue({db,crm,whop,key,compose,send=fetch,now=Date.now}){
    sql('DELETE FROM first_books WHERE expires<=?').run(now())
    if(refused||now()-checked>=5*minute)await probe()
    await alerts().catch(e=>console.warn('Owner alert deferred',e.status||0))
+   await crm?.apology().catch(e=>console.warn('Personal letter deferred',e.status||0))
    await collect()
    if(!refused)await work()
   }catch(e){console.warn('Waiting books deferred',e.status||0)}
