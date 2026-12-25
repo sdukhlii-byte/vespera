@@ -742,3 +742,96 @@ test('Test visits leave the funnel once',async()=>{
  funnel({DATA_DIR:dir})
  assert.equal(left('visits'),'direct:1,facebook:3,fb-palm-dark:2')
 })
+
+test('A paid book survives an empty OpenAI balance and a buyer who left',async t=>{
+ const sha=v=>pixelHash('sha256').update(v).digest('hex'),realNow=Date.now,minute=60000
+ let shift=0
+ Date.now=()=>realNow()+shift
+ t.after(()=>{Date.now=realNow})
+ const dir=mkdtempSync(join(tmpdir(),'vespera-jobs-'))
+ const iso=ms=>new Date(Date.now()+ms).toISOString()
+ const buyer=(n,ago)=>({mark:sha('order'+n),key:'V-TEST0'+n+'-TEST0000-TEST00W',email:'buyer'+n+'@example.org',
+  member:{id:'mem_'+n,product_id:'prod_1',variant_id:'plan_1',status:'trialing',license_key:'V-TEST0'+n+'-TEST0000-TEST00W',current_period_start:iso(-ago),current_period_end:iso(604800000)},
+  pay:{id:'pay_order0'+n,status:'paid',substatus:'succeeded',paid_at:iso(-ago),created_at:iso(-ago),total:1,customer_email:'buyer'+n+'@example.org',billing_reason:'subscription_create',product_id:'prod_1',variant_id:'plan_1',membership_id:'mem_'+n,metadata:{vespera_claim:sha('order'+n)}}})
+ const one=buyer(1,1000),two=buyer(2,1000),all=[one,two]
+ let empty=true,odd=false,written=0
+ const mails=[],plan={id:'plan_1',product:{id:'prod_1'},currency:'usd',billing_type:'recurring',initial_price:1,renewal_price:19.99,billing_period:14,trial_period_days:7,release_method:'buy_now',visibility:'visible',unlimited_stock:true}
+ const lists=[]
+ const send=async(url,opts={})=>{
+  if(url.includes('api.openai.com'))return empty?Response.json({error:{code:'credit_balance_exhausted'}},{status:429}):odd?Response.json({error:{code:'odd'}},{status:400}):Response.json({})
+  if(url.includes('brevo.com')){
+   const body=opts.body&&JSON.parse(opts.body)
+   if(url.endsWith('/senders/domains'))return Response.json({domains:[{domain_name:'vesperalines.com',verified:true,authenticated:true}]})
+   if(url.endsWith('/senders'))return Response.json({senders:[{email:'support@vesperalines.com',active:true}]})
+   if(url.includes('contacts/folders'))return Response.json({folders:[{id:3,name:'Vespera · vesperalines.com'}]})
+   if(url.includes('contacts/lists?'))return Response.json({lists})
+   if(url.endsWith('contacts/lists')){const list={...body,id:lists.length+6};lists.push(list);return Response.json(list)}
+   if(url.endsWith('smtp/email'))mails.push([body.to[0].email,body.subject,body.textContent])
+   return Response.json({})
+  }
+  if(url.includes('/payments?'))return Response.json({data:all.map(b=>b.pay)})
+  if(url.includes('/payments/'))return Response.json(all.find(b=>url.endsWith(b.pay.id)).pay)
+  if(url.includes('/memberships/'))return Response.json(all.find(b=>url.endsWith(b.member.id)||url.endsWith(b.key))?.member)
+  if(url.includes('/variants/'))return Response.json(plan)
+  throw Error('offline')
+ }
+ const run=async()=>{if(empty)throw Object.assign(Error('provider 429'),{refused:'money'});written++;return Array.from({length:sections},()=>({hook:'h',body:'b',turn:'t',action:'a',question:'q'}))}
+ const env={DATA_DIR:dir,WHOP_API_KEY:'fake',WHOP_PRODUCT_ID:'prod_1',WHOP_VARIANT_ID:'plan_1',WHOP_SALES:'enabled',OPENAI_API_KEY:'fake',BREVO_API_KEY:'fake',REMINDER_FROM:'support@vesperalines.com',ALERT_EMAIL:'owner@example.org'}
+ const api=service(env,run,send)
+ const server=createServer((req,res)=>api(req,res,req.url)).listen(0,'127.0.0.1')
+ await once(server,'listening')
+ t.after(()=>{server.close();rmSync(dir,{recursive:true,force:true})})
+ const call=async(path,body,key,method='POST')=>{
+  const r=await fetch('http://127.0.0.1:'+server.address().port+path,{method,headers:{'Content-Type':'application/json',...key&&{Authorization:'Bearer '+key,'X-Vespera-Library':'open'}},...method==='POST'&&{body:JSON.stringify(body)}})
+  return [r.status,await r.json()]
+ }
+ const facts={chart:[7,9,5],unknown:false,goals:[1],lines:Array(4).fill([90,23,0]),practice:false}
+ const letters=who=>mails.filter(m=>m[0]===who).map(m=>m[1])
+ await new Promise(r=>setTimeout(r,50))
+ await api.jobs()
+ // The balance check alone closes sales, before anyone meets the empty balance.
+ assert.equal((await call('/api/config',null,'','GET'))[1].available,false)
+ assert.equal((await call('/api/checkout',{}))[0],503)
+ assert.deepEqual(letters('owner@example.org'),['Vespera: закончился баланс OpenAI'])
+ // One buyer had already paid and is waiting. The other paid and closed the page.
+ const failed=await call('/api/report',facts,one.key)
+ assert.equal(failed[0],502)
+ assert.match(failed[1].error,/we’ll email you the link/)
+ assert.equal((await call('/api/pending',{mark:two.mark,facts}))[0],202)
+ shift+=11*minute
+ await api.jobs()
+ assert.equal(written,0)
+ assert.equal(letters('owner@example.org').length,1)
+ // Money is back.
+ empty=false
+ shift+=minute
+ await api.jobs()
+ assert.equal(written,2)
+ assert.equal((await call('/api/config',null,'','GET'))[1].available,true)
+ assert.deepEqual(letters('owner@example.org'),['Vespera: закончился баланс OpenAI','Vespera: книги снова пишутся'])
+ for(const [b,late] of [[one,true],[two,false]]){
+  const mail=mails.filter(m=>m[0]===b.email&&/reading is ready/.test(m[1]))
+  assert.equal(mail.length,1)
+  assert.ok(mail[0][2].includes('member.html#access='+b.key))
+  assert.equal(/sorry for the wait/.test(mail[0][2]),late)
+  const [status,library]=await call('/api/library',{},b.key)
+  assert.equal(status,200)
+  assert.equal(library.books.length,1)
+ }
+ // Nothing is written or sent twice, and an unusual answer does not close sales.
+ odd=true
+ shift+=30*minute
+ await api.jobs();await api.jobs()
+ assert.equal(written,2)
+ assert.equal(mails.filter(m=>/reading is ready/.test(m[1])).length,2)
+ assert.equal((await call('/api/config',null,'','GET'))[1].available,true)
+ assert.equal((await call('/api/report',facts,one.key))[0],200)
+ assert.equal(written,2)
+})
+test('An empty balance is recognised in one request per part',async()=>{
+ let asked=0
+ const facts={chart:[7,9,5],unknown:false,goals:[1],lines:Array(4).fill([90,23,0]),practice:false}
+ await assert.rejects(generate(facts,'x',async()=>{asked++;return Response.json({error:{code:'credit_balance_exhausted'}},{status:429})}),e=>e.refused==='money')
+ await new Promise(r=>setTimeout(r,20))
+ assert.equal(asked,3)
+})

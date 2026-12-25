@@ -3,6 +3,7 @@ import {scanStore} from './scans.mjs'
 import {audience} from './audience.mjs'
 import {practiceStore,brevoReady} from './practice.mjs'
 import {offer,gateway,hash,keepWindow} from './whop.mjs'
+import {refusal,rescue} from './rescue.mjs'
 import {conversions} from './meta.mjs'
 import {DatabaseSync} from 'node:sqlite'
 import {randomBytes,timingSafeEqual,createHash} from 'node:crypto'
@@ -97,7 +98,7 @@ async function write(from,to,style,plan,input,key,send){
   if(!response.ok){
    const detail=await response.json().catch(()=>null)
    console.warn('OpenAI status',response.status,detail?.error?.code,detail?.error?.param)
-   throw Error('provider '+response.status)
+   throw Object.assign(Error('provider '+response.status),{refused:refusal(response.status,detail?.error?.code)})
   }
   const data=await response.json(),usage=data.usage
   if(usage)console.log(JSON.stringify({model,input:usage.input_tokens,output:usage.output_tokens,estimatedUSD:(usage.input_tokens*price[model][0]+usage.output_tokens*price[model][1])/1e6}))
@@ -106,6 +107,7 @@ async function write(from,to,style,plan,input,key,send){
  }catch(e){
   failure=e
   console.warn('Book part '+(from+1)+' failed on '+model+': '+e.message)
+  if(e.refused)break // The other model is paid from the same balance.
  }
  throw failure
 }
@@ -140,7 +142,7 @@ export function service(env=process.env,run=generate,send=fetch){
  const personal=Boolean(key&&/^[a-f0-9]{48}$/.test(owner)&&owner!==secret)
  const enabled=billing||personal||whop.ready
  const ownerId=personal?'personal:'+createHash('sha256').update(owner).digest('hex'):null
- let db,practice,crm,scans
+ let db,practice,crm,scans,waitlist
  if(enabled){
  if(dir)mkdirSync(dir,{recursive:true})
  db=new DatabaseSync(dir?join(dir,'readings.sqlite'):':memory:')
@@ -160,6 +162,11 @@ export function service(env=process.env,run=generate,send=fetch){
   if(crm)setInterval(()=>crm.tick(),60000).unref()
   setInterval(()=>practice.tick().catch(()=>console.warn('Reminder job unavailable')),60000).unref()
  }
+ if(whop.ready){
+  waitlist=rescue({db,crm,whop,key,send,compose:(member,facts)=>compose(member.id,member.code,facts,Date.now()+90*86400000)})
+  setTimeout(()=>waitlist.tick(),5000).unref()
+  setInterval(()=>waitlist.tick(),60000).unref()
+ }
  const clean=()=>{
  practice.clean()
  db.prepare('DELETE FROM library WHERE expires<=?').run(Date.now())
@@ -168,6 +175,31 @@ export function service(env=process.env,run=generate,send=fetch){
  db.prepare('DELETE FROM pending WHERE expires<=?').run(Date.now())
  db.prepare('UPDATE reports SET body=NULL,code=NULL,fingerprint=NULL WHERE expires<? AND code IS NOT NULL').run(Date.now())}
  clean();setInterval(clean,3600000).unref()
+ }
+ // Writes one book, for the buyer's own request and for the waiting list alike.
+ async function compose(id,code,facts,expires){
+  db.prepare('INSERT OR IGNORE INTO reports(orderId,code,expires) VALUES (?,?,?)').run(code,code,expires)
+  const row=db.prepare('SELECT * FROM reports WHERE code=? AND expires>?').get(code,Date.now())
+  const fingerprint=createHash('sha256').update(JSON.stringify(facts,Object.keys(facts).sort())).digest('hex')
+  if(!row||row.fingerprint&&row.fingerprint!==fingerprint)return 'other'
+  if(row.body)return 'open'
+  if(!db.prepare('UPDATE reports SET busy=?,fingerprint=? WHERE code=? AND busy<? AND body IS NULL').run(Date.now()+180000,fingerprint,code,Date.now()).changes)return 'busy'
+  try{
+   const past=db.prepare('SELECT facts,created FROM library WHERE member=? AND reading!=? ORDER BY created DESC LIMIT 1').get(id,code)
+   const previous=past?{days:Math.max(1,Math.round((Date.now()-past.created)/86400000)),lines:JSON.parse(past.facts).lines}:null
+   const chapters=await run(facts,key,send,previous)
+   waitlist?.report('')
+   db.exec('BEGIN IMMEDIATE')
+   db.prepare('INSERT OR REPLACE INTO library VALUES (?,?,?,?,?)').run(id,code,JSON.stringify(facts),Date.now(),row.expires)
+   db.prepare('UPDATE reports SET body=?,busy=0 WHERE code=?').run(JSON.stringify(chapters),code)
+   db.exec('COMMIT')
+   return 'written'
+  }catch(e){
+   if(db.isTransaction)db.exec('ROLLBACK')
+   if(e.refused)waitlist?.report(e.refused)
+   db.prepare('UPDATE reports SET busy=?,fingerprint=NULL WHERE code=? AND body IS NULL').run(Date.now()+(e.refused?0:30000),code)
+   return e.refused?'refused':'failed'
+  }
  }
  // Short library and practice sessions. No billing via cookie, and no report except the
  // first one, already paid for, from numbers saved at checkout.
@@ -191,14 +223,14 @@ export function service(env=process.env,run=generate,send=fetch){
  // known answer and retries soon, so it does not close sales for a minute.
  let checking
  const refresh=()=>checking??=whop.checkout().then(plan=>{available=!!plan;cachedUntil=Date.now()+60000;if(plan)whop.checkoutLink()},()=>{cachedUntil=Date.now()+5000}).finally(()=>{checking=null})
- return async(req,res,path)=>{
+ const handler=async(req,res,path)=>{
  const respond=(status,value)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(value))}
  if(path==='/api/config'&&req.method==='GET'){
  if(whop.live&&cachedUntil<Date.now())await refresh()
- return respond(200,{enabled,plans,offer,available,whop:whop.ready})
+ return respond(200,{enabled,plans,offer,available:available&&!waitlist?.closed,whop:whop.ready})
  }
  if(path==='/api/checkout'&&req.method==='POST'&&req.headers['content-type']==='application/json'){
- const plan=await whop.checkout().catch(()=>null)
+ const plan=waitlist?.closed?null:await whop.checkout().catch(()=>null)
  const link=plan&&await whop.checkoutLink()
  return plan?respond(200,link?{plan,link}:{plan}):respond(503,{error:'Checkout unavailable. No payment taken.'})
  }
@@ -313,24 +345,20 @@ export function service(env=process.env,run=generate,send=fetch){
  }
  if(!row)return respond(403,{error:'Access expired.'})
  if(!validFacts(facts))return respond(400,{error:'Check the scan and birth chart.'})
- const fingerprint=createHash('sha256').update(JSON.stringify(facts,Object.keys(facts).sort())).digest('hex')
- if(row.fingerprint&&row.fingerprint!==fingerprint)return respond(409,{error:'This key already opened a reading this period. Find it in My Vespera.'})
- if(row.body){remember();return respond(200,{device:device(code,row.expires),chapters:JSON.parse(row.body)})}
- if(!db.prepare('UPDATE reports SET busy=?,fingerprint=? WHERE code=? AND busy<? AND body IS NULL').run(Date.now()+180000,fingerprint,code,Date.now()).changes)return respond(202,{pending:true})
- try{
- const past=db.prepare('SELECT facts,created FROM library WHERE member=? AND reading!=? ORDER BY created DESC LIMIT 1').get(id,code)
- const previous=past?{days:Math.max(1,Math.round((Date.now()-past.created)/86400000)),lines:JSON.parse(past.facts).lines}:null
- const chapters=await run(facts,key,send,previous)
- db.exec('BEGIN IMMEDIATE')
- db.prepare('INSERT OR REPLACE INTO library VALUES (?,?,?,?,?)').run(id,code,JSON.stringify(facts),Date.now(),row.expires)
- db.prepare('UPDATE reports SET body=?,busy=0 WHERE code=?').run(JSON.stringify(chapters),code)
- db.exec('COMMIT')
- remember()
- return respond(200,{device:device(code,row.expires),chapters})
- }catch{
- if(db.isTransaction)db.exec('ROLLBACK')
- db.prepare('UPDATE reports SET busy=?,fingerprint=NULL WHERE code=? AND body IS NULL').run(Date.now()+30000,code)
- return respond(502,{error:'Your reading could not be completed. Try again in a minute.'})
+ // Kept until the book exists, so neither a failure nor a restart loses it.
+ if(member&&!row.body)waitlist.keep(code,member.ref,facts,Date.now()+240000,0)
+ const result=await compose(id,code,facts,row.expires)
+ if(result==='other'){if(member)waitlist.drop(code);return respond(409,{error:'This key already opened a reading this period. Find it in My Vespera.'})}
+ if(result==='busy')return respond(202,{pending:true})
+ if(result==='open'||result==='written'){
+  // The buyer left while it was being written: the waiting list sends the link.
+  if(member){if(result==='written'&&req.socket?.destroyed)waitlist.done(code);else waitlist.drop(code)}
+  remember()
+  return respond(200,{device:device(code,row.expires),chapters:JSON.parse(db.prepare('SELECT body FROM reports WHERE code=?').get(code).body)})
  }
+ if(!member)return respond(502,{error:'Your reading could not be completed. Try again in a minute.'})
+ waitlist.keep(code,member.ref,facts,Date.now()+(result==='refused'?0:60000),1)
+ return respond(502,{error:crm?.reach(member.ref)?'Your reading needs a little longer. It’s saved, and we’ll email you the link as soon as it’s ready. You can close this page.':'Your reading is saved and needs a little longer. Open My Vespera in a few minutes.'})
  }
+ return Object.assign(handler,{jobs:async()=>{await crm?.tick();await waitlist?.tick()}})
 }

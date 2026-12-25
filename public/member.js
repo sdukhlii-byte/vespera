@@ -171,7 +171,7 @@ function nextScan(data,shelf){
  const tile=document.createElement('div')
  tile.className='tile next'
  if(!data.used){
-  tile.innerHTML='<small>READY NOW</small><h2>Your new reading is waiting</h2><p>Scan your palm again. We’ll write 22 new pages and show what moved since '+day(data.books[0].created)+'.</p><button class="primary">Scan my palm again</button>'
+  tile.innerHTML='<small>READY NOW</small><h2>Your new reading is waiting</h2><p>Scan your palm again. We’ll write 40 new pages and show what moved since '+day(data.books[0].created)+'.</p><button class="primary">Scan my palm again</button>'
   tile.querySelector('button').onclick=scanAgain
  }else if(!data.cancel){
   tile.innerHTML='<small>NEXT READING</small><h2>Opens '+day(data.end)+'</h2><p>Scan the same hand in the same light, and we’ll lay the new lines over these.</p>'
@@ -219,7 +219,7 @@ async function openSaved(view){
   throw Error()
  }catch(e){
   if(!status.isConnected)return
-  status.textContent=/could not be completed|unavailable/i.test(e.message)?e.message:'This is taking longer than usual. Your reading is safe.'
+  status.textContent=/could not be completed|unavailable|saved/i.test(e.message)?e.message:'This is taking longer than usual. Your reading is safe.'
   retry.hidden=false
  }
 }
