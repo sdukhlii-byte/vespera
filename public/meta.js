@@ -1,7 +1,8 @@
-// Meta pixel for the Vespera ads. cookies.js starts it when the visitor's
+// Meta pixels for the Vespera ads; every event goes to each of them. The second is shared
+// with Biblia Clara. cookies.js starts them when the visitor's
 // choice allows ads measurement. Only the events below are sent, never answers or photos.
 (()=>{
- const id='1641050298066028',custom=['QuizComplete']
+ const pixels=['1641050298066028','1013115991174937'],custom=['QuizComplete']
  let on=false
  const cookie=name=>document.cookie.split('; ').find(v=>v.startsWith(name+'='))?.slice(name.length+1)
  window.metaStart=allowed=>{
@@ -10,9 +11,9 @@
   if(!on||window.fbq)return
   !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js')
   // Without this Meta reads the text of every tapped button, which here is a quiz answer.
-  fbq('set','autoConfig',false,id)
+  for(const id of pixels)fbq('set','autoConfig',false,id)
   fbq.disablePushState=true
-  fbq('init',id)
+  for(const id of pixels)fbq('init',id)
   fbq('track','PageView')
  }
  window.metaEvent=(name,params={},eventID)=>{
