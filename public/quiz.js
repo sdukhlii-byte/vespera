@@ -184,12 +184,12 @@ function start() {
   if (accessFromLink)
     purchase = { payment: "member", key: accessFromLink, ready: Promise.resolve(accessFromLink) };
   if (backFromWhop || again)
-    skipScreens([...all, "photo", "email", "plan", "form", ...(again ? ["book"] : [])]);
+    skipScreens([...all, "photo", "email", "plan", "tap", "form", ...(again ? ["book"] : [])]);
   else if (repeatVisit) {
     const reached = history.state?.step || 1;
     skipScreens(all.filter((_, i) => at(i + 1) <= at(reached)));
     if (at(reached) > at(11)) skipScreens(["photo"]);
-    if (reached > 15) skipScreens(["plan", "form"]);
+    if (reached > 15) skipScreens(["plan", "tap", "form"]);
   }
   reset();
   if (again && !(saved?.expires > Date.now())) return welcomeBack();
@@ -1461,6 +1461,8 @@ async function mountPayment(){
   lock()
   box.onclick=e=>{
     if(!agree.checked){
+      // Wanted to pay, but the plan above was not ticked yet.
+      countScreen('tap')
       agree.closest('label').classList.add('missing')
       status.dataset.ask='1'
       status.textContent='Tap your 7 days above, then pay.'
