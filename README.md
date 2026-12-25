@@ -34,6 +34,8 @@ After payment Whop sends a buyer without a Whop account to its own page with an 
 
 When the paywall opens, POST /api/pending saves the numbers of the scan (no photo) under the order's mark for 3 days. If a paid member has no reading yet, /api/library answers ready:true and {"open":true} writes the first reading from them, so nobody repeats the quiz after paying.
 
+rescue.mjs runs once a minute. It keeps every book a member asked for in the jobs table until it is written, retries after a failure or a restart, writes the first book of buyers who closed the page (10 minutes after payment), and emails them the link when their book is finished. Every 5 minutes it sends OpenAI the smallest request there is. When the balance is empty or the key is refused, /api/config and /api/checkout close sales, and the owner gets one email (ALERT_EMAIL, or BREVO_REPLY_TO when it is unset), repeated every 12 hours. Sales open again by themselves within a minute of a top-up.
+
 ## Next readings
 
 My Vespera links to /quiz-palm?again=1 with the key in the URL fragment. The quiz then restores the birth details from local storage, asks two questions and goes to the scan, with no price. member.js compares the two latest readings with palmShifts in today.js. The OpenAI prompt gets the previous measurements.

@@ -73,6 +73,21 @@ export function audience(db,env,whop,mailReady,send=fetch){
   await api.request('smtp/email','POST',{sender:{email:env.REMINDER_FROM,name:'Vespera'},to:[{email:row.email}],subject,textContent,replyTo:{email:replyAddress(env),name:'Vespera Support'},htmlContent:htmlMail(subject,textContent),headers:{idempotencyKey:row.message}})
   sql('UPDATE receipts SET delivered=1 WHERE pid=?').run(row.pid)
  }
+ // One letter for each book that was finished after its buyer had left the page.
+ async function letter(to,subject,textContent,id){
+  if(!mailReady())throw Error('Mail is not ready')
+  await api.request('smtp/email','POST',{sender:{email:env.REMINDER_FROM,name:'Vespera'},to:[{email:to}],subject,textContent,replyTo:{email:replyAddress(env),name:'Vespera Support'},htmlContent:htmlMail(subject,textContent),headers:{idempotencyKey:id}})
+ }
+ const reach=ref=>mailReady()?sql('SELECT email FROM receipts WHERE ref=? ORDER BY paid DESC').get(ref)?.email:null
+ async function finished(ref,key,late,id){
+  const email=sql('SELECT email FROM receipts WHERE ref=? ORDER BY paid DESC').get(ref)?.email
+  if(!email)return
+  await letter(email,'Your Vespera reading is ready',['Your 40-page reading is finished.',
+   'Open it here, on any device. There’s nothing to type: https://vesperalines.com/member.html'+(key?'#access='+key:''),
+   ...late?['It took longer than it should have, and we’re sorry for the wait. You don’t need to scan again or pay anything.']:[],
+   key?'This link opens your library, so keep it to yourself.':'Sign in with the license key from your Whop order.','Vespera · '+replyAddress(env)].join('\n\n'),id)
+ }
+ const owner=(subject,text)=>letter(address(env.ALERT_EMAIL)||replyAddress(env),subject,text,randomUUID())
  async function reconcile(person){
   const {email}=person
   const rows=sql('SELECT * FROM receipts WHERE email=? ORDER BY paid DESC').all(email)
@@ -127,5 +142,5 @@ export function audience(db,env,whop,mailReady,send=fetch){
   }catch(e){console.warn('Vespera CRM sync deferred',e.status||0)}
   finally{busy=false}
  }
- return {lead,tick}
+ return {lead,tick,reach,finished,owner}
 }
