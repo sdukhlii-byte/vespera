@@ -42,7 +42,8 @@ export function funnel(env=process.env,now=Date.now){
    if(over(hits,ip,300))return respond(429,{})
    if(!bots.test(req.headers['user-agent']||'bot')){
     const day=dayOf(now())
-    add.run(day,label(day,body.from),body.screen)
+    // The side of the first-screen test travels with the screen name: s1~a, s1~b.
+    add.run(day,label(day,body.from),body.screen+(/^[ab]$/.test(body.first)?'~'+body.first:''))
    }
    return respond(204)
   }

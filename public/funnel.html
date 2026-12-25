@@ -10,7 +10,7 @@ p{margin:6px 0;color:#c9b8c3}
 input,select,button{font:inherit;color:inherit;background:#2a2030;border:1px solid #5a475f;border-radius:10px;min-height:44px;padding:8px 12px}
 form{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}form input{flex:1 1 200px;min-width:0}
 button{cursor:pointer}button.main{background:#ffd3ae;color:#2a1827;border-color:#ffd3ae;font-weight:600}
-.filters{display:flex;gap:8px}.filters select{flex:1;min-width:0}
+.filters{display:flex;flex-wrap:wrap;gap:8px}.filters select{flex:1 1 150px;min-width:0}
 .totals{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
 .totals div{background:#241b2a;border-radius:12px;padding:12px}.totals b{display:block;font-size:26px;font-weight:600;line-height:1.2}.totals small{color:#c9b8c3}
 #worst{background:#241b2a;border-left:3px solid #ec835a;padding:10px 14px;border-radius:0 10px 10px 0;color:#f8edeb}
@@ -24,11 +24,12 @@ td{text-align:right;padding:9px 0 0 10px;white-space:nowrap}td:first-child{text-
 <form id="login" hidden><input type="password" autocomplete="current-password" placeholder="Пароль" aria-label="Пароль"><button class="main">Открыть</button></form>
 <p id="notice" role="status"></p>
 <div id="data" hidden>
-<div class="filters"><select id="period" aria-label="Период"><option value="1">Сегодня</option><option value="7" selected>7 дней</option><option value="30">30 дней</option><option value="0">Всё время</option></select><select id="source" aria-label="Источник"></select></div>
+<div class="filters"><select id="period" aria-label="Период"><option value="1">Сегодня</option><option value="7" selected>7 дней</option><option value="30">30 дней</option><option value="0">Всё время</option></select><select id="source" aria-label="Источник"></select><select id="first" aria-label="Первый экран"><option value="">Оба экрана</option><option value="a">A, планета</option><option value="b">B, ладонь</option></select></div>
 <div class="totals"></div><p id="worst"></p>
+<section id="test" hidden><h2>Сплит-тест первого экрана</h2><p id="verdict"></p><table><thead><tr><th>Где</th><th>A, планета</th><th>B, ладонь</th></tr></thead><tbody></tbody></table><h2>По экранам</h2></section>
 <table id="steps"><thead><tr><th>Экран</th><th>Дошли</th><th>От старта</th><th>Ушли здесь</th></tr></thead><tbody></tbody></table>
 <h2>Кроме основного пути</h2><table id="extra"><tbody></tbody></table>
 <h2>Как считаем</h2>
 <p>Один визит считается на экране один раз. Если человек зайдёт снова, это новый визит. Боты с понятной подписью не считаются. Сутки по Мадриду. Визиты из этого браузера не учитываются.</p>
 <button id="exit">Выйти</button>
-</div></main><script src="/funnel.js?v=251224c"></script></body></html>
+</div></main><script src="/funnel.js?v=251229a"></script></body></html>

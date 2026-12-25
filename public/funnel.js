@@ -1,5 +1,5 @@
 const $=q=>document.querySelector(q),store='vespera.stats'
-const path=[['s1','Старт квиза'],['s2','Дата рождения'],['s3','Время рождения'],['s4','Город'],['s5','Карта неба'],['s6','Отношения'],['s7','Что волнует'],['s8','Цвет книги'],['s9','Любимое место'],['s10','Профиль'],['s11','Просим фото ладони'],['photo','Ладонь распознана'],['s12','Сканирование'],['s13','Почта'],['s14','Семь дней практики'],['s15','Сборка разбора'],['s16','Пейвол'],['plan','Увидели цену и форму оплаты'],['form','Выбрали тариф'],['paid','Оплата'],['book','Открыт платный разбор']]
+const steps=[['s1','Старт квиза'],['s2','Дата рождения'],['s3','Время рождения'],['s4','Город'],['s5','Карта неба'],['s6','Отношения'],['s7','Что волнует'],['s8','Цвет книги'],['s9','Любимое место'],['s10','Профиль'],['s11','Просим фото ладони'],['photo','Ладонь распознана'],['s12','Сканирование'],['s13','Почта'],['s14','Семь дней практики'],['s15','Сборка разбора'],['s16','Пейвол'],['plan','Увидели цену и форму оплаты'],['form','Выбрали тариф'],['paid','Оплата'],['book','Открыт платный разбор']]
 const extra=[['home','Главная страница'],['email','Оставили почту'],['s17','Проверка линий с пейвола'],['s18','Бесплатный разбор']]
 const num=n=>n.toLocaleString('ru-RU'),share=(a,b)=>{if(!b)return '–';const v=a/b*100;return (v&&v<10?v.toFixed(1).replace('.',','):Math.round(v))+'%'}
 let data
@@ -17,6 +17,8 @@ async function load(key){
   return
  }
  data=await r.json()
+ // s1~a is screen s1 seen by a visitor on side A of the first-screen test.
+ for(const r of data.rows)[r.screen,r.first='']=r.screen.split('~')
  save(key)
  try{localStorage.setItem('vespera.owner','1')}catch{}
  $('#login').hidden=true;$('#notice').textContent='';$('#data').hidden=false
@@ -31,22 +33,38 @@ function show(){
  if(chosen!=='*')sources[chosen]??=0
  $('#source').replaceChildren(new Option('Все источники','*'),...Object.entries(sources).sort((a,b)=>b[1]-a[1]).map(([k,n])=>new Option(k+' · '+num(n),k)))
  $('#source').value=chosen
- const count={}
- for(const r of period)if(chosen==='*'||r.source===chosen)count[r.screen]=(count[r.screen]||0)+r.n
+ const side=$('#first').value,mine=period.filter(r=>chosen==='*'||r.source===chosen)
+ const total=first=>{const c={};for(const r of mine)if(!first||r.first===first)c[r.screen]=(c[r.screen]||0)+r.n;return c}
+ const count=total(side)
+ compare(total('a'),total('b'))
+ // B scans the palm right after the first screen, so its screens go in another order.
+ // Both sides together have no single order, so nobody can be said to leave at a screen.
+ const mixed=!side&&mine.some(r=>r.first)
+ const path=side==='b'?[steps[0],...['s11','photo','s12'].map(id=>steps.find(x=>x[0]===id)),...steps.slice(1).filter(x=>!['s11','photo','s12'].includes(x[0]))]:steps
  const rows=path.map(([id,name],i)=>{
   const n=count[id]||0,next=path[i+1]
-  return {name,n,lost:next?Math.max(0,n-(count[next[0]]||0)):null}
+  return {name,n,lost:next&&!mixed?Math.max(0,n-(count[next[0]]||0)):null}
  })
  const base=rows[0].n,most=Math.max(1,...rows.map(r=>r.n))
  // A few visits say nothing about a screen, so name the worst one only from 30.
  const top=rows.filter(r=>r.n>=30&&r.lost).sort((a,b)=>b.lost-a.lost)[0]
  $('.totals').innerHTML=[['Начали квиз',num(base),''],['Дошли до пейвола',num(count.s16||0),share(count.s16||0,base)],['Оплатили',num(count.paid||0),share(count.paid||0,base)]].map(([a,b,c])=>`<div><b>${b}</b><small>${a}${c?' · '+c:''}</small></div>`).join('')
- $('#worst').textContent=top?`Больше всего уходит на экране «${top.name}»: ${num(top.lost)} из ${num(top.n)}, это ${share(top.lost,top.n)}.`:base?'Визитов пока мало. Худший экран покажу, когда на нём будет хотя бы 30.':'За этот период визитов нет.'
+ $('#worst').textContent=mixed?'У вариантов A и B разный порядок экранов. Чтобы увидеть, где уходят, выбери вариант в третьем списке.':top?`Больше всего уходит на экране «${top.name}»: ${num(top.lost)} из ${num(top.n)}, это ${share(top.lost,top.n)}.`:base?'Визитов пока мало. Худший экран покажу, когда на нём будет хотя бы 30.':'За этот период визитов нет.'
  $('#steps tbody').innerHTML=rows.map(r=>`<tr><td>${r.name}</td><td>${num(r.n)}</td><td>${share(r.n,base)}</td><td class="${r===top?'top':''}">${r.lost===null||!r.n?'–':num(r.lost)+' · '+share(r.lost,r.n)}</td></tr><tr class="bar" aria-hidden="true"><td colspan="4"><i style="width:${r.n/most*100}%"></i></td></tr>`).join('')
  $('#extra tbody').innerHTML=extra.map(([id,name])=>`<tr><td>${name}</td><td>${num(count[id]||0)}</td></tr>`).join('')
 }
 $('#login').onsubmit=e=>{e.preventDefault();const key=$('#login input').value.trim();if(key)load(key)}
-$('#period').onchange=$('#source').onchange=show
+// Reaching the price is the first common point where both sides asked the same questions.
+function compare(a,b){
+ $('#test').hidden=!(a.s1||b.s1)
+ const line=(name,x,y)=>`<tr><td>${name}</td>${[[a,x],[b,y||x]].map(([c,id])=>`<td>${num(c[id]||0)}${id==='s1'?'':' · '+share(c[id]||0,c.s1||0)}</td>`).join('')}</tr>`
+ $('#test tbody').innerHTML=line('Начали квиз','s1')+line('Прошли первый экран','s2','s11')+line('Сняли ладонь','photo')+line('Дошли до пейвола','s16')+line('Выбрали тариф','plan')+line('Оплатили','paid')
+ const need=400,na=a.s1||0,nb=b.s1||0,pa=(a.s16||0)/na,pb=(b.s16||0)/nb,p=((a.s16||0)+(b.s16||0))/(na+nb),z=(pb-pa)/Math.sqrt(p*(1-p)*(1/na+1/nb))
+ $('#verdict').textContent=Math.min(na,nb)<need?`Победителя выбирать рано: нужно хотя бы по ${need} стартов на вариант.`:
+  Math.abs(z)>=1.96?`До пейвола чаще доводит ${z>0?'B, ладонь':'A, планета'}: ${share(z>0?b.s16:a.s16,z>0?nb:na)} против ${share(z>0?a.s16:b.s16,z>0?na:nb)}. Это не случайность. Перед решением сравни и оплаты.`:
+  'Разницы между вариантами пока не видно.'
+}
+$('#period').onchange=$('#source').onchange=$('#first').onchange=show
 $('#exit').onclick=()=>{save('');location.reload()}
 const key=read()
 if(key)load(key);else $('#login').hidden=false

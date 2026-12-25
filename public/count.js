@@ -10,7 +10,7 @@
  window.countScreen=screen=>{
   if(off||seen.has(screen))return
   seen.add(screen)
-  fetch('/api/step',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({screen,from:window.visitSource}),keepalive:true}).catch(()=>{})
+  fetch('/api/step',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({screen,from:window.visitSource,first:window.firstScreen||undefined}),keepalive:true}).catch(()=>{})
  }
  // A refresh or a return from checkout continues a visit that is already counted.
  window.skipScreens=list=>list.forEach(x=>seen.add(x))

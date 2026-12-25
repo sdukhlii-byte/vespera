@@ -504,6 +504,11 @@ test('Screen counts are anonymous totals behind the owner key',async t=>{
  api=funnel(env,()=>Date.parse('2026-12-24T23:30:00Z')) // Totals survive a deploy.
  const data=await (await post('/api/funnel',{},auth(env.STATS_KEY))).json()
  assert.deepEqual(data,{today:'2026-12-25',rows:[{day:'2026-12-25',source:'facebook',screen:'s1',n:2},{day:'2026-12-25',source:'other',screen:'s2',n:1}]})
+ // Each side of the first-screen test is counted apart, and nothing else gets in.
+ await post('/api/step',{screen:'s1',from:'fb',first:'b'})
+ await post('/api/step',{screen:'s1',from:'fb',first:'x'})
+ const sides=(await (await post('/api/funnel',{},auth(env.STATS_KEY))).json()).rows.filter(r=>r.source==='fb').map(r=>r.screen+':'+r.n)
+ assert.deepEqual(sides,['s1:1','s1~b:1'])
  api=funnel({})
  assert.equal((await post('/api/funnel',{},auth(''))).status,503)
  // Every screen the site reports is known to the server and named on the funnel page.

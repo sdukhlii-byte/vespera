@@ -46,6 +46,8 @@ Meta: public/meta.js holds two pixels (1641050298066028, and 1013115991174937 sh
 
 /funnel.html shows how many visits reach each screen, by period and traffic source. funnel.mjs keeps daily totals in DATA_DIR/funnel.sqlite, with no visitor IDs. Set STATS_KEY (12 characters or more) to open the page. Counting works without it. Opening the page with the key stops counting visits from that browser. Days follow Madrid time. A new screen needs its name in funnel.mjs, a countScreen call and a label in public/funnel.js. Test visits made before the ads were moved once to the visits_tests table.
 
+First-screen test: half of new visitors get side B (chooseFirst in quiz.js), which opens with the hand from the ads, scans it first and then asks the questions. The side is kept in localStorage vespera.first.v1 and sent with every screen, stored as s1~a or s1~b. Open /quiz-palm?first=a or ?first=b to see a side. Members coming back for a new reading are not in the test. To end it, make chooseFirst return the winner.
+
 ## Domain and support
 
 Attach the chosen domain to the existing Railway service and publish the exact DNS records it supplies. Keep the existing hostname functional until all external links have migrated. The support mailbox must be configured at the mail provider separately. Publish its MX and DKIM records, maintain one SPF policy per sending domain, and verify alignment and DMARC with a round-trip test. Once support can receive and reply, set SUPPORT_EMAIL in Railway and deploy. This updates the library, privacy, terms and refund links. It does not configure outgoing mail or change Whop receipts. Update the external Whop listing and Software URL separately after verifying HTTPS.
