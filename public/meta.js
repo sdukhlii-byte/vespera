@@ -2,7 +2,7 @@
 // with Biblia Clara. cookies.js starts them when the visitor's
 // choice allows ads measurement. Only the events below are sent, never answers or photos.
 (()=>{
- const pixels=['1641050298066028','1013115991174937'],custom=['QuizComplete']
+ const pixels=['1641050298066028','1013115991174937','920686524434527'],custom=['QuizComplete']
  let on=false
  const cookie=name=>document.cookie.split('; ').find(v=>v.startsWith(name+'='))?.slice(name.length+1)
  window.metaStart=allowed=>{
