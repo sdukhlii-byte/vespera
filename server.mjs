@@ -12,6 +12,7 @@ const root = new URL("./public/", import.meta.url);
 const types = {
   ".html": "text/html; charset=utf-8",
   ".png": "image/png",
+  ".webp": "image/webp",
   ".svg": "image/svg+xml",
   ".css": "text/css; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -35,14 +36,14 @@ for (const entry of readdirSync(root, { withFileTypes: true })) {
   const raw = ext === ".html"
     ? Buffer.from(input.toString("utf8").replaceAll(defaultSupport, supportEmail))
     : input;
-  const compressed = [".bin", ".woff2"].includes(ext)
+  const compressed = [".bin", ".woff2", ".webp"].includes(ext)
     ? null
     : gzipSync(raw, { level: 5 });
   const etag = 'W/"' + createHash("sha256").update(raw).digest("hex") + '"';
   files.set("/" + entry.name, { raw, compressed, etag, type: types[ext] });
 }
 for (const name of [
-  "vespera-mail.png", "vespera.svg", "brand.css", "index.html", "quiz-palm.html", "cookies.js", "home.css", "moon.js",
+  "palm-ad.webp", "vespera-mail.png", "vespera.svg", "brand.css", "index.html", "quiz-palm.html", "cookies.js", "home.css", "moon.js",
   "style.css",
   "astro.js",
   "tz.js",
