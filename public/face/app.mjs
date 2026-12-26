@@ -146,7 +146,7 @@ const bar=(n,label='')=>`<div class="track" role="img" aria-label="Step ${n} of 
 const screens={
  // The same picture as in the ads: a face, the map on it, one promise, one button.
  start(){
-  view.innerHTML=filmStart(true)+`<div class="overline">3D face reading · Free scan</div><h1>You’re the last to know <em>what your face says.</em></h1><p>One selfie. We check 478 points, turn your face in 3D and find the one feature that speaks louder than the rest.</p>${btn('Scan my face &nbsp; →','selfie')}</div></section>`
+  view.innerHTML=filmStart(true)+`<div class="overline">3D face reading · Free scan</div><h1>You’re the last to know <em>what your face says.</em></h1><p>One selfie. 478 points. We find the one feature that speaks louder than the rest.</p>${btn('Scan my face &nbsp; →','selfie')}</div></section>`
   $('#film .brand').insertAdjacentHTML('afterend','<a class="link" href="/member.html">My Vespera</a>')
   useSample().then(()=>{if(screen==='start')endFilm=cinematic({face,points,geo,sample,intro:true})}).catch(()=>{})
  },
@@ -156,11 +156,11 @@ const screens={
  },
  selfie(){
   view.innerHTML=`<div class="intro">${tag('Eyes · Nose · Lips · Jaw')}<h1>One of them <em>speaks for you.</em></h1></div>
-  <div class="actions"><p>Your face gives off signals you never catch in a mirror. We check 478 points to find the loudest one.</p>
-  <small>Look straight ahead and don’t smile for it. Your resting face is the one people meet. The photo never leaves this device.</small>
+  <div class="actions"><p>Your face gives off signals you never catch in a mirror.</p>
+  <small>Look straight ahead, no smile.<br>Your photo stays on this device.</small>
   ${btn('Take my selfie &nbsp; →','upload')}<div id="msg" role="status"></div>
   ${answered()?'':btn('See it on her face first','sample','link')}${btn('← Back','back','link')}</div>`
-  stamp.textContent=sample?'Example · 3D face map':'Portrait ready ✓'
+  stamp.textContent=sample?'Example':''
   spin({photo:true})
   if(!face)useSample().then(()=>{if(screen==='selfie')spin({photo:true})}).catch(()=>{})
  },
@@ -171,7 +171,7 @@ const screens={
  mail(){
   const mark=lineMap(geo.values,loudest(geo.values).zone)
   view.innerHTML=`<h2>We found what <em>speaks for you.</em></h2>
-  <div class="loud sealed">${lock}<div>${tag('Your loudest feature')}<p aria-hidden="true">${mark.symbol}</p></div></div><p>Where should we keep it? We use your email to find your reading if you ever lose it.</p>
+  <div class="loud sealed">${lock}<div>${tag('Your loudest feature')}<p aria-hidden="true">${mark.symbol}</p></div></div><p>Leave your email, and we’ll find your reading if you ever lose it.</p>
   <input id="email" type="email" placeholder="Email address" aria-label="Email address" autocomplete="email" maxlength="96">
   ${btn('Show me my reading','email')}${btn('Skip','nomail','link')}<small>No newsletters. <a href="/privacy.html" target="_blank" rel="noopener">Privacy</a></small>`
   const box=$('#email'),next=$('[data-act=email]')
@@ -194,24 +194,24 @@ function saveEmail(){
 const lock='<svg class="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>'
 function firstPage(){
  const p=preview(geo.values,situation(),reply)
- return {p,html:`<div class="pageOne"><div class="lens">${seal(p.symbol.number)}<span>Eyes · ${topics[topic]}<strong>${p.symbol.symbol}</strong></span></div><p>${p.insight}</p><em>${p.turn}</em><small>${p.observation}</small></div>`}
+ return {p,html:`<div class="pageOne"><div class="lens">${seal(p.symbol.number)}<span>Eyes · ${topics[topic]}<strong>${p.symbol.symbol}</strong></span></div><p>${p.insight}</p><em>${p.turn}</em></div>`}
 }
 // The sample portrait shows how it works. A reading is only ever sold for the buyer's own face.
 function samplePrice(){
  const {html}=firstPage()
- spin({photo:true});stamp.textContent='Sample · Her face'
+ spin({photo:true});stamp.textContent='Example'
  view.innerHTML=tag('That was her face')+`<h2>Yours has <em>its own loudest feature.</em></h2>${html}<p>6,561 combinations, and you’ve only seen hers. Your answers are saved, so it takes one selfie.</p>${btn('Take my selfie &nbsp; →','upload')}<div id="msg" role="status"></div>${btn('Change my answers','q1','link')}${btn('↻ Replay the scan','replay','link')}${policies}`
  count('sample')
 }
 async function offer(){
  const {p,html}=firstPage(),mine=facts(),n=mine.moment,loud=loudest(geo.values),mark=lineMap(geo.values,loud.zone)
  const [seen,taken]=wrong===null?[]:firstRead(wrong,mouth)
- spin();stamp.textContent=points.length===68?'Your face':'Your face · 3D'
+ spin();stamp.textContent=''
  const shell=body=>`${tag('The first page of your reading')}<h2>${headlines[wrong]||'Your face speaks first. <em>Here’s what it says.</em>'}</h2>
- <div class="loud">${seal(mark.number)}<div>${tag('Your loudest feature')}<p>Your ${features[loud.zone].toLowerCase()}. <em>${mark.symbol}.</em></p><small>Out of 12 proportions, this one is furthest from the middle: ${loud.line}. What people do with that signal starts on page ${5+2*loud.zone}.</small></div>${lock}</div>
+ <div class="loud">${seal(mark.number)}<div>${tag('Your loudest feature')}<p>Your ${features[loud.zone].toLowerCase()}. <em>${mark.symbol}.</em></p><small>${loud.line[0].toUpperCase()+loud.line.slice(1)}. Page ${5+2*loud.zone} tells you what people make of it.</small></div>${lock}</div>
  ${seen?`<div class="firstRead">${tag('What they see first')}<p>${seen}</p><em>${taken}</em></div>`:''}
  <section id="plans"><div class="planCard"><h3>Read what your face <em>has been telling people.</em></h3>
- <dl class="rhythm"><div><dt>Today</dt><dd><b>All 40 pages.</b> What your loudest feature gives away, what the other three add, what people get wrong, the moment it turns, and a letter to you.</dd></div>
+ <dl class="rhythm"><div><dt>Today</dt><dd><b>All 40 pages.</b> What your loudest feature gives away, what people get wrong, and a letter to you.</dd></div>
  <div><dt>This week</dt><dd><b>Seven small moves,</b> one a day, for “${momentText(n)}”.</dd></div>
  <div><dt>Every Monday</dt><dd><b>A new practice</b> from your own pages.</dd></div>
  <div><dt>Each renewal</dt><dd><b>Another 40 pages.</b> Your palm read with your birth chart, or your face in a new moment.</dd></div></dl>
@@ -219,17 +219,16 @@ async function offer(){
  <div class="more">${html}<div class="runs">${tag('The sentence your book is built on')}<p>${faceThread(mine)}</p></div></div>
  <section class="inside">${tag('Still sealed')}${p.rows.map((v,i)=>{const m=lineMap(geo.values,i);return `<div class="row r${i}">${seal(m.number)}<span><small>${features[i]} · ${m.symbol}${i===loud.zone?' · <b>Loudest</b>':''}</small>${v}</span>${lock}</div>`}).join('')}</section>
  <section class="answers"><h2>Good questions</h2>
- <details><summary>Is this real?</summary>The first glance is. In a 2006 Princeton study, people judged faces after a tenth of a second, and more time mostly made them surer. The reading is something else. An old Chinese tradition, Mian Xiang, ties each feature to a part of life. We turned that into 36 symbols and set yours against your answers. It won’t tell you who you are. It gives you something to argue with.</details>
- <details><summary>How do you find the loudest feature?</summary>From 478 points we work out 12 proportions, three for each feature. The one that sits furthest from the middle of our scale is the loudest. It says nothing about looks.</details>
- <details><summary>How is this about me?</summary>Each feature has nine possible symbols, which makes 6,561 combinations of four. Your scan picks one, and your answers set the story.</details>
- <details><summary>How do I open my 40 pages?</summary>They open by themselves right after you pay. You also get a key that opens My Vespera on any other device. Pages with your portrait stay in this browser, so download the PDF to keep them.</details>
- <details><summary>What am I paying for after the first week?</summary>Another 40-page reading each time your plan renews. You choose it: your palm with your birth chart, or your face in a new moment. Between readings you have a new practice every Monday and your library.</details>
- <details><summary>How do I cancel?</summary>Open Whop Orders and cancel before the next renewal. You keep access until the end of the period you paid for, and your PDFs for good.</details>
- <details><summary>Who sees my photo?</summary>Nobody but you. It stays on this device, and so do the pages with your face on them. Your reading is written by AI from your answers and 13 shape categories and your loudest feature, never from the photo.</details></section>
+ <details><summary>Is this real?</summary>The first glance is. In a 2006 Princeton study, a tenth of a second was enough for people to judge a face. The reading comes from Mian Xiang, an old Chinese tradition that ties each feature to a part of life. It won’t tell you who you are. It gives you something to argue with.</details>
+ <details><summary>How do you find my loudest feature?</summary>From 478 points we work out 12 proportions. The one furthest from the middle of our scale is the loudest. It says nothing about looks.</details>
+ <details><summary>How do I open my 40 pages?</summary>They open right after you pay. You also get a key for your other devices. Pages with your portrait stay in this browser, so download the PDF to keep them.</details>
+ <details><summary>What do I get after the first week?</summary>Another 40-page reading with each renewal: your palm with your birth chart, or your face in a new moment. And a new practice every Monday.</details>
+ <details><summary>How do I cancel?</summary>In Whop Orders, before the next renewal. You keep access until the end of the period you paid for, and your PDFs for good. If your wallet says “free trial”, that’s how it labels the first week. Its price is ${price.first}.</details>
+ <details><summary>Who sees my photo?</summary>Nobody but you. AI writes your reading from your answers and the shapes of your features, never from the photo.</details></section>
  ${btn('↻ Replay my scan','replay','link')}${btn('Change my answers','q1','link')}${btn('Change photo','selfie','link')}${policies}`
  const live=await available
  if(screen!=='price'||sample)return
- view.innerHTML=shell(live?`${planHTML}<p class="fine">Only ${price.first} today, tax included. Your wallet may call this week a “free trial”. The ${price.first} is its full price. Your plan renews until you cancel. <a href="/terms.html#cancel" target="_blank" rel="noopener">It’s done online</a>, no calls.</p>
+ view.innerHTML=shell(live?`${planHTML}<p class="fine">Tax included. <a href="/terms.html#cancel" target="_blank" rel="noopener">Cancel online</a> anytime.</p>
  <p class="fine">By paying you agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms</a> and <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>, and confirm you’re 18+. Not available in Pennsylvania.</p>`:'<p class="fine">New memberships are paused for now. Your scan is still yours.</p>')
  if(notice){$('#saleError')?.append(notice);notice=''}
  if(!live)return
@@ -247,7 +246,7 @@ let order=null,notice=''
 
 // Writing and opening the book: for a buyer, and for a member with a new period.
 async function opening(){
- stamp.textContent='Four features mapped ✓'
+ stamp.textContent=''
  spin()
  view.innerHTML=`<h2>Your reading <em>is opening</em></h2><p id="bookStatus" role="status" class="waiting">${order?'Confirming your payment…':'Getting ready…'}</p><div id="ready"></div>`
  const key=enter||await order
@@ -286,7 +285,7 @@ async function write(key){
   count('book')
   // A refresh from here belongs in My Vespera. The scan is no longer in this tab.
   history.replaceState({book:true},'')
-  view.innerHTML=`<h2>Your reading, <em>all 40 pages</em></h2>${btn('Open my reading','read')}<p>${saved?'It’s saved in My Vespera in this browser. Download the PDF inside to keep it for good.':'This browser could not save the illustrations. Download the PDF to keep them. Your chapters are in My Vespera.'}</p>
+  view.innerHTML=`<h2>Your reading, <em>all 40 pages</em></h2>${btn('Open my reading','read')}<p>${saved?'Saved in My Vespera in this browser. Download the PDF to keep it for good.':'This browser could not save the illustrations. Download the PDF to keep them. Your chapters are in My Vespera.'}</p>
   <a class="link" href="/member.html">Open My Vespera</a><details class="onOther"><summary>Read it on another device</summary><p>Open My Vespera there and paste this key.</p><p><code></code></p>${btn('Copy key','copy','link')}</details>${policies}`
   $('code').textContent=key
   readBook=()=>Reading.open(book)
@@ -311,7 +310,7 @@ function go(to,replace=false,pop=false){
  if(['start','selfie','wrong','q1','q2','q3','mail','price'].includes(to)&&!(to==='price'&&sample))count(to)
  // Three answers and the visitor's own face. Someone who began with the sample gets here later.
  if(['mail','price'].includes(to)&&!sample&&!backFromWhop)track('QuizComplete')
- stamp.textContent=(sample?'Sample · ':'')+'Portrait ready ✓'
+ stamp.textContent=sample?'Example':''
  // Each question lights another feature.
  if(face&&/^q/.test(to))lit(to[1]-1)
  if(to==='mail')spin()

@@ -44,6 +44,15 @@ for (const folder of ["", "face/", "face/cpu/"]) for (const entry of readdirSync
   const etag = 'W/"' + createHash("sha256").update(raw).digest("hex") + '"';
   files.set("/" + folder + entry.name, { raw, compressed, etag, type: types[ext] });
 }
+// The modules and styles of the face quiz only work as one set. The page asks for them in a
+// folder named after their content, so a browser can never mix two releases.
+const faceSet = [...files].filter(([name]) => /^\/face\/[\w.-]+\.(mjs|css)$/.test(name));
+const faceBuild = createHash("sha256").update(faceSet.map(([name, file]) => name + file.etag).join()).digest("hex").slice(0, 12);
+{
+  const page = files.get("/quiz-face.html");
+  const raw = Buffer.from(page.raw.toString("utf8").replaceAll("/face/BUILD", "/face/" + faceBuild));
+  files.set("/quiz-face.html", { ...page, raw, compressed: gzipSync(raw, { level: 5 }), etag: 'W/"' + createHash("sha256").update(raw).digest("hex") + '"' });
+}
 for (const name of [
   "palm-ad.webp", "palm-map.webp", "vespera-mail.png", "vespera.svg", "brand.css", "index.html", "quiz-palm.html", "cookies.js", "home.css", "moon.js",
   "style.css",
@@ -88,10 +97,16 @@ const server = createServer((req, res) => {
   if (path === "/quiz-face/" || path === "/quiz-face.html") {
     return res.writeHead(308,{Location:"/quiz-face"+req.url.slice(path.length)}).end()
   }
-  const file = files.get(path === "/quiz-face" ? "/quiz-face.html" : path === "/" ? "/index.html" : path === "/quiz-palm" ? "/quiz-palm.html" : path);
+  if (path === "/face/build") {
+    return res.writeHead(200,{"Content-Type":"text/plain","Cache-Control":"no-store"}).end(faceBuild)
+  }
+  // A page from an older release asks for a set that is gone: it reloads itself (quiz-face.html).
+  const [, build, part] = /^\/face\/([0-9a-f]{12})\/([\w.-]+\.(?:mjs|css))$/.exec(path) || [];
+  if (build && build !== faceBuild) return res.writeHead(404,{"Cache-Control":"no-store"}).end("Not found");
+  const file = files.get(build ? "/face/" + part : path === "/quiz-face" ? "/quiz-face.html" : path === "/" ? "/index.html" : path === "/quiz-palm" ? "/quiz-palm.html" : path);
   if (!file) return res.writeHead(404).end("Not found");
   res.setHeader("Content-Type", file.type);
-  res.setHeader("Cache-Control", "public, no-cache");
+  res.setHeader("Cache-Control", build ? "public, max-age=31536000, immutable" : "public, no-cache");
   res.setHeader("ETag", file.etag);
   res.setHeader("Vary", "Accept-Encoding");
   if (req.headers["if-none-match"] === file.etag)

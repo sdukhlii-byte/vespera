@@ -21,7 +21,7 @@ export const filmStart=intro=>`<section id="film" class="${intro?'welcome':''}" 
 export const filmHTML=filmStart(false)+`
 <div class="overline" aria-live="polite"></div><div class="chapter"></div><div class="caption"></div>
 <div class="ask" hidden></div><div class="timeline">${labels.map((v,i)=>'<button data-cut="'+i+'"><i><b></b></i>'+v+'</button>').join('')}</div>
-<div class="controls"><span id="coords"></span><button id="pause" aria-label="Pause animation">Ⅱ</button><span id="clock"></span></div>
+<div class="controls"><button id="pause" aria-label="Pause animation">Ⅱ</button></div>
 </div></section>`
 export function cinematic({face,points,geo,sample,finish,replaying,stops=[],intro=false}){
  // The first screen loops two scenes: the map on the photo, then the turned head.
@@ -83,7 +83,7 @@ export function cinematic({face,points,geo,sample,finish,replaying,stops=[],intr
    idx=slot;yaw=null;prev=cam||target(n,0);phaseStart=time
    root.style.setProperty('--beam',col)
    if(!intro){
-   q('.overline').textContent=depth?points.length+(low?' POINTS':' POINTS   /   3D'):active?'0'+n+' / 04   ✦   '+names[z]:n===0?points.length+' POINTS':'YOUR FACE, MAPPED'
+   q('.overline').textContent=depth?(low?'YOUR FACE':'YOUR FACE IN 3D'):active?'0'+n+' / 04   ✦   '+names[z]:n===0?'READING YOUR FACE':'YOUR FOUR SYMBOLS'
    q('.chapter').textContent=depth?low?'The face they meet':'The angle you never see':active?maps[z].symbol:steps[n][0]
    if(!reduced)q('.chapter').animate([{opacity:0,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:480,easing:'ease-out'})
    bars.forEach((b,i)=>b.setAttribute('aria-current',i===slot?'step':'false'))
@@ -160,7 +160,6 @@ export function cinematic({face,points,geo,sample,finish,replaying,stops=[],intr
  ctx.beginPath();ctx.arc(0,0,r+1,-1.57,-1.57+t*Math.PI*2);stroke(col,1.25)
  ctx.restore()
  bars.forEach((b,i)=>b.firstChild.firstChild.style.transform='scaleX('+clamp((time-cuts[i])/(cuts[i+1]-cuts[i]))+')')
- if(!intro)q('#clock').textContent=String(Math.floor(time/1000)).padStart(2,'0')+'s / '+Math.round(cuts.at(-1)/1000)+'s'
  }
  function tick(now){
  if(dead||paused)return
@@ -196,12 +195,11 @@ export function cinematic({face,points,geo,sample,finish,replaying,stops=[],intr
  pause.onclick=toggle
  // Skip goes to the next question, and after the last one to the end.
  root.addEventListener('skip',()=>{if(held)return;if(paused)toggle();if(!stops.length)return finish();time=cuts[stops[0].at];last=0})
- if(!intro)q('#coords').textContent=(sample?'Sample · ':'')+points.length+' points'
 
  document.documentElement.classList.add('cinema')
- document.querySelectorAll('header,footer,figure').forEach(e=>e.inert=true)
+ document.querySelectorAll('header,figure').forEach(e=>e.inert=true)
  if(!intro)pause.focus({preventScroll:true})
  window.addEventListener('keydown',key);window.addEventListener('resize',resize)
  dims();paint();raf=requestAnimationFrame(tick)
- return ()=>{dead=true;cancelAnimationFrame(raf);window.removeEventListener('resize',resize);window.removeEventListener('keydown',key);document.documentElement.classList.remove('cinema');document.querySelectorAll('header,footer,figure').forEach(e=>e.inert=false)}
+ return ()=>{dead=true;cancelAnimationFrame(raf);window.removeEventListener('resize',resize);window.removeEventListener('keydown',key);document.documentElement.classList.remove('cinema');document.querySelectorAll('header,figure').forEach(e=>e.inert=false)}
 }

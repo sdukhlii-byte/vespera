@@ -31,6 +31,11 @@ test("Vespera HTTP and client assets", { timeout: 15000 }, async (t) => {
     const html=await (await get(path)).text()
     assert.ok(html.includes('rel="icon" href="/vespera.svg"') && html.includes('/brand.css'))
   }
+  // The face quiz loads its files as one set, and an old set is refused rather than mixed.
+  const build=await (await get('/face/build')).text(),facePage=await (await get('/quiz-face')).text()
+  assert.match(build,/^[0-9a-f]{12}$/);assert.ok(facePage.includes('src="/face/'+build+'/app.mjs"')&&facePage.includes('/face/'+build+'/face.css')&&!facePage.includes('BUILD'))
+  const part=await get('/face/'+build+'/mask.mjs');assert.equal(part.status,200);assert.match(part.headers.get('cache-control'),/immutable/)
+  assert.equal((await get('/face/000000000000/app.mjs')).status,404)
   const landing=await home.text()
   assert.match(landing,/href="\/quiz-palm"/)
   assert.match(landing,/href="\/member.html"/)
