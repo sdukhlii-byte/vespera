@@ -52,6 +52,9 @@ let paid = false;
 // B opens with the hand from the ads and scans it first. Everyone else keeps A's order.
 const firstStorage = "vespera.first.v1";
 let scanFirst = false;
+// Paused on 26 Dec 2026: everyone opens on A, and these visits carry no side, so the
+// numbers of the test stay as they were. A visit already under way keeps its side.
+const testRunning = false;
 const scanOrder = [1, 11, 12, 2, 3, 4, 5, 6, 7, 8, 9, 10, 13, 14, 15, 16, 17, 18];
 const at = (n) => (scanFirst ? scanOrder.indexOf(n) : n - 1);
 function chooseFirst() {
@@ -59,7 +62,11 @@ function chooseFirst() {
   if (!again) {
     try { side = localStorage.getItem(firstStorage) || ""; } catch {}
     if (/^[ab]$/.test(checkoutReturn.get("first") || "")) side = checkoutReturn.get("first");
-    else if (!/^[ab]$/.test(side)) side = backFromWhop ? "" : crypto.getRandomValues(new Uint8Array(1))[0] & 1 ? "b" : "a";
+    else if (!testRunning) {
+      window.firstScreen = /^[ab]$/.test(side) && (backFromWhop || history.state?.step > 1) ? side : "";
+      scanFirst = window.firstScreen === "b";
+      return;
+    } else if (!/^[ab]$/.test(side)) side = backFromWhop ? "" : crypto.getRandomValues(new Uint8Array(1))[0] & 1 ? "b" : "a";
     try { if (side) localStorage.setItem(firstStorage, side); } catch {}
   }
   scanFirst = side === "b";

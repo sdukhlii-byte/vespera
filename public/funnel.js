@@ -60,9 +60,9 @@ function compare(a,b){
  const line=(name,x,y)=>`<tr><td>${name}</td>${[[a,x],[b,y||x]].map(([c,id])=>`<td>${num(c[id]||0)}${id==='s1'?'':' · '+share(c[id]||0,c.s1||0)}</td>`).join('')}</tr>`
  $('#test tbody').innerHTML=line('Начали квиз','s1')+line('Прошли первый экран','s2','s11')+line('Сняли ладонь','photo')+line('Дошли до пейвола','s16')+line('Увидели цену','plan')+line('Поставили галочку','form')+line('Оплатили','paid')
  const need=400,na=a.s1||0,nb=b.s1||0,pa=(a.s16||0)/na,pb=(b.s16||0)/nb,p=((a.s16||0)+(b.s16||0))/(na+nb),z=(pb-pa)/Math.sqrt(p*(1-p)*(1/na+1/nb))
- $('#verdict').textContent=Math.min(na,nb)<need?`Победителя выбирать рано: нужно хотя бы по ${need} стартов на вариант.`:
+ $('#verdict').textContent='На паузе с 26 декабря: все новые видят A. Здесь только визиты до паузы. '+(Math.min(na,nb)<need?`Победителя выбирать рано: нужно хотя бы по ${need} стартов на вариант.`:
   Math.abs(z)>=1.96?`До пейвола чаще доводит ${z>0?'B, ладонь':'A, планета'}: ${share(z>0?b.s16:a.s16,z>0?nb:na)} против ${share(z>0?a.s16:b.s16,z>0?na:nb)}. Это не случайность. Перед решением сравни и оплаты.`:
-  'Разницы между вариантами пока не видно.'
+  'Разницы между вариантами пока не видно.')
 }
 $('#period').onchange=$('#source').onchange=$('#first').onchange=show
 $('#exit').onclick=()=>{save('');location.reload()}
