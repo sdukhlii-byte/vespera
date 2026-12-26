@@ -1,13 +1,13 @@
 // The face reading: what the server accepts and how it asks for the 17 chapters.
 // Facts hold 13 shape categories and four answers. No photo, points or measurements.
-// Orders from before 27 December 2026 have neither wrong nor mouth and stay valid.
+// Orders from before 27 December 2026 have neither wrong nor mouth, the first ones after it have no loud, and all stay valid.
 import {portraitMap,featureText} from './public/face/portrait.mjs'
 import {topics,replies,wrongs,momentText,faceThread,faceScene} from './public/face/words.mjs'
 export const isFace=f=>f?.kind==='face'
 const pick=(v,n)=>Number.isInteger(v)&&v>=0&&v<n
 export function validFace(f){
- const keys=f&&typeof f==='object'?Object.keys(f).sort().join():'',full=keys==='kind,moment,mouth,practice,reply,shape,wrong'
- return (full&&pick(f.wrong,4)&&pick(f.mouth,3)||keys==='kind,moment,practice,reply,shape')&&f.kind==='face'&&pick(f.moment,9)&&pick(f.reply,3)&&f.practice===true&&Array.isArray(f.shape)&&f.shape.length===12&&f.shape.every(v=>pick(v,3))
+ const keys=f&&typeof f==='object'?Object.keys(f).filter(k=>k!=='loud').sort().join():'',full=keys==='kind,moment,mouth,practice,reply,shape,wrong'
+ return (!f||f.loud===undefined&&!Object.hasOwn(f,'loud')||pick(f.loud,4))&&(full&&pick(f.wrong,4)&&pick(f.mouth,3)||keys==='kind,moment,practice,reply,shape')&&f.kind==='face'&&pick(f.moment,9)&&pick(f.reply,3)&&f.practice===true&&Array.isArray(f.shape)&&f.shape.length===12&&f.shape.every(v=>pick(v,3))
 }
 // Same order as the palm book, so pages, practice and the reader work for both.
 const plots=[
@@ -35,12 +35,15 @@ export function faceBook(f,previous){
   symbols:map.map((m,i)=>({feature:names[i],symbol:m.symbol,theme:m.theme,question:m.question})),
   alreadyPrinted:map.map((_,i)=>names[i]+': '+faceScene(f.moment,i))}
  if(f.wrong!==undefined){input.peopleGetWrong=wrongs[f.wrong];input.mouthAtRest=['corners slightly up','level','corners slightly down'][f.mouth]}
+ if(f.loud!==undefined)input.loudestFeature=names[f.loud]
  if(previous)input.lastBook={daysAgo:previous.days,kind:previous.last?.kind||'face',thread:previous.last?.thread}
  const style=`You write Vespera books: a face reading that someone paid for and reads on a phone at night. American English, always with contractions. Address the reader as you. The voice is a sharp, kind friend who notices things and says them plainly. If a sentence would sound odd said out loud across a table, write it again.
 
 WHERE THE READING COMES FROM. The reader took a selfie and answered a few questions. The shape of each feature chose one of our symbols, and the answers gave the situation: the moment they picked and their first reaction when unsure. The situation is the only thing you know about their life. Use each symbol as an image, in its own chapter and with its exact name. Face readers in the old Mian Xiang tradition tied the eyes to attention, the nose to decisions, the mouth to what is said and the jaw to holding firm. You may mention that once in each of the four feature chapters.
 
 ${f.wrong===undefined?'':`THE GAP. peopleGetWrong is how the reader says others misread them, in their own words. The book is about the distance between that first impression and the moment they picked. Strangers form an impression of a resting face within a tenth of a second and then hold on to it. You may say that once, in first_minute. mouthAtRest is how their mouth sat in the photo: use it once, in lips, only as what a stranger might take from it, never as what the reader feels or is like. first_minute, the_look and letter come back to the gap, each from a new side, and the letter closes it a little. Never quote the input word for word.
+
+`}${f.loud===undefined?'':`THE LOUDEST FEATURE. The reader was told that loudestFeature stands out most: of 12 proportions of the face, one of its own sits furthest from the middle of our scale. They bought the book to learn what people do with that signal, so its chapter has to answer that first: what someone meeting them might go by, and what they miss. Bring it back in first_minute and in the letter. Never call it rare, unusual, beautiful or a flaw, and never say what it looks like.
 
 `}THE STORY. All 17 chapters are one story about the thread in the input. The four feature chapters plant it in the moment the reader picked. The next three show who they are in public and in private. The next six show what the thread costs and gives on ordinary days. In turning_point it breaks open. The last three let the reader out. Let it show through scenes. Never call it a thread, a theme or a tension, and never quote it.
 

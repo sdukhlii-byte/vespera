@@ -843,13 +843,13 @@ test('An empty balance is recognised in one request per part',async()=>{
  assert.equal(asked,3)
 })
 
-const shape=[2,1,2,0,1,1,2,1,0,1,1,1],faceFacts={kind:'face',moment:0,reply:1,shape,practice:true,wrong:2,mouth:1}
+const shape=[2,1,2,0,1,1,2,1,0,1,1,1],faceFacts={kind:'face',moment:0,reply:1,shape,practice:true,wrong:2,mouth:1,loud:3}
 test('Face facts hold categories and answers, nothing else',async()=>{
  const {validFacts}=await import('./reports.mjs')
  assert.equal(validFacts(faceFacts),true)
  // An order paid before the fourth question still opens.
- const {wrong,mouth,...old}=faceFacts;assert.equal(validFacts(old),true);assert.equal(validFacts({...old,wrong}),false)
- for(const bad of [{photo:'x'},{values:[1.1]},{moment:9},{reply:-1},{shape:shape.slice(1)},{shape:[...shape.slice(1),3]},{practice:false},{kind:'palm'},{shape:shape.map(String)},{wrong:4},{mouth:3},{mouth:undefined}])
+ const {wrong,mouth,loud,...old}=faceFacts;assert.equal(validFacts({...old,wrong,mouth}),true);assert.equal(validFacts(old),true);assert.equal(validFacts({...old,wrong}),false)
+ for(const bad of [{photo:'x'},{values:[1.1]},{moment:9},{reply:-1},{shape:shape.slice(1)},{shape:[...shape.slice(1),3]},{practice:false},{kind:'palm'},{shape:shape.map(String)},{wrong:4},{mouth:3},{mouth:undefined},{loud:4},{loud:undefined}])
   assert.ok(!validFacts({...faceFacts,...bad}),JSON.stringify(bad))
 })
 test('Every moment has its own thread, headline and texts, and paid pages never repeat the free ones',async()=>{
@@ -883,7 +883,7 @@ test('A face book is written from categories and answers, and hands its idea to 
  assert.equal(chapters[15].week.length,7);assert.equal(chapters[16].thread,'You’re waiting for a sentence you could ask for.')
  const input=JSON.parse(requests[0].input)
  assert.equal(input.moment,'I keep rereading a message')
- assert.deepEqual([input.peopleGetWrong,input.mouthAtRest],['They think I’m sure of myself','level']);assert.match(requests[0].instructions,/THE GAP/)
+ assert.deepEqual([input.peopleGetWrong,input.mouthAtRest],['They think I’m sure of myself','level']);assert.equal(input.loudestFeature,'Jaw');assert.match(requests[0].instructions,/THE GAP/)
  assert.doesNotMatch(requests[0].input,/shape|eye width|\d\.\d|photo/)
  assert.match(requests[0].instructions,/Never describe or judge how the reader looks/)
  // Palm after face, and the reverse.

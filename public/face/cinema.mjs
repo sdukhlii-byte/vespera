@@ -6,12 +6,12 @@ const clamp=t=>Math.max(0,Math.min(1,t)),ease=t=>clamp(t)**3*(10+clamp(t)*(-15+6
 const scenes=[0,2600,7200,9700,12200,14700,17200,19600],gold='#ffdbac'
 const labels=['Map','3D','Eyes','Nose','Lips','Jaw','Reveal']
 const steps=[
- ['Finding your face','Every point follows your photo'],
+ ['Looking for your signals','478 points, one by one'],
  ['The eye line','They look here first','How far apart','How the corners sit'],
  ['The nose line','The way you’re facing','How it widens','The space above your lip'],
  ['The lip line','What it says when you’re quiet','Where the corners rest','Top against bottom'],
  ['The jaw line','Where a “no” lives','Cheek to jaw','Nose to chin'],
- ['Four symbols, one face','Now, what’s behind it?']]
+ ['One of them is louder','Four quick questions, then you’ll see which']]
 export const filmStart=intro=>`<section id="film" class="${intro?'welcome':''}" role="dialog" aria-modal="true" aria-label="${intro?'Welcome to Vespera':'Animated face map'}">
 <canvas id="haze"></canvas><canvas id="lens" aria-label="${intro?'Sample':'Your'} portrait with animated landmarks"></canvas>
 <div class="shade"></div>
@@ -67,12 +67,12 @@ export function cinematic({face,points,geo,sample,finish,replaying,intro=false})
    root.style.setProperty('--beam',col)
    if(!intro){
    q('.overline').textContent=depth?points.length+(low?' POINTS':' POINTS   /   3D'):active?'0'+n+' / 04   ✦   '+names[z]:n===0?points.length+' POINTS':'YOUR FACE, MAPPED'
-   q('.chapter').textContent=depth?low?'The face they meet':'The angle you never see':active?maps[z].symbol:steps[n][0]
+   q('.chapter').textContent=depth?low?'The face they meet':'The angle you never see':active?maps[z].symbol:replaying&&n===5?'Four symbols, one face':steps[n][0]
    if(!reduced)q('.chapter').animate([{opacity:0,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:480,easing:'ease-out'})
    bars.forEach((b,i)=>b.setAttribute('aria-current',i===slot?'step':'false'))
    }
  }
- const caption=depth&&low?'Before you say a word':depth?(paused?'Drag to turn it':'Your own face, turned'):active?t>.76?maps[z].theme:steps[n][1+Math.min(2,Math.floor(t*4))]:n===0?steps[0][1]:replaying?'Back to your reading':steps[5][1]
+ const caption=depth&&low?'Before you say a word':depth?(paused?'Drag to turn it':'Everyone else sees it every day'):active?t>.76?maps[z].theme:steps[n][1+Math.min(2,Math.floor(t*4))]:n===0?(low?'Point by point':steps[0][1]):replaying?'Back to your reading':steps[5][1]
  if(!intro&&q('.caption').textContent!==caption)q('.caption').textContent=caption
  const goal=target(n,depth?1:t),blend=reduced?1:ease((time-phaseStart)/1050)
  cam=goal.map((v,i)=>mix(prev[i],v,blend))
@@ -100,10 +100,7 @@ export function cinematic({face,points,geo,sample,finish,replaying,intro=false})
  aura.addColorStop(0,'#5d3b52');aura.addColorStop(.62,'#2c1a32');aura.addColorStop(1,'#0c081500')
  ctx.fillStyle=aura;ctx.fillRect(0,0,w,h)
  const swing=depth?.62*Math.sin(2*Math.PI*(t*.92+.04)):.5*Math.sin(2*Math.PI*t*.8),angle=yaw??(reduced?.3:swing)
- const side=Math.min(w,(bottomY-topY)*1.02),tall=bottomY-topY
- // Until the light has crossed, the left part is still the photo.
- const wipe=depth&&!reduced?1.15-2.3*ease((t-.16)/.5):null
- bust(ctx,scan,{x:(w-side)/2,y:topY,w:side,h:tall,angle,split:wipe!==null&&wipe>-1.1?wipe:null,web:depth?0:.4,fill:.8,detail:Math.min(1.4,Math.max(.8,360/side))})
+ bust(ctx,scan,{x:w*.05,y:topY,w:w*.9,h:bottomY-topY,angle,t:reduced?.45:t,fill:.84})
  ctx.restore()
  }
  if(depth||n===5)surface();else{

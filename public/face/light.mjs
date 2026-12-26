@@ -1,6 +1,6 @@
 // How a face is shown everywhere: the photo lit where we look, a fine mesh of our own points,
-// and the 3D head. One warm color, no outlines drawn around the features.
-import {sculpt} from './sculpture.mjs'
+// and the mask of dots. One warm color, no outlines drawn around the features.
+import {mask} from './mask.mjs'
 export const glow='#ffe3bd'
 // The points that make up each feature: eyes with brows, nose, lips, jaw.
 export const contours=low=>low?[
@@ -14,19 +14,12 @@ export const contours=low=>low?[
  [[61,185,40,39,37,0,267,269,270,409,291,375,321,405,314,17,84,181,91,146,61],[78,191,80,81,82,13,312,311,310,415,308,324,318,402,317,14,87,178,88,95,78]],
  [[234,93,132,58,172,136,150,149,176,148,152,377,400,378,379,365,397,288,361,323,454]]]
 const box=ps=>{const X=ps.map(p=>p[0]),Y=ps.map(p=>p[1]),a=Math.min(...X),b=Math.max(...X),c=Math.min(...Y),d=Math.max(...Y);return [(a+b)/2,(c+d)/2,b-a,d-c]}
-// The turned head inside a rectangle: photo and bronze, split by a line of light, with or
-// without the mesh. Phones that find only 68 points have no surface to turn, so they
-// get the lit photo with its mesh.
-const sheets=new Map()
-export function bust(g,scan,{x,y,w,h,angle=0,tilt=0,photo=0,split=null,web=0,fill=.82,detail=1,key=-.55}){
- if(scan.points.length!==68){
-  const W=Math.round(w*detail),H=Math.round(h*detail),name=W+'x'+H
-  if(!sheets.has(name)){if(sheets.size>6)sheets.clear();sheets.set(name,document.createElement('canvas'))}
-  g.save();g.imageSmoothingQuality='high'
-  g.drawImage(sculpt(scan,{w:W,h:H,angle,tilt,photo,split,web,fill,key,out:sheets.get(name)}),x,y,w,h);g.restore()
-  return
- }
- portrait(g,scan,{x,y,w,h,shade:.5,web:w>150})
+// The mask of dots inside a rectangle. Phones that find only 68 points have no surface to
+// turn, so they get the lit photo with its mesh.
+export function bust(g,scan,{x,y,w,h,fill=.9,...look}){
+ if(scan.points.length===68)return portrait(g,scan,{x,y,w,h,shade:.5,web:w>150})
+ const [,,bw,bh]=region(scan,-1)
+ mask(g,scan,{x:x+w/2,y:y+h/2,size:Math.min(w*fill,h*fill/(1.12*bh/bw)),...look})
 }
 // Which part of the face a zone covers: center and size on the 1000 x 1040 stage.
 export function region({points,geo},zone){
