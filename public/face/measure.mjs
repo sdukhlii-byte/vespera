@@ -33,3 +33,16 @@ export function local(v){
  'Your lip contour spans '+times(v[6])+' the nose width. At the center, '+(Math.abs(1-v[8])<.1?'both lips appear similar in height.':(v[8]<1?'the lower':'the upper')+' lip appears taller in this shot.'),
  'In this portrait the jaw spans '+pct(v[9])+' of the cheek width. The distance from nose to chin is '+pct(v[10])+' of that same width.']
 }
+
+// How the mouth sits in the photo: how far its corners are above the middle of the lips, in
+// mouth widths, along the axis from chin to forehead, so a raised chin does not count as a
+// mood. Strangers read that line first. It is about the shot, not the person.
+export function mouthLine(p){
+ const low=p.length===68,[l,r,a,b,top,chin]=low?[48,54,62,66,27,8]:[61,291,13,14,10,152]
+ const at=i=>[p[i][0],p[i][1],low?0:p[i][2]||0],sub=(u,v)=>u.map((x,i)=>x-v[i]),dot=(u,v)=>u.reduce((s,x,i)=>s+x*v[i],0),mean=(u,v)=>u.map((x,i)=>(x+v[i])/2)
+ const across=sub(at(r),at(l)),w=Math.hypot(...across),e=across.map(x=>x/w)
+ let up=sub(at(top),at(chin));const d=dot(up,e);up=up.map((x,i)=>x-d*e[i]);const n=Math.hypot(...up)
+ return dot(sub(mean(at(l),at(r)),mean(at(a),at(b))),up)/n/w
+}
+// 68 points come without depth, so there only a clear difference counts.
+export const mouthRest=p=>{const v=mouthLine(p),flat=p.length===68;return v>(flat?.075:.015)?0:v<(flat?-.045:-.02)?2:1}

@@ -2,17 +2,32 @@ import {signature,lineMap} from './portrait.mjs'
 // Everything the face quiz, the price page and the book say about the chosen moment.
 // The features pick the symbols. The situation always comes from the reader's answers.
 export const topics=['Love & connection','Work & direction','A new chapter']
+export const behind=['Someone I can’t read','Work that takes too much','A change I keep circling']
 export const moments=[
  ['I keep rereading a message','I’m always the one making plans','I say “it’s fine” when it isn’t'],
- ['I’m doing more than my role suggests','I keep putting off a big ask','I’m torn between two paths'],
- ['I can’t quite let go of the old plan','I know what I want but haven’t started','Everyone has an opinion about my next step']
+ ['I do more than I’m paid for','I keep putting off a big ask','I’m torn between two paths'],
+ ['I can’t quite let go of the old plan','I know what I want and haven’t started','Everyone has an opinion about my next step']
 ]
-export const replies=['I move before I feel ready','I wait for a clear sign','I ask someone I trust']
+export const replies=['I move before I’m ready','I wait for a clear sign','I ask someone I trust']
 export const features=['Eyes','Nose','Lips','Jaw']
-export const tone=['#7ff4e3','#dcafff','#ff92b9','#ffda86']
-export const lines=['What you notice first','The choice you keep circling','What goes unsaid','Where you draw the line']
-// Shown before the photo. It is not in any book, so nobody pays for a line they have read.
-export const sampleLine='You open the chat to answer and close it to think. That was two days ago.'
+// The gap the whole reading is about: what people take from this face, and what is behind it.
+export const wrongs=['They think I’m cold','They think I’m fine','They think I’m sure of myself','They think I’ll say yes']
+export const headlines=[
+ 'They think you’re cold. <em>You were just quiet.</em>',
+ 'They think you’re fine. <em>So nobody asks twice.</em>',
+ 'They think you’re sure. <em>They missed the drafts.</em>',
+ 'They think you’ll say yes. <em>You usually do.</em>'
+]
+// What a stranger takes from the mouth in this photo (corners up, level, down), and how that
+// meets the way the reader says they are misread. By wrongs, then by mouth.
+export const mouths=['Your mouth corners lift a little, even without a smile.','Your mouth sits level when you’re not using it.','Your mouth corners dip a little in this photo.']
+const reads=[
+ ['So the cold part isn’t your mouth. Look at the pause before you answer. People fill it in for you.','A level mouth tends to read as serious. You could be thinking about lunch. They think it’s about them.','That tends to read as a bad mood. You’re fine. They’ve already decided not to ask.'],
+ ['That tends to read as “all good”. So nobody checks, even on the days you’d like them to.','Nothing in it asks for help, so nobody offers. That’s how “fine” sticks to you.','So your face does say something. You’re probably quicker with “I’m good” than they are with the question.'],
+ ['That tends to read as ease. They don’t see how many times you went over it first.','A level mouth gives nothing away, and people tend to take that for certainty. Nobody asks what it took.','On a quiet face that tends to read as “I’ve decided.” You might still be deciding.'],
+ ['That tends to read as a yes. You get asked first and thanked later.','A level mouth doesn’t say no. For someone with a favor to ask, that’s enough.','Your mouth is closer to a no than you are. They’ve learned to wait for your voice.']
+]
+export const firstRead=(wrong,mouth)=>[mouths[mouth],reads[wrong][mouth]]
 // One sentence that runs through a book, by moment (across the quiz) and first reaction.
 const threads=[
  ['You answer fast so nobody can tell you reread it, and the question you had never goes out.','You’re waiting for a sentence you could ask for.','You’ve shown that message to everyone except the person who wrote it.'],
@@ -27,7 +42,6 @@ const threads=[
 ]
 export const faceThread=({moment,reply})=>threads[moment][reply]
 export const momentText=moment=>moments[Math.floor(moment/3)][moment%3]
-export const headlines=['about that message','about always going first','when you say “it’s fine”','about carrying too much','about the thing you won’t ask','about choosing','about letting go','about starting','about whose choice it is']
 // The first words of the four feature chapters, printed as they are.
 const scenes=[
  ['You open the thread to check a single word. Each time you read it, the tone changes a little. The words themselves haven’t moved.','You can send another clever reply or ask when you’ll see each other. Only one of those answers the question you opened the chat to settle.','You type “no worries” and hover over Send. What you wanted was a little more notice.','A text can take up an entire evening without anyone sending a second message.'],
@@ -60,6 +74,6 @@ export function preview(values,moment,reply){
   observation:['Your outer eye corners dip slightly','Your eye corners sit nearly level','Your outer eye corners lift slightly'][tilt]+', and the space between your eyes is '+['narrower than','about','wider than'][gap]+' one eye width in this photo.',
   insight,
   turn:insight.endsWith('?')?['Before you act, say out loud which answer you’re hoping for.','Pick one sign you could check today.','Answer in your own words before you ask a friend.'][reply]:['Before you act, say out loud which answer you’re hoping for.','What would count as a clear enough answer to stop waiting?','What would you say to a friend in exactly your position?'][reply],
-  rows:['What you saw before you explained it away',lines[1],teasers[moment],lines[3]]
+  rows:['What they see before you speak','The choice you keep circling',teasers[moment],'The yes you’d like to take back']
  }
 }
