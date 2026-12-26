@@ -170,6 +170,8 @@ function saveAnswers() {
 // The answer on the open screen is kept too, not only the finished ones.
 for (const event of ["pagehide", "visibilitychange"])
   addEventListener(event, () => step > 1 && step < 12 && saveAnswers());
+// Everything counted on the price screen, so a refresh does not count it twice.
+const payMarks = ["plan", "tap", "wallet", "nowallet", "card", "payerr", "form"];
 function start() {
   chooseFirst();
   if (!backFromWhop && !again && history.state?.book) return location.replace("/member.html");
@@ -184,12 +186,12 @@ function start() {
   if (accessFromLink)
     purchase = { payment: "member", key: accessFromLink, ready: Promise.resolve(accessFromLink) };
   if (backFromWhop || again)
-    skipScreens([...all, "photo", "email", "plan", "tap", "form", ...(again ? ["book"] : [])]);
+    skipScreens([...all, "photo", "email", ...payMarks, ...(again ? ["book"] : [])]);
   else if (repeatVisit) {
     const reached = history.state?.step || 1;
     skipScreens(all.filter((_, i) => at(i + 1) <= at(reached)));
     if (at(reached) > at(11)) skipScreens(["photo"]);
-    if (reached > 15) skipScreens(["plan", "tap", "form"]);
+    if (reached > 15) skipScreens(payMarks);
   }
   reset();
   if (again && !(saved?.expires > Date.now())) return welcomeBack();
@@ -1448,6 +1450,12 @@ async function mountPayment(){
     if(entries.some(e=>e.isIntersecting)){seen.disconnect();countScreen('plan')}
   })
   seen.observe(box)
+  // Did the visitor who ticked the plan have Apple Pay or Google Pay on screen?
+  const ways=()=>{
+    if(!agree.checked)return
+    if(box.classList.contains('noWallet'))countScreen('nowallet')
+    else if(box.classList.contains('ready'))countScreen('wallet')
+  }
   const lock=()=>{
     wallets.inert=card.inert=!agree.checked
     box.classList.toggle('locked',!agree.checked)
@@ -1455,6 +1463,7 @@ async function mountPayment(){
     agree.closest('label').classList.remove('missing')
     if(status.dataset.ask){delete status.dataset.ask;status.textContent=''}
     countScreen('form')
+    ways()
     measure('checkout_started')
   }
   agree.onchange=lock
@@ -1511,6 +1520,7 @@ async function mountPayment(){
     return handle
   }
   function failed(message){
+    countScreen('payerr')
     drop()
     clearPayCopy()
     order=null
@@ -1548,8 +1558,8 @@ async function mountPayment(){
       // A phone without a wallet gets no button here, so the card becomes the main one.
       // Whop can take seconds to draw the button, so follow its size instead of asking once.
       const shown=()=>(wallets.firstElementChild?.offsetHeight||0)>=30
-      const follow=()=>{if(!active()||!shown())return;box.classList.remove('noWallet');box.classList.add('ready')}
-      const giveUp=()=>{if(active()&&!shown())box.classList.add('noWallet')}
+      const follow=()=>{if(!active()||!shown())return;box.classList.remove('noWallet');box.classList.add('ready');ways()}
+      const giveUp=()=>{if(!active()||shown())return;box.classList.add('noWallet');ways()}
       checkout(current,{theme:payTheme},follow)
         .create('expressCheckout',{layout:'vertical',onReady:follow,onError:giveUp}).mount('#wallets')
       const size=new ResizeObserver(()=>shown()?follow():setTimeout(()=>{if(box.classList.contains('ready'))giveUp()},1500))
@@ -1562,6 +1572,7 @@ async function mountPayment(){
   }
   function openCard(){
     if(!order||!card.hidden)return
+    countScreen('card')
     const current=attempt
     byCard.hidden=true
     card.hidden=false
