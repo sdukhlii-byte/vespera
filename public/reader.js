@@ -150,7 +150,7 @@ const Reading=(()=>{
   modal.innerHTML='<header><button class="readerBack">‹ Back</button><strong class="brand"><i class="brandMark" aria-hidden="true"></i>Vespera</strong><button class="mode">Aa</button></header><section><img><article><small></small><h2></h2><div></div></article></section><footer><div><button aria-label="Previous page">‹</button><select aria-label="Go to page"></select><button aria-label="Next page">›</button></div><a target="_blank" rel="noopener">Open PDF</a><a id="pdfLink">Download PDF</a><a href="/member.html" class="home">My Vespera</a></footer>'
   const get=q=>modal.querySelector(q),area=get('section'),picture=get('img'),article=get('article'),mode=get('.mode'),menu=get('select'),[prev,next]=modal.querySelectorAll('footer button')
   const long=pages?.length===40,titles=names(facts)
-  const labels=pages?[...(facts?.kind==='face'?['Cover','Your four symbols','Your face in 3D','Your moment']:['Cover','Birth chart','Palm map','Hand and sky']),...(chapters?[...(long?titles.flatMap(t=>[t,t+', continued']):titles),...(long?['Seven small moves']:[]),'Closing page']:['Closing page'])]:titles
+  const labels=pages?[...(facts?.kind==='face'?['Cover','Your four signs','Your face in 3D','Your moment']:['Cover','Birth chart','Palm map','Hand and sky']),...(chapters?[...(long?titles.flatMap(t=>[t,t+', continued']):titles),...(long?['Seven small moves']:[]),'Closing page']:['Closing page'])]:titles
   const prefix=pages?'Page':'Chapter'
   const place=n=>!pages?[n]:long?[Math.floor((n-4)/2),(n-4)%2]:[n-4]
   labels.forEach((v,i)=>menu.add(new Option((i+1)+' / '+labels.length+'  ·  '+v,i)))

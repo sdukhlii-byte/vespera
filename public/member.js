@@ -1,7 +1,7 @@
 const el=id=>document.getElementById(id)
 const sign='Aries Taurus Gemini Cancer Leo Virgo Libra Scorpio Sagittarius Capricorn Aquarius Pisces'.split(' ')
 // What each chosen theme of a face reading practices, in the words of weekFocus.
-const faceGoals=[[3,6],[1,5],[2,4]],goalsOf=f=>f.goals||faceGoals[Math.floor(f.moment/3)]
+const faceGoals=[[3,6],[1,5],[2,4],[2,6]],goalsOf=f=>f.goals||faceGoals[Math.floor(f.moment/3)]
 const isFace=book=>book?.facts.kind==='face'
 const day=d=>new Date(d).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})
 function show(data){
@@ -66,7 +66,7 @@ function show(data){
   const card=document.createElement('div');card.className='tile'
   const face=isFace(book)
   card.innerHTML='<small>'+day(book.created).toUpperCase()+' · '+(face?'FACE READING':sign[book.facts.chart[1]].toUpperCase()+' SUN')+'</small>'
-  card.insertAdjacentHTML('beforeend','<h2>'+(face?'Your four symbols':'Your palm &amp; sky')+'</h2><button class="primary readNow">Read my chapters</button><p>Text edition · Your illustrated pages stay in the browser where you created them.</p>')
+  card.insertAdjacentHTML('beforeend','<h2>'+(face?'Your four signs':'Your palm &amp; sky')+'</h2><button class="primary readNow">Read my chapters</button><p>Text edition · Your illustrated pages stay in the browser where you created them.</p>')
   if(face)symbols(card,book)
   scanCard(card,book)
   const read=card.querySelector('.readNow')

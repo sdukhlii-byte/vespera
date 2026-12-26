@@ -257,3 +257,45 @@ body[data-s="start"] #consent-panel{position:relative;z-index:120}
 main[data-s="price"] h2+.loud{margin-top:16px}
 #stamp:empty{display:none}
 p,small{text-wrap:pretty}
+/* An answer in the reader's own words. */
+.ownForm{display:flex;flex-direction:column}
+.ownForm input,.mailForm input{display:block;margin-top:12px;cursor:text;color:#fff4df}
+.care{text-align:left;border:1px solid #ffcf9e;border-radius:18px;padding:16px;color:#fff1df;margin:12px 0}
+.asking .filmFoot,.typing .filmFoot{bottom:var(--kb,0px)}
+.typing .timeline{display:none}
+.choice[data-own] b,.choice[data-act^=own] b{font-family:O,system-ui,sans-serif}
+/* The email step sits where the thumb is, and rides on top of the keyboard. */
+.mailForm label{display:block;margin:14px 0 0;color:#eadde1;font-size:15px}
+.mailForm input{min-height:58px;font-size:17px;margin-top:8px!important}
+.mailForm .primary{min-height:58px}
+.domains{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;margin:9px -2px 0;padding:0 2px}
+.domains:empty{display:none}
+.domains button{flex:none;min-height:42px;padding:8px 14px;border-radius:22px;border:1px solid #fcbf9f5c;background:#ffdfed12;color:#ffe3cb;font-size:14.5px}
+.underForm{display:flex;align-items:center;justify-content:space-between;margin-top:4px}.underForm small{margin:0}
+@media(max-width:740px){
+ body[data-s="mail"] article{position:fixed;left:0;right:0;bottom:var(--kb,0px);z-index:4;width:auto;max-width:480px;margin:auto;padding:26px 6% max(12px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#120f19 34px)}
+ body[data-s="mail"] main figure{width:min(76vw,calc(100svh - 470px),360px);min-width:0;margin-top:10px}
+ .typing body[data-s="mail"] :is(header,figure,.sealed){display:none}
+ .typing body[data-s="mail"] h2{font-size:27px;margin:0}
+}
+@media(max-width:740px) and (max-height:620px){body[data-s="mail"] main figure{display:none}}
+/* The price: what we measured, and what opens. */
+.method{border-top:1px solid #fff2;padding:22px 0 4px;margin-top:22px;text-align:left}
+main[data-s="price"] .method h2{font-size:33px;margin:4px 0 14px}main[data-s="price"] .method h2 em{display:inline}
+.method ul{list-style:none;margin:0 0 14px;padding:0}
+.method li{display:grid;grid-template-columns:1fr auto;gap:5px 12px;padding:9px 0;font-size:15px;color:#eadde1}
+.method li b{color:#ffcf9e;font-weight:600}
+.method li i{grid-column:1/-1;position:relative;height:3px;border-radius:3px;background:linear-gradient(90deg,#ffffff14 33%,#ffffff3d 33% 67%,#ffffff14 67%)}
+.method li u{position:absolute;top:50%;width:11px;height:11px;margin:-5.5px;border-radius:50%;background:#ffdcb4;box-shadow:0 0 12px #ffb978}
+.method p{font-size:15px;line-height:1.5;margin:0}
+.opens{list-style:none;margin:0 0 18px;padding:0;text-align:left}
+.opens li{position:relative;padding:0 0 13px 31px;font-size:15px;line-height:1.45;color:#e4d5da}
+.opens li:before{content:'✓';position:absolute;left:0;top:1px;width:20px;height:20px;border-radius:50%;background:#ffcf9e;color:#2a1827;font:700 12px/20px O,sans-serif;text-align:center}
+.opens b{color:#fff4e5}
+.opens .big{border:1px solid #ffcf9e80;border-radius:16px;background:#ffcf9e14;padding:13px 14px 13px 45px;margin:2px 0 14px}.opens .big:before{left:13px;top:14px}
+.rest{display:flex;flex-wrap:wrap;gap:7px;border-top:1px solid #fff2;margin:0;padding:14px 0 13px}
+.rest span{border:1px solid #ffca9d3d;border-radius:20px;padding:5px 11px;font-size:13px;color:#e4d5da}
+#film .ask .primary,.ownForm .primary{color:#251525}
+#film .ask .choice{padding:11px 14px;margin-top:8px}
+@media(max-height:700px){#film .ask .choice{padding:8px 12px;margin-top:6px}.ask h2{font-size:24px}}
+.asking .shade{transition:none}

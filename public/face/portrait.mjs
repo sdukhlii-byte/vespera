@@ -99,3 +99,5 @@ export function loudest(values){
  const [lo,hi]=cutoffs[best]
  return {zone:Math.floor(best/3),line:loudLines[best][values[best]>(lo+hi)/2?1:0]}
 }
+// Four of the measurements in plain words, with the place of each on our scale (0 to 1).
+export const gauges=values=>[[0,'Space between your eyes',v=>v.toFixed(2)+'× one eye'],[3,'Width of your nose',v=>v.toFixed(2)+'× that space'],[6,'Width of your mouth',v=>v.toFixed(2)+'× your nose'],[9,'Jaw against cheeks',v=>Math.round(v*100)+'%']].map(([i,label,show])=>{const [lo,hi]=cutoffs[i];return {label,value:show(values[i]),at:Math.max(.04,Math.min(.96,(values[i]-lo)/(hi-lo)/3+1/3))}})
