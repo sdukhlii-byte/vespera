@@ -1,4 +1,4 @@
-import {cinematic,filmHTML} from './cinema.mjs'
+import {cinematic,filmStart,filmHTML} from './cinema.mjs'
 import {signature,lineMap} from './portrait.mjs'
 import {measure,mouthRest} from './measure.mjs'
 import {bust,portrait} from './light.mjs'
@@ -13,7 +13,7 @@ const {accessFromLink,query,backFromWhop}=window.faceEntry
 const $=q=>document.querySelector(q),main=$('main'),view=$('article'),c=$('figure canvas'),x=c.getContext('2d'),stamp=$('#stamp'),file=$('#file')
 const again=query.has('again')||!!accessFromLink // A member here for the next reading. No price.
 const still=matchMedia('(prefers-reduced-motion: reduce)')
-let screen='',face,points=[],geo,sample=true,topic=0,moment=null,reply=null,asked=0,wrong=null,mouth=1,email='',mailed=false,built=false
+let screen='',face,points=[],geo,sample=true,topic=0,moment=null,reply=null,wrong=null,mouth=1,email='',mailed=false,built=false
 let busy=false,epoch=0,frame,endFilm,closePay,replayTo='',choosing=false,enter=accessFromLink||''
 const count=s=>window.countScreen?.('f-'+s)
 const once=new Set(),track=(name,params)=>{if(once.has(name))return;once.add(name);window.metaEvent?.(name,params)}
@@ -117,30 +117,22 @@ function onward(){
  if(!built)return 'build'
  return mailed?'price':'mail'
 }
-const orderOf=['start','wrong','flash','selfie','film','q1','q2','q3','build','mail','price','open']
+const orderOf=['start','selfie','film','wrong','q1','q2','q3','build','mail','price','open']
 const picks=(list,act)=>list.map((v,i)=>btn(`<b>${'ABCD'[i]}</b>${v}<span>→</span>`,act+i,'choice')).join('')
-const bar=(n,label='')=>`<div class="track" role="img" aria-label="Step ${n} of 6"><i style="width:${n*100/6}%"></i></div>`+(label?tag(label):'')
-const heard=['You’re not imagining it. A resting face can look like a mood.','Once in a while still counts. Somebody read you wrong.','Then your face hides things well. Maybe too well.']
-const feelings=['She’s friendly','She’s guarded','She’s tired']
-
+const bar=(n,label='')=>`<div class="track" role="img" aria-label="Step ${n} of 4"><i style="width:${n*25}%"></i></div>`+(label?tag(label):'')
 const screens={
+ // The same picture as in the ads: a face, the map on it, one promise, one button.
  start(){
-  view.innerHTML=`<div class="intro">${tag('Free 3D face scan')}<h1>Your face speaks <em>before you do.</em></h1></div>
-  <div class="actions"><p>A stranger reads it in a tenth of a second. Nobody tells you what it said.</p>
-  <h3>Do people ask “what’s wrong?” when nothing is?</h3>${['All the time','Sometimes','Never'].map((v,i)=>btn(v+'<span>→</span>','a'+i,'choice')).join('')}</div>`
-  spin()
-  if(!face)useSample().then(()=>{if(screen==='start')spin()}).catch(()=>{})
+  view.innerHTML=filmStart(true)+`<div class="overline">3D face reading · Free scan</div><h1>One selfie. <em>Four stories.</em></h1><p>See your face in 3D. Then read what your eyes, nose, lips and jaw say before you do.</p>${btn('Scan my face &nbsp; →','selfie')}</div></section>`
+  $('#film .brand').insertAdjacentHTML('afterend','<a class="link" href="/member.html">My Vespera</a>')
+  useSample().then(()=>{if(screen==='start')endFilm=cinematic({face,points,geo,sample,intro:true})}).catch(()=>{})
  },
  wrong(){
-  view.innerHTML=bar(again?3:1,'What people see')+(again?'':`<p class="heard">${heard[asked]}</p>`)+'<h2>What do people <em>get wrong about you?</em></h2>'+picks(wrongs,'w')+(again?'':btn('← Back','back','link'))
-  spin()
- },
- flash(){
-  view.innerHTML=bar(2,'Your turn to judge')+`<h2>Now do it <em>to someone else.</em></h2><p id="peekText">You’ll see a stranger for a tenth of a second. Don’t think. Just notice what you feel.</p>
-  <div class="peek"><img src="/face/sample.webp" alt="" width="418" height="418"><i>✦</i></div><div id="peekNext">${btn('Show me','peek')}${btn('← Back','back','link')}</div>`
+  view.innerHTML=bar(1,'What people see')+'<h2>What do people <em>get wrong about you?</em></h2>'+picks(wrongs,'w')+btn('Change photo','selfie','link')
+  spin({split:true})
  },
  selfie(){
-  view.innerHTML=`<div class="intro">${bar(3,'Your turn')}<h1>Now see <em>what they see.</em></h1></div>
+  view.innerHTML=`<div class="intro">${tag('Your portrait')}<h1>Now show us <em>yours.</em></h1></div>
   <div class="actions"><p>One selfie. 478 points. Your face turned in 3D, then read feature by feature.</p>
   <small>Look straight ahead and don’t smile for it. Your resting face is the one people meet. The photo never leaves this device.</small>
   ${btn('Take my selfie &nbsp; →','upload')}<div id="msg" role="status"></div>
@@ -150,9 +142,9 @@ const screens={
   if(!face)useSample().then(()=>{if(screen==='selfie')spin({split:true})}).catch(()=>{})
  },
  film(){film(()=>go(replayTo||onward(),true),!!replayTo)},
- q1(){view.innerHTML=bar(4,'Behind the face')+'<h2>What’s behind that face <em>right now?</em></h2>'+picks(behind,'t')+btn('Change photo','selfie','link')},
- q2(){view.innerHTML=bar(5,topics[topic])+'<h2>Which one <em>is you this week?</em></h2>'+picks(moments[topic],'m')+btn('← Back','q1','link')},
- q3(){view.innerHTML=bar(6,'Last one')+'<h2>You don’t know what to do. <em>What happens first?</em></h2>'+picks(replies,'r')+btn('← Back','q2','link')},
+ q1(){view.innerHTML=bar(2,'Behind the face')+'<h2>What’s behind that face <em>right now?</em></h2>'+picks(behind,'t')+btn('← Back','wrong','link')},
+ q2(){view.innerHTML=bar(3,topics[topic])+'<h2>Which one <em>is you this week?</em></h2>'+picks(moments[topic],'m')+btn('← Back','q1','link')},
+ q3(){view.innerHTML=bar(4,'Last one')+'<h2>You don’t know what to do. <em>What happens first?</em></h2>'+picks(replies,'r')+btn('← Back','q2','link')},
  // The four symbols and the answer come together while the head turns.
  build(){
   built=true
@@ -173,31 +165,6 @@ const screens={
  },
  price(){sample?samplePrice():offer()},
  open(){opening()}
-}
-// A tenth of a second, counted in frames: the picture is hidden on the first frame past 90 ms.
-function peek(){
- const box=$('.peek'),text=$('#peekText'),next=$('#peekNext')
- next.innerHTML='';text.textContent='Look at the star.';box.className='peek ready'
- setTimeout(()=>requestAnimationFrame(from=>{
-  if(!box.isConnected)return
-  box.className='peek on'
-  requestAnimationFrame(function check(now){
-   if(now-from<90)return requestAnimationFrame(check)
-   box.className='peek'
-   setTimeout(()=>{
-    if(!box.isConnected)return
-    text.textContent='';view.querySelector('h2').innerHTML='What did <em>you feel?</em>'
-    next.innerHTML=picks(feelings,'f')+btn('I blinked. Show me again','peek','link')
-    next.querySelector('button').focus({preventScroll:true})
-   },350)
-  })
- }),1100)
-}
-function verdict(i){
- count('flashed')
- view.innerHTML=bar(2,'That took you 0.1 seconds')+`<h2>“${feelings[i]}.” <em>You never heard her voice.</em></h2><div class="peek seen"><img src="/face/sample.webp" alt="The stranger you just saw" width="418" height="418"></div><p>You don’t know her name or what kind of day she had, and you already had an opinion. People do this to you every day.</p>
- <small class="proof">Princeton, 2006. People judged faces after a tenth of a second. Given more time, they mostly got surer of the same call.</small>${btn('Now show me mine &nbsp; →','selfie')}`
- scrollTo(0,0)
 }
 const valid=box=>box.validity.valid&&/^[^\s@<>]{1,64}@[a-z0-9.-]{1,180}\.[a-z]{2,24}$/i.test(box.value.trim())
 function saveEmail(){
@@ -322,7 +289,7 @@ function go(to,replace=false,pop=false){
  screen=to
  document.body.dataset.s=main.dataset.s=to
  if(!pop)history[replace?'replaceState':'pushState']({s:to,n:(history.state?.n||0)+(replace?0:1)},'')
- if(['start','wrong','flash','selfie','q1','q2','q3','build','mail','price'].includes(to)&&!(to==='price'&&sample))count(to)
+ if(['start','selfie','wrong','q1','q2','q3','build','mail','price'].includes(to)&&!(to==='price'&&sample))count(to)
  // Three answers and the visitor's own face. Someone who began with the sample gets here later.
  if(['mail','price'].includes(to)&&!sample&&!backFromWhop)track('QuizComplete')
  stamp.textContent=(sample?'Sample · ':'')+'Portrait ready ✓'
@@ -339,21 +306,19 @@ addEventListener('popstate',e=>{
  if(!to)return
  // Back never lands on a finished animation or on a screen that needs a photo we lost.
  if(['film','build'].includes(to))to=answered()&&!sample?'q3':'selfie'
- if(!face&&!['start','wrong','flash','selfie'].includes(to))to='selfie'
+ if(!face&&!['start','selfie'].includes(to))to='selfie'
  if(to==='price'&&!answered())to='q1'
  go(to,true,true)
 })
 document.addEventListener('click',e=>{
  const act=e.target.closest('[data-act]')?.dataset.act
  if(!act)return
- if(/^a\d$/.test(act)){asked=+act[1];track('ViewContent',{content_name:'face quiz'});return go('wrong')}
- if(/^w\d$/.test(act)){wrong=+act[1];return go(again?onward():'flash')}
- if(act==='peek')return peek()
- if(/^f\d$/.test(act))return verdict(+act[1])
- if(act==='selfie')return go('selfie')
+ if(/^w\d$/.test(act)){wrong=+act[1];return go('q1')}
+ if(act==='selfie'){if(screen==='start')track('ViewContent',{content_name:'face quiz'});return go('selfie')}
+ if(act==='wrong')return go('wrong')
  if(act==='upload'){file.value='';return file.click()}
  if(act==='sample')return trySample(e.target)
- if(act==='back')return history.state?.n>1?history.back():go(screen==='selfie'?'flash':screen==='flash'?'wrong':'start')
+ if(act==='back')return history.state?.n>1?history.back():go('start')
  if(act==='replay'){replayTo='price';return go('film')}
  if(act==='email')return saveEmail()
  if(act==='nomail'){mailed=true;return go('price')}
@@ -422,10 +387,10 @@ async function inLibrary(key){
 async function start(){
  const before=history.state,claim=readClaim()
  // Members are not new visitors, so their screens stay out of the funnel.
- if(again)window.skipScreens?.([...orderOf,'flashed','photo','badphoto','try','sample','email','book'].map(s=>'f-'+s))
+ if(again)window.skipScreens?.([...orderOf,'photo','badphoto','try','sample','email','book'].map(s=>'f-'+s))
  if(claim?.from&&(backFromWhop||claim.payment))window.visitSource=claim.from
  if(backFromWhop){
-  window.skipScreens?.(['start','wrong','flash','flashed','selfie','photo','q1','q2','q3','build','mail','email','price','plan','form'].map(s=>'f-'+s))
+  window.skipScreens?.(['start','selfie','photo','wrong','q1','q2','q3','build','mail','email','price','plan','form'].map(s=>'f-'+s))
   const id=query.get('vespera_return')||'',outcome=query.get('status'),payment=query.get('payment')||query.get('payment_id')||''
   if(['failed','canceled'].includes(outcome)){
    if(claim?.id===id)writeClaim(null)
