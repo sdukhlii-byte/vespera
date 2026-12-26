@@ -5,6 +5,8 @@ import {practiceStore,brevoReady} from './practice.mjs'
 import {offer,gateway,hash,keepWindow} from './whop.mjs'
 import {refusal,rescue} from './rescue.mjs'
 import {conversions} from './meta.mjs'
+import {faceBook,isFace,validFace} from './face.mjs'
+import {faceThread} from './public/face/words.mjs'
 import {DatabaseSync} from 'node:sqlite'
 import {randomBytes,timingSafeEqual,createHash} from 'node:crypto'
 import {mkdirSync} from 'node:fs'
@@ -41,20 +43,27 @@ const plots=[
  ['letter','A personal letter, from one person to another, written as “I” to “you”. Use two line observations and one goal, come back to the message in the drafts, and let the whole thing loosen.','no new scene.','one clear thing to do today, said simply, and different from every action above.']
 ]
 export function validFacts(f){
+ if(isFace(f))return validFace(f)
  const nums=(a,n,m)=>Array.isArray(a)&&a.length===n&&a.every(v=>Number.isInteger(v)&&v>=0&&v<=m)
  return f&&typeof f==='object'&&Object.keys(f).sort().join()==='chart,goals,lines,practice,unknown'&&nums(f.chart,3,12)&&typeof f.unknown==='boolean'&&typeof f.practice==='boolean'&&Array.isArray(f.goals)&&f.goals.length<=8&&nums(f.goals,f.goals.length,7)&&Array.isArray(f.lines)&&f.lines.length===4&&f.lines.every(l=>nums(l,3,500)&&l[2]<=2)
 }
 export async function generate(f,key,send=fetch,previous=null){
+ if(isFace(f)){
+  const book=faceBook(f,previous),chapters=await bind(book.style,book.plan,book.input,key,send)
+  book.finish(chapters)
+  return chapters
+ }
  const signs='Aries Taurus Gemini Cancer Leo Virgo Libra Scorpio Sagittarius Capricorn Aquarius Pisces Unknown'.split(' ')
  const input={moon:signs[f.chart[0]],sun:signs[f.chart[1]],ascendant:f.unknown?'Unknown':signs[f.chart[2]],approximateTime:f.unknown,goals:f.goals.map(j=>['family harmony','career','wellbeing','marriage','travel','education','friends','children'][j])}
  // Shapes go out in the same words the page prints, so a chapter cannot contradict its own picture.
  const shape=arc=>arc>45?'wide curve':arc>12?'gentle curve':'nearly straight',size=span=>span>110?'long':span<60?'short':'medium length'
  input.lines=f.lines.map(([span,arc,quality],i)=>({line:topics[i],shape:shape(arc),length:size(span),...(quality===1?{trace:'faint in the photo, an open question'}:{})}))
- if(previous)input.sinceLastScan={daysAgo:previous.days,lines:f.lines.map((now,i)=>{
+ if(previous?.lines)input.sinceLastScan={daysAgo:previous.days,lines:f.lines.map((now,i)=>{
   const then=previous.lines[i],longer=now[0]/Math.max(1,then[0]),bend=now[1]-then[1]
   return topics[i]+': '+(now[2]===1||then[2]===1?'cannot be compared':[longer>=1.2?'longer':longer<=.8?'shorter':'',bend>=15?'more curved':bend<=-15?'straighter':''].filter(Boolean).join(' and ')||'steady')
  })}
  input.thread=bookThread(f.lines)
+ if(previous?.last)input.lastBook={daysAgo:previous.last.days,kind:'face reading',thread:previous.last.thread}
  input.alreadyPrinted=f.lines.map((line,i)=>topics[i]+': '+lineSecret(i,line).join(' '))
  const plan=plots.map(p=>p.slice())
  if(!f.practice)plan[15]=['practice','An evening reflection: one quiet habit for the end of the day that fits this hand.','the last light they switch off at night.','keep one question by the bed and answer it with one line.']
@@ -79,8 +88,21 @@ hook: You apologize first so the room can breathe again.
 turn: It works, which is the problem. Everyone relaxes, and the thing that needed saying goes back in the drawer. After enough years people stop knowing there is a drawer. They call you easygoing. You’re keeping a list.
 action: The next time “it’s fine” is on its way out, say “give me a minute” instead. Go to the window, count four breaths, then say one sentence about what isn’t fine.
 
-WHAT STAYS TRUE. This is a reading for reflection. Drama comes from honesty and choices. Never use warnings, predictions, dates, illness, death, betrayal or loss. Never state facts about the reader’s life, partner, children, job, health, lifespan, fertility or wealth. No medical, legal or investment advice. Describe each line only with the shape and length in the input: a gentle curve is never called straight, broad or wide. A faint line is uncertain, not absent, so treat it as an open question. Never claim to see a photo. Mention no planets or signs beyond the input. Never give a rising sign when it is Unknown.${previous?' The reader has scanned before. In each of the four line chapters, say in one plain sentence what sinceLastScan gives for that line. Never call a change proof of anything. Write new scenes, and let the letter mention what stayed and what moved.':''}`
- // Three parts are written side by side from the same outline, so the reader waits for one.
+WHAT STAYS TRUE. This is a reading for reflection. Drama comes from honesty and choices. Never use warnings, predictions, dates, illness, death, betrayal or loss. Never state facts about the reader’s life, partner, children, job, health, lifespan, fertility or wealth. No medical, legal or investment advice. Describe each line only with the shape and length in the input: a gentle curve is never called straight, broad or wide. A faint line is uncertain, not absent, so treat it as an open question. Never claim to see a photo. Mention no planets or signs beyond the input. Never give a rising sign when it is Unknown.${previous?.lines?' The reader has scanned before. In each of the four line chapters, say in one plain sentence what sinceLastScan gives for that line. Never call a change proof of anything. Write new scenes, and let the letter mention what stayed and what moved.':''}${previous?.last?' The reader’s last Vespera book was a face reading, and lastBook gives the sentence it was built around. Take that idea one step further in the letter, in new words. Never contradict it, never quote it and never describe that book.':''}`
+ return bind(style,plan,input,key,send)
+}
+// What the member's earlier books hand to this one. A palm is compared with the last palm,
+// and any book picks up the idea of the latest one when that was of the other kind.
+export function earlier(facts,rows){
+ const past=rows.map(r=>({facts:JSON.parse(r.facts),days:Math.max(1,Math.round((Date.now()-r.created)/86400000))}))
+ if(!past.length)return null
+ const [latest]=past,last=({facts:f,days})=>({days,kind:isFace(f)?'face reading':'palm and birth chart',thread:isFace(f)?faceThread(f):bookThread(f.lines)})
+ if(isFace(facts))return {days:latest.days,last:last(latest)}
+ const palm=past.find(p=>!isFace(p.facts))
+ return {...palm&&{days:palm.days,lines:palm.facts.lines},...isFace(latest.facts)&&{last:last(latest)}}
+}
+// Three parts are written side by side from the same outline, so the reader waits for one.
+async function bind(style,plan,input,key,send){
  const parts=await Promise.all([[0,6],[6,12],[12,sections]].map(([from,to])=>write(from,to,style,plan,input,key,send)))
  const chapters=parts.flatMap(p=>p.chapters)
  chapters[15].week=parts[2].week
@@ -185,8 +207,7 @@ export function service(env=process.env,run=generate,send=fetch){
   if(row.body)return 'open'
   if(!db.prepare('UPDATE reports SET busy=?,fingerprint=? WHERE code=? AND busy<? AND body IS NULL').run(Date.now()+180000,fingerprint,code,Date.now()).changes)return 'busy'
   try{
-   const past=db.prepare('SELECT facts,created FROM library WHERE member=? AND reading!=? ORDER BY created DESC LIMIT 1').get(id,code)
-   const previous=past?{days:Math.max(1,Math.round((Date.now()-past.created)/86400000)),lines:JSON.parse(past.facts).lines}:null
+   const previous=earlier(facts,db.prepare('SELECT facts,created FROM library WHERE member=? AND reading!=? ORDER BY created DESC LIMIT 6').all(id,code))
    const chapters=await run(facts,key,send,previous)
    waitlist?.report('')
    db.exec('BEGIN IMMEDIATE')
@@ -230,8 +251,9 @@ export function service(env=process.env,run=generate,send=fetch){
  return respond(200,{enabled,plans,offer,available:available&&!waitlist?.closed,whop:whop.ready})
  }
  if(path==='/api/checkout'&&req.method==='POST'&&req.headers['content-type']==='application/json'){
+ let body='';for await(const chunk of req){body+=chunk;if(body.length>512)return respond(400,{error:'Invalid request'})}
  const plan=waitlist?.closed?null:await whop.checkout().catch(()=>null)
- const link=plan&&await whop.checkoutLink()
+ const link=plan&&await whop.checkoutLink(/"funnel":"face"/.test(body)?'face':'palm')
  return plan?respond(200,link?{plan,link}:{plan}):respond(503,{error:'Checkout unavailable. No payment taken.'})
  }
  if(!enabled)return respond(503,{error:'Membership access is unavailable.'})
@@ -298,7 +320,7 @@ export function service(env=process.env,run=generate,send=fetch){
   catch{return respond(503,{error:'Whop is temporarily unavailable. Please retry shortly.'})}
   if(!found)return respond(403,{error:'Unable to match this payment.'})
   if(found.key)crm?.tick() // The email with the access link leaves now, not at the next minute.
-  if(found.key)reportPurchase({payment:found.payment,ids:payload.meta,ip,agent:req.headers['user-agent'],value:offer.initial})
+  if(found.key)reportPurchase({payment:found.payment,ids:payload.meta,ip,agent:req.headers['user-agent'],value:offer.initial,funnel:payload.funnel==='face'?'face':'palm'})
   return found.key?respond(200,{key:found.key,payment:found.payment}):respond(202,{pending:true})
  }
  if(path==='/api/reminder-link')return practice.action(payload||{},respond)
@@ -335,7 +357,8 @@ export function service(env=process.env,run=generate,send=fetch){
  if(path==='/api/scan'){
   if(req.headers['sec-fetch-site']&&req.headers['sec-fetch-site']!=='same-origin')return respond(403,{})
   // The page knows a reading only by its device ID. Match it within this member's own readings.
-  const mine=db.prepare('SELECT l.reading,l.expires FROM library l WHERE l.member=? AND l.expires>?').all(id,Date.now()).find(r=>device(r.reading,r.expires).id===payload?.reading)
+  const mine=db.prepare('SELECT l.reading,l.expires,l.facts FROM library l WHERE l.member=? AND l.expires>?').all(id,Date.now()).find(r=>device(r.reading,r.expires).id===payload?.reading)
+  if(mine&&payload.action==='save'&&isFace(JSON.parse(mine.facts)))return respond(400,{error:'A selfie stays on your device.'})
   return mine?scans.action(payload,mine.reading,auth,respond):respond(404,{error:'This reading isn’t in your library.'})
  }
  if(!write){
@@ -344,7 +367,7 @@ export function service(env=process.env,run=generate,send=fetch){
  return respond(200,{ready:!rows.length&&!!await waiting(),end:member?.end||row?.expires||null,cancel:member?.cancel,manage:member?.manage,used:!!row?.body,practice:rows.length&&JSON.parse(rows[0].facts).practice?practice.state(rows[0].reading):null,books:rows.map(r=>({scan:scans.has(r.reading),device:device(r.reading,r.expires),facts:JSON.parse(r.facts),created:r.created,chapters:JSON.parse(r.body)}))})
  }
  if(!row)return respond(403,{error:'Access expired.'})
- if(!validFacts(facts))return respond(400,{error:'Check the scan and birth chart.'})
+ if(!validFacts(facts))return respond(400,{error:'Check your scan and answers.'})
  // Kept until the book exists, so neither a failure nor a restart loses it.
  if(member&&!row.body)waitlist.keep(code,member.ref,facts,Date.now()+240000,0)
  const result=await compose(id,code,facts,row.expires)

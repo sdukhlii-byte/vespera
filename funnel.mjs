@@ -5,7 +5,9 @@ import {join} from 'node:path'
 
 // Counts how many visits reach each screen. It stores totals per day and traffic
 // source, never a visitor: no IDs, answers, emails or IP addresses.
-export const screens=['home',...Array.from({length:18},(_,i)=>'s'+(i+1)),'photo','email','plan','tap','wallet','nowallet','card','payerr','form','paid','book']
+export const screens=['home',...Array.from({length:18},(_,i)=>'s'+(i+1)),'photo','email','plan','tap','wallet','nowallet','card','payerr','form','paid','book',
+ // The face quiz counts its own screens, so the two never mix.
+ ...['start','selfie','try','photo','badphoto','q1','q2','q3','mail','email','price','sample','plan','tap','wallet','nowallet','card','payerr','form','paid','book'].map(s=>'f-'+s)]
 const known=new Set(screens),bots=/bot|crawl|spider|preview|facebookexternalhit|headless|lighthouse/i
 const digest=v=>createHash('sha256').update(v).digest()
 const dayOf=t=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid'}).format(t)

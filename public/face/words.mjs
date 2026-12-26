@@ -1,0 +1,65 @@
+import {signature,lineMap} from './portrait.mjs'
+// Everything the face quiz, the price page and the book say about the chosen moment.
+// The features pick the symbols. The situation always comes from the reader's answers.
+export const topics=['Love & connection','Work & direction','A new chapter']
+export const moments=[
+ ['I keep rereading a message','I’m always the one making plans','I say “it’s fine” when it isn’t'],
+ ['I’m doing more than my role suggests','I keep putting off a big ask','I’m torn between two paths'],
+ ['I can’t quite let go of the old plan','I know what I want but haven’t started','Everyone has an opinion about my next step']
+]
+export const replies=['I move before I feel ready','I wait for a clear sign','I ask someone I trust']
+export const features=['Eyes','Nose','Lips','Jaw']
+export const tone=['#7ff4e3','#dcafff','#ff92b9','#ffda86']
+export const lines=['What you notice first','The choice you keep circling','What goes unsaid','Where you draw the line']
+// Shown before the photo. It is not in any book, so nobody pays for a line they have read.
+export const sampleLine='You open the chat to answer and close it to think. That was two days ago.'
+// One sentence that runs through a book, by moment (across the quiz) and first reaction.
+const threads=[
+ ['You answer fast so nobody can tell you reread it, and the question you had never goes out.','You’re waiting for a sentence you could ask for.','You’ve shown that message to everyone except the person who wrote it.'],
+ ['You book the table before anyone can forget to ask you, so you never find out who would have.','You want them to go first, and the reservation page is already open on your phone.','Your friends know you’re tired of planning. The person you plan for has no idea.'],
+ ['You say “it’s fine” to end the moment, and the moment follows you home.','You say “it’s fine” and wait for someone to notice that it isn’t.','Everyone close to you knows it wasn’t fine, except the one you said it to.'],
+ ['You pick things up before anyone asks, and now nobody remembers they weren’t yours.','You’re waiting for someone to notice the extra work, and you do it too well to be noticed.','You’ve asked everyone if it’s fair. Nobody who can change it has heard the question.'],
+ ['You run toward everything except the one question that could get a no.','You’re waiting for the right moment to ask, and you’ve already let a few of them pass.','You’ve rehearsed the ask with everyone but the person who can say yes.'],
+ ['You want to pick fast so the wanting stops, and you know that isn’t the same as choosing.','You keep both doors open and call it thinking.','You ask people which path to take and listen for the answer that disappoints you.'],
+ ['You started the next thing quickly, so nobody would see you miss the last one.','You’re keeping a chair free for a plan that already left.','People tell you to move on, and you haven’t told them what you still miss.'],
+ ['You go first in everything small, and stand very still in front of the big one.','You’re waiting to feel ready, and ready keeps moving.','You’ve described the first step so well that people think you took it.'],
+ ['You decide quickly so the voices stop, then spend a week defending it.','You’re waiting for the opinions to agree with each other. They’re waiting for you.','You ask for advice to be kind, and now everyone thinks they have a vote.']
+]
+export const faceThread=({moment,reply})=>threads[moment][reply]
+export const momentText=moment=>moments[Math.floor(moment/3)][moment%3]
+export const headlines=['about that message','about always going first','when you say “it’s fine”','about carrying too much','about the thing you won’t ask','about choosing','about letting go','about starting','about whose choice it is']
+// The first words of the four feature chapters, printed as they are.
+const scenes=[
+ ['You open the thread to check a single word. Each time you read it, the tone changes a little. The words themselves haven’t moved.','You can send another clever reply or ask when you’ll see each other. Only one of those answers the question you opened the chat to settle.','You type “no worries” and hover over Send. What you wanted was a little more notice.','A text can take up an entire evening without anyone sending a second message.'],
+ ['You know their free evenings by heart. When did they last ask about yours?','Planning can be a pleasure. It becomes a job when the whole connection depends on you opening the calendar.','“Whatever works” leaves out the one evening you hoped to keep for yourself.','You can be excited to see someone and still leave the next invitation to them.'],
+ ['The moment worth revisiting is the pause just before you said it was fine. What did you hope they would notice?','Keeping the evening peaceful may be costing you a second conversation tomorrow.','“It’s fine” may have been a way to buy time. You can come back with a better sentence.','You can change your answer even if everyone has already relaxed around your first one.'],
+ ['Look at the last three problems people brought straight to you. Which of them used to belong to someone else?','There are two different wishes here. You might want the bigger role, or you might want your evenings back.','Updating someone on a finished project is a rare chance to name the decisions you made along the way.','An extra task that lands on your desk every Friday has quietly become part of your job.'],
+ ['Each new draft of your request may be getting longer while the actual ask gets smaller.','Would you rather leave the meeting with a decision, a date or permission to try something? Pick one.','The clearest part of your message may be the sentence you moved to the bottom.','There is a point where polishing the pitch starts delaying the answer.'],
+ ['Notice which option you explain with a title and which one you explain by describing a day.','Imagine an ordinary Tuesday in each role. Which problem would you rather be solving at four in the afternoon?','You may need a conversation with someone who has done the job, especially about its least glamorous hour.','Both paths cost something. Which cost would you resent paying six months from now?'],
+ ['When you picture the old plan, what do you miss most about the day you made it?','One promise in that plan may still matter even if the route has changed.','It can be hard to tell someone who cheered for the first version that you want a different ending.','Keeping a memory doesn’t require keeping a deadline.'],
+ ['Think of the last time you almost began. What was the very next action you avoided?','Choose the smallest version of the change that would teach you something real.','A quiet first step might be easier than announcing the entire plan.','If the first attempt has to be impressive, even clearing an hour can feel expensive.'],
+ ['When the advice stops for a moment, whose words do you still hear?','There may be a difference between the choice you want and the choice that would end the discussion fastest.','It’s easy to spend a whole conversation defending an idea you haven’t had a chance to try.','Someone can care deeply about your next step without getting a vote.']
+]
+export const faceScene=(moment,z)=>scenes[moment][z]
+const readings=[
+ ['There’s a difference between “I want to see you” and “Thursday at seven.” Which one did you get?','You can read “soon” ten times and still have no idea whether to keep Friday free.','“I miss you” tells you how someone feels. “Thursday at seven” tells you whether to keep the evening free.'],
+ ['Try leaving one detail open. If you pick the day, who picks the place?','Count the invitations you’ve made. Then count the times someone made space for you without being asked.','What would it feel like to be the one who gets a time, a place and a simple “I booked it”?'],
+ ['Which word did you almost say before you settled on “fine”?','“It’s fine” may have ended the conversation a few minutes before you knew what you wanted to say.','If you could reopen that conversation without an argument, which sentence would you start with?'],
+ ['Look at the last favor you did twice. When did it turn into a responsibility?','If you took a week off, which parts of your job would need more than one person to cover?','Imagine they offered you the title tomorrow. Would you still want to give some of the work back?'],
+ ['In the draft of your request, where does the first actual question appear?','Each revision buys a little more time. It also gives the other person one less day to say yes.','Suppose the answer is yes. What exactly would you want them to agree to?'],
+ ['Which option sounds better when you describe a Tuesday instead of a job title?','One path may be easier to explain at dinner. Which would you rather wake up to on Monday?','If both paths paid the same, which ordinary part of the day would decide it for you?'],
+ ['Which small part of the old plan would you pack for the next one?','You can miss the person you were when you made a plan and still be glad you changed it.','What could you keep from the old dream if you let the deadline go?'],
+ ['What was the very first thing you pictured doing, before you started making a list?','A perfect first attempt is hard to schedule. A ten-minute experiment might fit before lunch.','If nobody would ever see your first attempt, what would you try tonight?'],
+ ['Whose words do you hear when you start to explain your choice?','The advice that ends a family discussion might leave your own question wide open.','If everyone promised to support either choice, whose opinion would you still want to hear?']
+]
+const teasers=['A text that turns “soon” into a plan','How to ask them to take the lead','A way back into the conversation','Words for a conversation about your role','The question to put first in your request','What to ask someone already doing the job','How to explain a change of plans','A sentence to make the first step smaller','How to keep the final choice yours']
+export function preview(values,moment,reply){
+ const [gap,,tilt]=signature(values),insight=readings[moment][tilt]
+ return {
+  symbol:lineMap(values,0),
+  observation:['Your outer eye corners dip slightly','Your eye corners sit nearly level','Your outer eye corners lift slightly'][tilt]+', and the space between your eyes is '+['narrower than','about','wider than'][gap]+' one eye width in this photo.',
+  insight,
+  turn:insight.endsWith('?')?['Before you act, say out loud which answer you’re hoping for.','Pick one sign you could check today.','Answer in your own words before you ask a friend.'][reply]:['Before you act, say out loud which answer you’re hoping for.','What would count as a clear enough answer to stop waiting?','What would you say to a friend in exactly your position?'][reply],
+  rows:['What you saw before you explained it away',lines[1],teasers[moment],lines[3]]
+ }
+}

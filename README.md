@@ -40,6 +40,18 @@ rescue.mjs runs once a minute. It keeps every book a member asked for in the job
 
 My Vespera links to /quiz-palm?again=1 with the key in the URL fragment. The quiz then restores the birth details from local storage, asks two questions and goes to the scan, with no price. member.js compares the two latest readings with palmShifts in today.js. The OpenAI prompt gets the previous measurements.
 
+## Face reading
+
+/quiz-face is a second way into the same membership. The page and its modules live in public/quiz-face.html and public/face. The photo, the points and the proportions stay in the browser. The server gets twelve categories and three answers: {kind:'face', moment 0-8, reply 0-2, shape[12], practice:true}. face.mjs checks them and holds the outline of the 17 chapters. The texts shared by the quiz, the price page and the prompt are in public/face/words.mjs. The book has the same 40-page plan as the palm book, drawn by public/face/book.mjs, so the reader, the waiting list, the emails and the 7-day practice work for both.
+
+One reading per paid period, of either kind. My Vespera (member.js) shows the sky, the Moon and the comparison of lines only to members with a palm reading, and offers both kinds when a new period starts. A new book gets the main sentence of the previous one (earlier in reports.mjs). A selfie is never stored: /api/scan refuses it for a face reading.
+
+Orders of the face quiz use their own local storage names (vespera.face.*). whop.mjs keeps a second checkout configuration that returns buyers to /quiz-face?paid=1 (DATA_DIR/checkout-link-face.txt). If Whop still sends one to /quiz-palm, that page forwards them. public/face/pay.mjs repeats the payment rules of quiz.js: change both together.
+
+The sample portrait shows the scan and the first page but cannot be bought. Without WebGL2 a 68-point model from public/face/cpu is used.
+
+Meta events carry content_category palm or face, and content_ids vespera or vespera-face. The face quiz does not send to 1013115991174937, which is shared with Biblia Clara. In /funnel.html choose Лицо; its screens start with f-.
+
 ## Funnel page
 
 Meta: public/meta.js holds three pixels (1641050298066028, 1013115991174937 shared with Biblia Clara, and 920686524434527) and sends each of them PageView, ViewContent (quiz started), QuizComplete, Lead (email saved), InitiateCheckout (payment step opened) and Purchase ($1, event ID = Whop payment ID). Set META_CAPI_TOKEN so the server sends Purchase too, to the first pixel or the one in META_PIXEL_ID. META_TEST_EVENT_CODE routes the server event to Test events. Do not also add this pixel under Tracking pixels in Whop, or purchases are counted twice. The pixels run by default in every country, without a banner. The EU, UK and Switzerland require consent first: to ask there, return undefined from choice() in public/cookies.js for those visitors. Global Privacy Control turns them off.

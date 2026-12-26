@@ -1,6 +1,12 @@
 const $=q=>document.querySelector(q),store='vespera.stats'
 const steps=[['s1','Старт квиза'],['s2','Дата рождения'],['s3','Время рождения'],['s4','Город'],['s5','Карта неба'],['s6','Отношения'],['s7','Что волнует'],['s8','Цвет книги'],['s9','Любимое место'],['s10','Профиль'],['s11','Просим фото ладони'],['photo','Ладонь распознана'],['s12','Сканирование'],['s13','Почта'],['s14','Семь дней практики'],['s15','Сборка разбора'],['s16','Пейвол'],['plan','Увидели цену и форму оплаты'],['form','Поставили галочку тарифа'],['paid','Оплата'],['book','Открыт платный разбор']]
 const extra=[['home','Главная страница'],['tap','Нажали оплатить без галочки'],['wallet','С галочкой, есть Apple Pay или Google Pay'],['nowallet','С галочкой, есть только карта'],['card','Открыли форму карты'],['payerr','Оплата не загрузилась'],['email','Оставили почту'],['s17','Проверка линий с пейвола'],['s18','Бесплатный разбор']]
+// The face quiz has its own screens. Its first one is the welcome screen with the scan.
+const face={
+ steps:[['f-start','Первый экран'],['f-selfie','Просим селфи'],['f-q1','Посмотрели скан, вопрос 1'],['f-q2','Вопрос 2'],['f-q3','Вопрос 3'],['f-mail','Почта'],['f-price','Пейвол'],['f-plan','Увидели цену и форму оплаты'],['f-form','Поставили галочку тарифа'],['f-paid','Оплата'],['f-book','Открыт платный разбор']],
+ extra:[['f-try','Нажали «попробовать на примере»'],['f-sample','Прошли весь квиз на примере'],['f-photo','Своё селфи распознано'],['f-badphoto','Фото не подошло'],['f-tap','Нажали оплатить без галочки'],['f-wallet','С галочкой, есть Apple Pay или Google Pay'],['f-nowallet','С галочкой, есть только карта'],['f-card','Открыли форму карты'],['f-payerr','Оплата не загрузилась'],['f-email','Оставили почту']]
+}
+const palm={steps,extra}
 const num=n=>n.toLocaleString('ru-RU'),share=(a,b)=>{if(!b)return '–';const v=a/b*100;return (v&&v<10?v.toFixed(1).replace('.',','):Math.round(v))+'%'}
 let data
 const read=()=>{try{return localStorage.getItem(store)||''}catch{return ''}}
@@ -25,21 +31,23 @@ async function load(key){
  show()
 }
 function show(){
+ const isFace=$('#quiz').value==='face',{steps,extra}=isFace?face:palm,first=steps[0][0],price=isFace?'f-price':'s16',paid=isFace?'f-paid':'paid'
  const days=+$('#period').value,start=days?new Date(Date.parse(data.today)-(days-1)*86400000).toISOString().slice(0,10):''
  const period=data.rows.filter(r=>r.day>=start),chosen=$('#source').value||'*'
  const sources={}
- for(const r of period)if(r.screen==='s1')sources[r.source]=(sources[r.source]||0)+r.n
+ for(const r of period)if(r.screen===first)sources[r.source]=(sources[r.source]||0)+r.n
  for(const r of period)sources[r.source]??=0
  if(chosen!=='*')sources[chosen]??=0
  $('#source').replaceChildren(new Option('Все источники','*'),...Object.entries(sources).sort((a,b)=>b[1]-a[1]).map(([k,n])=>new Option(k+' · '+num(n),k)))
  $('#source').value=chosen
- const side=$('#first').value,mine=period.filter(r=>chosen==='*'||r.source===chosen)
+ $('#first').hidden=isFace
+ const side=isFace?'':$('#first').value,mine=period.filter(r=>chosen==='*'||r.source===chosen)
  const total=first=>{const c={};for(const r of mine)if(!first||r.first===first)c[r.screen]=(c[r.screen]||0)+r.n;return c}
  const count=total(side)
- compare(total('a'),total('b'))
+ compare(isFace?{}:total('a'),isFace?{}:total('b'))
  // B scans the palm right after the first screen, so its screens go in another order.
  // Both sides together have no single order, so nobody can be said to leave at a screen.
- const mixed=!side&&mine.some(r=>r.first)
+ const mixed=!isFace&&!side&&mine.some(r=>r.first)
  const path=side==='b'?[steps[0],...['s11','photo','s12'].map(id=>steps.find(x=>x[0]===id)),...steps.slice(1).filter(x=>!['s11','photo','s12'].includes(x[0]))]:steps
  const rows=path.map(([id,name],i)=>{
   const n=count[id]||0,next=path[i+1]
@@ -48,7 +56,7 @@ function show(){
  const base=rows[0].n,most=Math.max(1,...rows.map(r=>r.n))
  // A few visits say nothing about a screen, so name the worst one only from 30.
  const top=rows.filter(r=>r.n>=30&&r.lost).sort((a,b)=>b.lost-a.lost)[0]
- $('.totals').innerHTML=[['Начали квиз',num(base),''],['Дошли до пейвола',num(count.s16||0),share(count.s16||0,base)],['Оплатили',num(count.paid||0),share(count.paid||0,base)]].map(([a,b,c])=>`<div><b>${b}</b><small>${a}${c?' · '+c:''}</small></div>`).join('')
+ $('.totals').innerHTML=[['Начали квиз',num(base),''],['Дошли до пейвола',num(count[price]||0),share(count[price]||0,base)],['Оплатили',num(count[paid]||0),share(count[paid]||0,base)]].map(([a,b,c])=>`<div><b>${b}</b><small>${a}${c?' · '+c:''}</small></div>`).join('')
  $('#worst').textContent=mixed?'У вариантов A и B разный порядок экранов. Чтобы увидеть, где уходят, выбери вариант в третьем списке.':top?`Больше всего уходит на экране «${top.name}»: ${num(top.lost)} из ${num(top.n)}, это ${share(top.lost,top.n)}.`:base?'Визитов пока мало. Худший экран покажу, когда на нём будет хотя бы 30.':'За этот период визитов нет.'
  $('#steps tbody').innerHTML=rows.map(r=>`<tr><td>${r.name}</td><td>${num(r.n)}</td><td>${share(r.n,base)}</td><td class="${r===top?'top':''}">${r.lost===null||!r.n?'–':num(r.lost)+' · '+share(r.lost,r.n)}</td></tr><tr class="bar" aria-hidden="true"><td colspan="4"><i style="width:${r.n/most*100}%"></i></td></tr>`).join('')
  $('#extra tbody').innerHTML=extra.map(([id,name])=>`<tr><td>${name}</td><td>${num(count[id]||0)}</td></tr>`).join('')
@@ -64,7 +72,7 @@ function compare(a,b){
   Math.abs(z)>=1.96?`До пейвола чаще доводит ${z>0?'B, ладонь':'A, планета'}: ${share(z>0?b.s16:a.s16,z>0?nb:na)} против ${share(z>0?a.s16:b.s16,z>0?na:nb)}. Это не случайность. Перед решением сравни и оплаты.`:
   'Разницы между вариантами пока не видно.')
 }
-$('#period').onchange=$('#source').onchange=$('#first').onchange=show
+$('#period').onchange=$('#quiz').onchange=$('#source').onchange=$('#first').onchange=show
 $('#exit').onclick=()=>{save('');location.reload()}
 const key=read()
 if(key)load(key);else $('#login').hidden=false

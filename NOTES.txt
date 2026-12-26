@@ -10,3 +10,5 @@ tz-lookup https://github.com/darkskyapp/tz-lookup
 Figtree, EB Garamond and Noto Sans Symbols (subset) from Google Fonts and Fontsource. See licenses.
 Lucide icons under ISC and MIT licenses. See licenses/lucide-static.txt.
 sky.js — процедурная планета и SVG-орбиты, часы, координатная сетка. places.bin — сжатый gzip JSON, отдавать как обычный двоичный файл без заголовка Content-Encoding. Поиск городов использует DecompressionStream в современных браузерах. Статический сайт не требует сборки.
+Google MediaPipe Face Landmarker float16 v1, Apache 2.0. https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker
+face-api.js 0.22.2 by Vincent Mühler with its tiny face detector and 68-point models, MIT. See licenses/face-api.txt.

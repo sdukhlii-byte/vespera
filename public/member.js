@@ -1,6 +1,8 @@
 const el=id=>document.getElementById(id)
 const sign='Aries Taurus Gemini Cancer Leo Virgo Libra Scorpio Sagittarius Capricorn Aquarius Pisces'.split(' ')
-const topics=['Heart line','Head line','Life line','Fate line','Sun','Moon','Birth time & rising sign','Heart and head','Life and fate','Relationships','Home','Career','Money habits','Turning point','A dilemma','Your practice','A letter for you']
+// What each chosen theme of a face reading practices, in the words of weekFocus.
+const faceGoals=[[3,6],[1,5],[2,4]],goalsOf=f=>f.goals||faceGoals[Math.floor(f.moment/3)]
+const isFace=book=>book?.facts.kind==='face'
 const day=d=>new Date(d).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})
 function show(data){
  el('enter').hidden=true
@@ -10,16 +12,27 @@ function show(data){
  if(data.manage){el('manage').hidden=false;el('manage').href=data.manage}
  const view=el('view')
  if(!data.books.length&&data.ready){openSaved(view);return}
- if(!data.books.length){view.innerHTML='<h1>Your first book is waiting for your hand</h1><p>Your 40 pages are paid for. Scan your palm and they open by themselves.</p><button class="primary">Scan my palm</button>';view.querySelector('button').onclick=scanAgain;return}
+ if(!data.books.length){
+  view.innerHTML='<h1>Your first book is waiting</h1><p>Your 40 pages are paid for. Choose what to read first, and they open by themselves.</p>'
+  choose(view,true)
+  return
+ }
  const now=new Date(),ms=86400000,today=Math.floor(+now/ms),mon=today-(now.getUTCDay()+6)%7
- const f=data.books[0].facts
+ // The sky belongs to a palm reading, because that is where the birth chart comes from.
+ // Someone who has only a face reading sees no signs we never worked out.
+ const palms=data.books.filter(b=>!isFace(b)),f=palms[0]?.facts
+ view.replaceChildren()
+ if(f)sky()
+ function sky(){
  const {phase,name:phaseName,light,sign:moon}=moonToday(now)
- view.innerHTML='<small>'+day(now).toUpperCase()+' · UTC</small><h1>Your sky today</h1><div class="tile"><canvas id="moon" class="crest" width="192" height="192" aria-hidden="true"></canvas><h2>'+phaseName+' in '+moon+'</h2><p>'+light+'% illuminated · Your natal Moon is '+(f.unknown?'approximately ':'')+sign[f.chart[0]]+'.</p><p>'+(moon===sign[f.chart[0]]?'The Moon is back in your birth sign. Which familiar routine would you keep?':light>65?'Choose one detail you can see more clearly today. Write down what helped you notice it.':'What could you start quietly, before asking anyone for feedback?')+'</p></div><div class="tile"><label for="weeks">WEEKLY PRACTICE</label><select id="weeks"></select><div id="exercise"></div></div>'
+ view.innerHTML='<small>'+day(now).toUpperCase()+' · UTC</small><h1>Your sky today</h1><div class="tile"><canvas id="moon" class="crest" width="192" height="192" aria-hidden="true"></canvas><h2>'+phaseName+' in '+moon+'</h2><p>'+light+'% illuminated · Your natal Moon is '+(f.unknown?'approximately ':'')+sign[f.chart[0]]+'.</p><p>'+(moon===sign[f.chart[0]]?'The Moon is back in your birth sign. Which familiar routine would you keep?':light>65?'Choose one detail you can see more clearly today. Write down what helped you notice it.':'What could you start quietly, before asking anyone for feedback?')+'</p></div>'
  moonDisc(el('moon'),phase)
- dailyPractice(data)
  const next=(Math.floor((phase+1)/90)+1)*90%360
  const time=Astronomy.SearchMoonPhase(next,now,10)
  if(time)el('moon').parentElement.insertAdjacentHTML('beforeend','<small>NEXT · '+['NEW MOON','FIRST QUARTER','FULL MOON','LAST QUARTER'][next/90]+' · '+day(time.date)+'</small>')
+ }
+ dailyPractice(data)
+ view.insertAdjacentHTML('beforeend','<div class="tile"><label for="weeks">WEEKLY PRACTICE</label><select id="weeks"></select><div id="exercise"></div></div>')
  const weeks=el('weeks')
  for(let j=0;j<12;j++){
   const start=(mon-7*j)*ms
@@ -28,17 +41,17 @@ function show(data){
  }
  weeks.onchange=()=>{
   const start=Number(weeks.value),book=data.books.find(b=>b.created<start+7*ms)
-  const facts=book.facts,w=Math.floor(start/(7*ms)),g=facts.goals[w%facts.goals.length]??2
-  const idx=(w+facts.chart[1])%4,section=book.chapters[idx],line=facts.lines[idx]
+  const facts=book.facts,w=Math.floor(start/(7*ms)),face=isFace(book),names=Reading.names(facts),aims=goalsOf(facts),g=aims[w%aims.length]??2
+  const idx=(w+(face?facts.moment:facts.chart[1]))%4,section=book.chapters[idx],line=facts.lines?.[idx]
   const box=el('exercise')
-  box.innerHTML='<h2>'+weekFocus[g]+' · '+topics[idx]+'</h2><p>'+(line[2]===1?'Your trace was faint. Treat it as an open question.':line[1]>45?'Your trace has a broad curve. Where would a detour be useful?':'Your trace follows a fairly direct path. What could you simplify?')+'</p><p></p><ol></ol>'
+  box.innerHTML='<h2>'+weekFocus[g]+' · '+names[idx]+'</h2><p>'+(face?section.symbol.name+'. '+section.symbol.question:line[2]===1?'Your trace was faint. Treat it as an open question.':line[1]>45?'Your trace has a broad curve. Where would a detour be useful?':'Your trace follows a fairly direct path. What could you simplify?')+'</p><p></p><ol></ol>'
   box.querySelectorAll('p')[1].textContent=section.question
   const list=box.querySelector('ol')
   const theme=weekPrompts[g].slice()
   const methods=['Write one line about what you hope to learn.','Ask what someone else would notice first.','Try a version that takes only five minutes.','Name a boundary before you start.','Take a picture of a place that captures the feeling.','Choose one small part to repeat on Friday.','Notice what happens when you start an hour earlier.','Set one expectation aside for a day.','Revisit an assumption from last week.','Tell someone what surprised you.','Make space by dropping one optional task.','Name one detail you would change next time.']
-  theme.splice(1,0,methods[(w+facts.chart[0])%methods.length])
+  theme.splice(1,0,methods[(w+(face?facts.reply:facts.chart[0]))%methods.length])
   const activity=book.chapters[7+(w%9)]
-  theme.push('At the end of the week, return to your chapter on '+topics[7+w%9].toLowerCase()+'. '+activity.question)
+  theme.push('At the end of the week, return to your chapter on '+names[7+w%9].toLowerCase()+'. '+activity.question)
   for(const text of theme){const li=document.createElement('li');li.textContent=text;list.append(li)}
  }
  weeks.onchange()
@@ -47,11 +60,14 @@ function show(data){
  shelf.innerHTML='<small>MY VESPERA　 /　 LIBRARY</small><h1>Your readings</h1>'
  view.prepend(shelf)
  if(data.manage)nextScan(data,shelf)
- if(data.books.length>1)thenAndNow(data.books[1],data.books[0],shelf)
+ // Lines are compared only with lines, and only while the newest reading is a palm.
+ if(palms.length>1&&!isFace(data.books[0]))thenAndNow(palms[1],palms[0],shelf)
  for(const book of data.books){
   const card=document.createElement('div');card.className='tile'
-  card.innerHTML='<small>'+day(book.created).toUpperCase()+' · '+sign[book.facts.chart[1]].toUpperCase()+' SUN</small>'
-  card.insertAdjacentHTML('beforeend','<h2>Your palm &amp; sky</h2><button class="primary readNow">Read my chapters</button><p>Text edition · Your illustrated pages stay in the browser where you created them.</p>')
+  const face=isFace(book)
+  card.innerHTML='<small>'+day(book.created).toUpperCase()+' · '+(face?'FACE READING':sign[book.facts.chart[1]].toUpperCase()+' SUN')+'</small>'
+  card.insertAdjacentHTML('beforeend','<h2>'+(face?'Your four symbols':'Your palm &amp; sky')+'</h2><button class="primary readNow">Read my chapters</button><p>Text edition · Your illustrated pages stay in the browser where you created them.</p>')
+  if(face)symbols(card,book)
   scanCard(card,book)
   const read=card.querySelector('.readNow')
   read.onclick=()=>openBook(book)
@@ -66,7 +82,7 @@ function show(data){
   download.className='saveText'
   download.textContent='Download text only ↓'
   download.onclick=()=>{
-    const body=book.chapters.map((c,i)=>[topics[i].toUpperCase(),...Reading.passages(c,i,book.facts).flat().map(p=>(p.label?p.label+'\n':'')+(p.hook||p.text)),...(c.week||[]).map((d,j)=>j+1+'. '+d.title+': '+d.step)].join('\n\n')).join('\n\n\n')
+    const body=book.chapters.map((c,i)=>[Reading.names(book.facts)[i].toUpperCase(),...Reading.passages(c,i,book.facts).flat().map(p=>(p.label?p.label+'\n':'')+(p.hook||p.text)),...(c.week||[]).map((d,j)=>j+1+'. '+d.title+': '+d.step)].join('\n\n')).join('\n\n\n')
     const url=URL.createObjectURL(new Blob(['Vespera · '+day(book.created)+'\n\n'+body],{type:'text/plain;charset=utf-8'}))
     const a=document.createElement('a')
     a.href=url;a.download='Vespera-'+new Date(book.created).toISOString().slice(0,10)+'.txt'
@@ -78,7 +94,7 @@ function show(data){
   card.append(contents)
   book.chapters.forEach((c,i)=>{
    const d=document.createElement('details')
-   d.innerHTML='<summary>'+topics[i]+'</summary><div class="passages"></div>'
+   d.innerHTML='<summary>'+Reading.names(book.facts)[i]+'</summary><div class="passages"></div>'
    Reading.write(d.lastChild,Reading.passages(c,i,book.facts).flat());contents.append(d)
   });shelf.append(card)
  }
@@ -123,7 +139,7 @@ async function request(action,key,body={},wait=14000){
 }
 el('leave').onclick=async()=>{
   clearView()
-  forget('claim','orders','checkout')
+  forget('claim','orders','checkout','face.claim','face.orders','face.checkout')
   submit.disabled=true
   try{
     if(!(await request('logout')).ok)throw Error()
@@ -146,7 +162,7 @@ async function openLibrary(key){
     el('pass').value=''
     el('error').textContent=''
     expires=setTimeout(()=>{clearView();el('error').textContent='Sign in again to continue.'},Math.min(900000,data.end?Math.max(0,data.end-Date.now()):900000))
-    if(data.books.length)forget('claim','orders')
+    if(data.books.length)forget('claim','orders','face.claim','face.orders')
     show(data)
     return data.books[0]
   }catch{clearView();el('error').textContent='Unable to open the library. Please try again.'}
@@ -166,19 +182,37 @@ openLibrary(mailedKey())
 addEventListener('hashchange',()=>{const key=mailedKey();if(key)openLibrary(key)})
 
 // The key travels in the address fragment, which never reaches a server and is removed on arrival.
-function scanAgain(){location.href='/quiz-palm?again=1'+(token?'#access='+encodeURIComponent(token):'')}
+const scanAgain=quiz=>{location.href='/quiz-'+quiz+'?again=1'+(token?'#access='+encodeURIComponent(token):'')}
+// One membership, two kinds of reading. The one the member hasn't had yet comes first.
+function choose(box,first,face){
+ const options=[['palm',first||face?'Read my palm and my sky':'Scan my palm again'],['face',face?'Read my face in a new moment':'Read my face']]
+ for(const [i,[quiz,label]] of options.entries()){
+  const b=document.createElement('button')
+  b.type='button';b.className=i?'primary second':'primary';b.textContent=label
+  b.onclick=()=>scanAgain(quiz)
+  box.append(b)
+ }
+}
 function nextScan(data,shelf){
- const tile=document.createElement('div')
+ const tile=document.createElement('div'),latest=data.books[0],face=isFace(latest)
  tile.className='tile next'
  if(!data.used){
-  tile.innerHTML='<small>READY NOW</small><h2>Your new reading is waiting</h2><p>Scan your palm again. We’ll write 40 new pages and show what moved since '+day(data.books[0].created)+'.</p><button class="primary">Scan my palm again</button>'
-  tile.querySelector('button').onclick=scanAgain
+  tile.innerHTML='<small>READY NOW</small><h2>Your new reading is waiting</h2><p>'+(!face?'Scan your palm again and we’ll show what moved since '+day(latest.created)+'. Or read your face this time.':'Your face has had its say. Let your palm answer, read against the sky you were born under. Or take a new selfie for a new moment.')+' Either way, it’s 40 new pages.</p>'
+  choose(tile,false,face)
  }else if(!data.cancel){
-  tile.innerHTML='<small>NEXT READING</small><h2>Opens '+day(data.end)+'</h2><p>Scan the same hand in the same light, and we’ll lay the new lines over these.</p>'
+  tile.innerHTML='<small>NEXT READING</small><h2>Opens '+day(data.end)+'</h2><p>'+(!face?'Scan the same hand in the same light, and we’ll lay the new lines over these. Or choose a face reading.':'You’ll choose it: your palm with your birth chart, or your face in a new moment.')+'</p>'
  }else return
  shelf.querySelector('h1').after(tile)
 }
-// The member's own palm on the card: from this browser first, from Vespera if they kept it there.
+// The four constellations of a face reading, drawn by the module the quiz uses.
+function symbols(card,book){
+ const row=document.createElement('div')
+ row.className='symbols'
+ row.innerHTML='<span></span><span></span><span></span><span></span>'
+ card.querySelector('h2').after(row)
+ import('/face/symbols.mjs').then(({seal})=>[...row.children].forEach((box,i)=>{const s=book.chapters[i].symbol;box.innerHTML=seal(s.number)+'<b></b>';box.lastChild.textContent=s.name})).catch(()=>row.remove())
+}
+// The member's own scan on the card: from this browser first, from Vespera if they kept a palm there.
 async function scanCard(card,book){
  const mine=token
  let blob=await Reading.scan(book.device)
@@ -189,11 +223,12 @@ async function scanCard(card,book){
  if(!blob||!card.isConnected)return
  const url=URL.createObjectURL(blob),figure=document.createElement('figure'),img=new Image()
  figure.className='palmScan'
- img.alt='Your palm on '+day(book.created)
+ img.alt=(isFace(book)?'Your face map on ':'Your palm on ')+day(book.created)
  img.onload=img.onerror=()=>URL.revokeObjectURL(url)
  img.src=url
  figure.append(img)
  card.querySelector('h2').after(figure)
+ if(isFace(book))return // A selfie is never offered to our server.
  const keep=document.createElement('div')
  keep.className='keep'
  card.append(keep)
@@ -202,7 +237,7 @@ async function scanCard(card,book){
 // The first reading, written from the numbers saved at checkout. Nothing to answer or scan.
 async function openSaved(view){
  const key=token
- view.innerHTML='<h1>Your reading is opening</h1><p role="status">We’re writing it from the lines you already scanned. It takes a minute or two. Keep this page open.</p><button class="primary" hidden>Try again</button>'
+ view.innerHTML='<h1>Your reading is opening</h1><p role="status">We’re writing it from the scan you already made. It takes a minute or two. Keep this page open.</p><button class="primary" hidden>Try again</button>'
  const status=view.querySelector('p'),retry=view.querySelector('button')
  retry.onclick=()=>openSaved(view)
  clearTimeout(expires)
@@ -247,7 +282,7 @@ function dailyPractice(data){
   wrap.querySelector('b').textContent=chapters[15].question
   return
  }
- const g=book.facts.goals[0]??2,theme=weekPrompts[g]
+ const g=goalsOf(book.facts)[0]??2,theme=weekPrompts[g]
  const tasks=[
   ['Set your focus',theme[0]+' Write down one change you would notice by the end of the week.',15],
   ['Name the feeling','Read your heart line chapter. Name one feeling that might help you decide what to do next.',0],

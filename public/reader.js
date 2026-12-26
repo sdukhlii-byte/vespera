@@ -21,6 +21,8 @@ function pdfImages(pages,w,h){
 // Store page images in one authenticated envelope. Login supplies the key, never persisted here.
 const Reading=(()=>{
  const titles=['Heart line','Head line','Life line','Fate line','Sun','Moon','Rising sign','Heart and head','Life and fate','Relationships','Home','Career','Money habits','Turning point','A dilemma','Your practice','A letter for you']
+ const faceTitles=['Eyes','Nose','Lips','Jaw','The first minute','When nobody’s looking','The face you put on','Seen and not said','Choosing and holding on','Relationships','Home','Work','Money habits','Turning point','One decision, two prices','Your practice','A letter for you']
+ const names=facts=>facts?.kind==='face'?faceTitles:titles
  function store(id,record){
   return new Promise((resolve,reject)=>{
    const request=indexedDB.open('vespera-pages',1)
@@ -122,7 +124,8 @@ const Reading=(()=>{
  }
  // A chapter as labelled passages. Books written before the 40-page edition have only a text and a question.
  function passages(c,i,facts){
-  const line=i<4&&facts&&c.hook&&typeof lineSecret==='function'?lineSecret(i,facts.lines[i]):null
+  // A face chapter carries its own opening. A palm chapter takes it from the measured line.
+  const line=c.opening?[c.opening.hook,c.opening.text]:i<4&&facts?.lines&&c.hook&&typeof lineSecret==='function'?lineSecret(i,facts.lines[i]):null
   const body=c.body.split('\n').filter(Boolean)
   return [
    [line?{hook:line[0]}:c.hook&&{hook:c.hook},line&&{text:line[1]},...body.map(text=>({text}))],
@@ -146,8 +149,8 @@ const Reading=(()=>{
   modal.setAttribute('aria-label','Vespera reading')
   modal.innerHTML='<header><button class="readerBack">‹ Back</button><strong class="brand"><i class="brandMark" aria-hidden="true"></i>Vespera</strong><button class="mode">Aa</button></header><section><img><article><small></small><h2></h2><div></div></article></section><footer><div><button aria-label="Previous page">‹</button><select aria-label="Go to page"></select><button aria-label="Next page">›</button></div><a target="_blank" rel="noopener">Open PDF</a><a id="pdfLink">Download PDF</a><a href="/member.html" class="home">My Vespera</a></footer>'
   const get=q=>modal.querySelector(q),area=get('section'),picture=get('img'),article=get('article'),mode=get('.mode'),menu=get('select'),[prev,next]=modal.querySelectorAll('footer button')
-  const long=pages?.length===40
-  const labels=pages?['Cover','Birth chart','Palm map','Hand and sky',...(chapters?[...(long?titles.flatMap(t=>[t,t+', continued']):titles),...(long?['Seven small moves']:[]),'Closing page']:['Closing page'])]:titles
+  const long=pages?.length===40,titles=names(facts)
+  const labels=pages?[...(facts?.kind==='face'?['Cover','Your four symbols','Face map','Your moment']:['Cover','Birth chart','Palm map','Hand and sky']),...(chapters?[...(long?titles.flatMap(t=>[t,t+', continued']):titles),...(long?['Seven small moves']:[]),'Closing page']:['Closing page'])]:titles
   const prefix=pages?'Page':'Chapter'
   const place=n=>!pages?[n]:long?[Math.floor((n-4)/2),(n-4)%2]:[n-4]
   labels.forEach((v,i)=>menu.add(new Option((i+1)+' / '+labels.length+'  ·  '+v,i)))
@@ -205,5 +208,5 @@ const Reading=(()=>{
   document.body.append(modal)
   render(i);modal.showModal();document.documentElement.classList.add('readingOpen')
  }
- return {passages,write,saveScan,scan,kept,keeper,open,save,load,close:()=>current?.close()}
+ return {names,passages,write,saveScan,scan,kept,keeper,open,save,load,close:()=>current?.close()}
 })()
