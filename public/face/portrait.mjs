@@ -87,3 +87,15 @@ export function featureText(b,z){
  'From your cheeks to your jaw, '+pick(9,'the outline narrows distinctly','the outline tapers gently','the outline keeps much of its width')+'. The line from nose to chin is '+pick(10,'less than two fifths of','just under half','about half or more of')+' the span across your cheeks.'
  ][z]
 }
+// The feature that stands out most: of the 12 proportions, the one furthest from the middle of
+// our scale, counted in half-widths of its middle band. Says nothing about how rare it is.
+const loudLines=[['the space between your eyes is narrower than one eye','the space between your eyes is wider than one eye'],['your eyelids sit low in this photo','your eyes are wide open in this photo'],['the outer corners of your eyes dip','the outer corners of your eyes lift'],
+ ['the base of your nose is narrower than the space between your eyes','the base of your nose is wider than the space between your eyes'],['your nose runs long for its width','your nose runs short for its width'],['the space above your lip is short','the space above your lip is long'],
+ ['your mouth stays close to the width of your nose','your mouth runs well past the edges of your nose'],['your lips make a long, low line','your lips make a tall curve'],['your lower lip is the taller one','your upper lip is the taller one'],
+ ['your face narrows toward the jaw','your jaw keeps the width of your cheeks'],['the line from nose to chin is short','the line from nose to chin is long'],['your mouth takes up a small part of the width of your face','your mouth takes up a large part of the width of your face']]
+export function loudest(values){
+ let best=0,most=-1
+ cutoffs.forEach(([lo,hi],i)=>{const d=Math.abs(values[i]-(lo+hi)/2)/(hi-lo);if(d>most){most=d;best=i}})
+ const [lo,hi]=cutoffs[best]
+ return {zone:Math.floor(best/3),line:loudLines[best][values[best]>(lo+hi)/2?1:0]}
+}
