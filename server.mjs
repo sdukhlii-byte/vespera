@@ -22,6 +22,7 @@ const types = {
   ".ttf": "font/ttf",
   ".task": "application/octet-stream",
   ".bin": "application/octet-stream",
+  ".json": "application/json",
 };
 // Switch the public contact only after the mailbox has passed a send/receive test.
 const defaultSupport = "s26636274@gmail.com";
@@ -29,10 +30,11 @@ const address = (process.env.SUPPORT_EMAIL || "").trim();
 const supportEmail = /^[a-z0-9._+-]{1,64}@[a-z0-9-]+(?:[.][a-z0-9-]+)*[.][a-z]{2,63}$/i.test(address)
   ? address : defaultSupport;
 const files = new Map();
-for (const entry of readdirSync(root, { withFileTypes: true })) {
+// The face quiz keeps its modules and models in folders of its own.
+for (const folder of ["", "face/", "face/cpu/"]) for (const entry of readdirSync(new URL("./" + folder, root), { withFileTypes: true })) {
   const ext = extname(entry.name);
   if (!entry.isFile() || !Object.hasOwn(types, ext)) continue;
-  const input = readFileSync(new URL(entry.name, root));
+  const input = readFileSync(new URL(folder + entry.name, root));
   const raw = ext === ".html"
     ? Buffer.from(input.toString("utf8").replaceAll(defaultSupport, supportEmail))
     : input;
@@ -40,7 +42,7 @@ for (const entry of readdirSync(root, { withFileTypes: true })) {
     ? null
     : gzipSync(raw, { level: 5 });
   const etag = 'W/"' + createHash("sha256").update(raw).digest("hex") + '"';
-  files.set("/" + entry.name, { raw, compressed, etag, type: types[ext] });
+  files.set("/" + folder + entry.name, { raw, compressed, etag, type: types[ext] });
 }
 for (const name of [
   "palm-ad.webp", "palm-map.webp", "vespera-mail.png", "vespera.svg", "brand.css", "index.html", "quiz-palm.html", "cookies.js", "home.css", "moon.js",
@@ -59,6 +61,7 @@ for (const name of [
   "roman.woff2",
   "italic.woff2",
   "symbols.ttf",
+  "quiz-face.html", "face/app.mjs", "face/pay.mjs", "face/book.mjs", "face/face.css", "face/face.task", "face/sample.webp",
 ]) {
   if (!files.get("/" + name)?.raw.length)
     throw new Error("Missing public/" + name);
@@ -82,7 +85,10 @@ const server = createServer((req, res) => {
   if (path === "/quiz-palm/" || path === "/quiz-palm.html") {
     return res.writeHead(308,{Location:"/quiz-palm"+req.url.slice(path.length)}).end()
   }
-  const file = files.get(path === "/" ? "/index.html" : path === "/quiz-palm" ? "/quiz-palm.html" : path);
+  if (path === "/quiz-face/" || path === "/quiz-face.html") {
+    return res.writeHead(308,{Location:"/quiz-face"+req.url.slice(path.length)}).end()
+  }
+  const file = files.get(path === "/quiz-face" ? "/quiz-face.html" : path === "/" ? "/index.html" : path === "/quiz-palm" ? "/quiz-palm.html" : path);
   if (!file) return res.writeHead(404).end("Not found");
   res.setHeader("Content-Type", file.type);
   res.setHeader("Cache-Control", "public, no-cache");

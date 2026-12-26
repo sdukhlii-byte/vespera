@@ -55,39 +55,42 @@ export function gateway(env,send=fetch){
  // email, and asks $20.99 where the page says $1. A checkout configuration can keep the
  // week for everyone. One is made, remembered on the volume and reused. Without it the
  // site sells through the plain variant.
- let link={id:'',until:0},making
+ // Each quiz has its own, because Whop sends some buyers back to the address kept in it.
+ const doors={palm:{file:'checkout-link.txt',page:'quiz-palm'},face:{file:'checkout-link-face.txt',page:'quiz-face'}}
+ for(const door of Object.values(doors))door.link={id:'',until:0}
  const isLink=s=>/^ch_[a-zA-Z0-9]{1,80}$/.test(s||'')
  const rightLink=c=>isLink(c?.id)&&c.trial_eligibility==='always'&&c.mode==='payment'&&c.variant?.id===variant&&Number(c.variant.initial_price)===offer.initial&&Number(c.variant.trial_period_days)===offer.days&&Number(c.variant.renewal_price)===offer.renewal&&Number(c.variant.billing_period)===offer.period
- const note=join(env.DATA_DIR||'.','checkout-link.txt')
  async function configuration(path,body){
   const res=await send('https://api.whop.com/api/v1/checkout_configurations'+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+key,'Api-Version-Date':'2026-12-23',...body&&{'Content-Type':'application/json'}},body:body&&JSON.stringify(body),signal:AbortSignal.timeout(8000),redirect:'error'})
   if(res.status===404&&!body)return null
   if(!res.ok)throw Object.assign(Error('Whop unavailable'),{status:res.status})
   return res.json()
  }
- async function renewLink(){
-  let id=link.id
+ async function renewLink(door){
+  const note=join(env.DATA_DIR||'.',door.file)
+  let id=door.link.id
   if(!id)try{id=readFileSync(note,'utf8').trim()}catch{}
   try{
    if(isLink(id)){
-    if(rightLink(await configuration('/'+id))){link={id,until:Date.now()+600000};return}
-    link={id:'',until:0}
+    if(rightLink(await configuration('/'+id))){door.link={id,until:Date.now()+600000};return}
+    door.link={id:'',until:0}
    }
-   const made=await configuration('',{account_id:env.WHOP_ACCOUNT_ID||'biz_B4dCMYRvqajFVH',mode:'payment',variant_id:variant,trial_eligibility:'always',redirect_url:'https://vesperalines.com/quiz-palm?paid=1'})
+   const made=await configuration('',{account_id:env.WHOP_ACCOUNT_ID||'biz_B4dCMYRvqajFVH',mode:'payment',variant_id:variant,trial_eligibility:'always',redirect_url:'https://vesperalines.com/'+door.page+'?paid=1'})
    if(!rightLink(made))throw Error('terms')
-   link={id:made.id,until:Date.now()+600000}
+   door.link={id:made.id,until:Date.now()+600000}
    try{writeFileSync(note,made.id)}catch{}
    console.log('Vespera checkout: first week for every buyer')
   }catch(e){
    // Keep a link that worked a moment ago, and do not ask Whop again for every visitor.
-   link.until=Date.now()+60000
+   door.link.until=Date.now()+60000
    console.warn('Vespera checkout link unavailable: '+(e.status||e.message))
   }
  }
- async function checkoutLink(){
+ async function checkoutLink(funnel='palm'){
   if(!live)return ''
-  if(link.until<Date.now())await (making??=renewLink().finally(()=>{making=null}))
-  return link.id
+  const door=doors[funnel]||doors.palm
+  if(door.link.until<Date.now())await (door.making??=renewLink(door).finally(()=>{door.making=null}))
+  return door.link.id
  }
  async function verifyConnection(){
   if(!key)return {configured:false}

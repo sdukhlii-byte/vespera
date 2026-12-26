@@ -27,7 +27,7 @@ test("Vespera HTTP and client assets", { timeout: 15000 }, async (t) => {
   const icon=await get('/vespera.svg')
   assert.equal(icon.headers.get('content-type'),'image/svg+xml')
   assert.match(await icon.text(),/<title>Vespera<\/title>/)
-  for(const path of ['/','/quiz-palm','/member.html','/terms.html','/privacy.html','/reminders.html']){
+  for(const path of ['/','/quiz-palm','/quiz-face','/member.html','/terms.html','/privacy.html','/reminders.html']){
     const html=await (await get(path)).text()
     assert.ok(html.includes('rel="icon" href="/vespera.svg"') && html.includes('/brand.css'))
   }
@@ -52,6 +52,8 @@ test("Vespera HTTP and client assets", { timeout: 15000 }, async (t) => {
     ["vision_bundle.mjs", "text/javascript"],
     ["vision_wasm_internal.wasm", "application/wasm"],
     ["hand.task", "application/octet-stream"],
+    ["face/face.task", "application/octet-stream"],
+    ["face/cpu/face_landmark_68_model.bin", "application/octet-stream"],
   ]) {
     const r = await get("/" + path);
     assert.ok(r.headers.get("content-type").startsWith(mime));
@@ -249,14 +251,14 @@ test('Whop checks the seller and plan without enabling sales or exposing credent
 
 import {createHash as pixelHash} from 'node:crypto'
 test('Pinned Whop Pixel is gated once per funnel document with credentials stripped first',()=>{
- for(const page of ['index','quiz-palm','member']){
+ for(const page of ['index','quiz-palm','quiz-face','member']){
   const html=readFileSync(new URL('./public/'+page+'.html',import.meta.url),'utf8')
   const head=html.split('</head>')[0]
   assert.equal(html.split('https://t.whop.tw').length,2)
   const tag=head.match(/<script>!function.*?<\/script>/)[0]
   assert.equal(pixelHash('sha256').update(tag).digest('hex'),'8b9297a4a6ad5c8969ce993d038e53f1e8b61c92ec8a74ad5585400acf2c438f')
   if(page==='index')assert.ok(head.includes('location.replace')&&head.indexOf('location.replace')<head.indexOf(tag))
-  if(page==='quiz-palm')assert.ok(head.includes('history.replaceState')&&head.indexOf('history.replaceState')<head.indexOf(tag))
+  if(page.startsWith('quiz-'))assert.ok(head.includes('history.replaceState')&&head.indexOf('history.replaceState')<head.indexOf(tag))
  }
 })
 
@@ -398,7 +400,7 @@ test('Brevo segments and service mail follow paid Whop receipts across restarts'
 
 test('Quiz copy has no leftover disclaimers or preset birth data',()=>{
  const read=f=>readFileSync(new URL('./public/'+f,import.meta.url),'utf8')
- const shown=['index.html','quiz-palm.html','quiz.js','palm.js','book.js','reader.js'].map(read).join('\n')
+ const shown=['index.html','quiz-palm.html','quiz.js','palm.js','book.js','reader.js','quiz-face.html','face/app.mjs','face/pay.mjs','face/words.mjs','face/book.mjs','face/cinema.mjs'].map(read).join('\n')
  assert.doesNotMatch(shown,/entertainment|100% accurate|rare spark/i)
  assert.doesNotMatch(read('quiz.js'),/"Valencia"/)
  assert.match(read('terms.html'),/symbolic entertainment/)
@@ -839,4 +841,91 @@ test('An empty balance is recognised in one request per part',async()=>{
  await assert.rejects(generate(facts,'x',async()=>{asked++;return Response.json({error:{code:'credit_balance_exhausted'}},{status:429})}),e=>e.refused==='money')
  await new Promise(r=>setTimeout(r,20))
  assert.equal(asked,3)
+})
+
+const shape=[2,1,2,0,1,1,2,1,0,1,1,1],faceFacts={kind:'face',moment:0,reply:1,shape,practice:true}
+test('Face facts hold categories and answers, nothing else',async()=>{
+ const {validFacts}=await import('./reports.mjs')
+ assert.equal(validFacts(faceFacts),true)
+ for(const bad of [{photo:'x'},{values:[1.1]},{moment:9},{reply:-1},{shape:shape.slice(1)},{shape:[...shape.slice(1),3]},{practice:false},{kind:'palm'},{shape:shape.map(String)}])
+  assert.ok(!validFacts({...faceFacts,...bad}),JSON.stringify(bad))
+})
+test('Every moment has its own thread, headline and texts, and paid pages never repeat the free ones',async()=>{
+ const w=await import('./public/face/words.mjs')
+ const threads=[],scenes=[],free=[w.sampleLine]
+ for(let moment=0;moment<9;moment++){
+  assert.ok(w.headlines[moment]&&w.momentText(moment))
+  for(let z=0;z<4;z++)scenes.push(w.faceScene(moment,z))
+  for(let reply=0;reply<3;reply++){
+   threads.push(w.faceThread({moment,reply}))
+   for(const tilt of [-5,0,5]){const p=w.preview([1,.3,tilt,1,.7,.3,1.5,.3,1,.8,.4,.4],moment,reply);free.push(p.insight);assert.ok(p.observation&&p.turn&&p.rows.length===4)}
+  }
+ }
+ assert.equal(new Set(threads).size,27);assert.equal(new Set(scenes).size,36)
+ assert.ok(!free.some(v=>scenes.includes(v)))
+})
+test('A face book is written from categories and answers, and hands its idea to the next reading',async()=>{
+ const requests=[]
+ const send=async(url,params)=>{
+  const request=JSON.parse(params.body);requests.push(request)
+  const body='This is a line of plain text that is long enough to pass the check. '.repeat(3)
+  const text=JSON.stringify(Object.fromEntries(request.text.format.schema.required.map(name=>[name,name==='week'?Array(7).fill({title:'One move',step:'Do it.'}):{hook:'About '+name,body:body+'\n\n'+body,turn:'It turns.',action:'Call someone.',question:'What stands out?'}])))
+  return Response.json({status:'completed',output:[{content:[{type:'output_text',text}]}]})
+ }
+ const chapters=await generate(faceFacts,'k',send)
+ assert.equal(chapters.length,17)
+ assert.deepEqual([0,3,13,16].map(i=>chapters[i].hook),['eyes','jaw','turning_point','letter'].map(n=>'About '+n))
+ assert.equal(chapters[0].symbol.name,'The Skylight')
+ assert.ok(chapters.slice(0,4).every(c=>c.opening.hook&&c.opening.text)&&!chapters[4].opening)
+ assert.equal(chapters[15].week.length,7);assert.equal(chapters[16].thread,'You’re waiting for a sentence you could ask for.')
+ const input=JSON.parse(requests[0].input)
+ assert.equal(input.moment,'I keep rereading a message')
+ assert.doesNotMatch(requests[0].input,/shape|eye width|\d\.\d|photo/)
+ assert.match(requests[0].instructions,/Never describe or judge how the reader looks/)
+ // Palm after face, and the reverse.
+ const {earlier}=await import('./reports.mjs')
+ const palm={chart:[7,9,5],unknown:false,goals:[1],lines:Array(4).fill([90,23,0]),practice:false}
+ const row=(facts,days)=>({facts:JSON.stringify(facts),created:Date.now()-days*86400000})
+ assert.equal(earlier(palm,[]),null)
+ assert.deepEqual(earlier(palm,[row(palm,14)]),{days:14,lines:palm.lines})
+ const mixed=earlier(palm,[row(faceFacts,14),row(palm,28)])
+ assert.deepEqual([mixed.days,mixed.lines,mixed.last.kind],[28,palm.lines,'face reading'])
+ assert.equal(earlier(faceFacts,[row(palm,14)]).last.thread,bookThread(palm.lines))
+ requests.length=0
+ await generate(palm,'k',send,earlier(palm,[row(faceFacts,7)]))
+ assert.equal(JSON.parse(requests[0].input).lastBook.thread,'You’re waiting for a sentence you could ask for.')
+ assert.equal(JSON.parse(requests[0].input).sinceLastScan,undefined)
+})
+test('One membership opens a face first and a palm in the next period, and keeps no selfie',async t=>{
+ const dir=mkdtempSync(join(tmpdir(),'vespera-both-')),key='V-AAAA00-AAAA0000-AAAA00W'
+ const m={id:'mem_1',product_id:'prod_1',variant_id:'plan_1',status:'active',license_key:key,current_period_start:new Date(Date.now()-1e4),current_period_end:new Date(Date.now()+1e9)}
+ const api=service({DATA_DIR:dir,WHOP_API_KEY:'fake',WHOP_PRODUCT_ID:'prod_1',WHOP_VARIANT_ID:'plan_1',OPENAI_API_KEY:'fake'},async()=>[{body:'x'}],async()=>Response.json(m))
+ const server=createServer((q,r)=>api(q,r,q.url)).listen(0,'127.0.0.1');await once(server,'listening')
+ t.after(()=>{server.close();rmSync(dir,{recursive:true,force:true})})
+ const post=async(path,body)=>{const r=await fetch('http://127.0.0.1:'+server.address().port+'/api/'+path,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},body:JSON.stringify(body)});return [r.status,await r.json()]}
+ const palm={chart:[7,9,5],unknown:false,goals:[1],lines:Array(4).fill([90,23,0]),practice:false}
+ const [status,made]=await post('report',faceFacts);assert.equal(status,200)
+ assert.equal((await post('report',palm))[0],409)
+ const image=Buffer.concat([Buffer.from([0xff,0xd8,0xff,0xe0]),Buffer.alloc(9000,7)]).toString('base64')
+ assert.equal((await post('scan',{action:'save',reading:made.device.id,image,agree:true}))[0],400)
+ m.current_period_start=new Date(Date.now()-5000)
+ assert.equal((await post('library',{}))[1].used,false)
+ assert.equal((await post('report',palm))[0],200)
+ assert.deepEqual((await post('library',{}))[1].books.map(b=>b.facts.kind||'palm'),['palm','face'])
+})
+test('Each quiz has its own way back from Whop, label for Meta and set of screens',async t=>{
+ const dir=mkdtempSync(join(tmpdir(),'vespera-doors-'));t.after(()=>rmSync(dir,{recursive:true,force:true}))
+ const made=[],whop=gateway({DATA_DIR:dir,WHOP_API_KEY:'k',WHOP_ACCOUNT_ID:'biz_1',WHOP_PRODUCT_ID:'prod_1',WHOP_VARIANT_ID:'plan_1',OPENAI_API_KEY:'k',WHOP_SALES:'enabled'},async(url,o)=>{
+  const body=o.body&&JSON.parse(o.body);if(body)made.push(body.redirect_url)
+  return Response.json({id:'ch_'+(body?.redirect_url.includes('face')?'face':'palm'),mode:'payment',trial_eligibility:'always',variant:{id:'plan_1',initial_price:1,trial_period_days:7,renewal_price:19.99,billing_period:14}})})
+ assert.deepEqual([await whop.checkoutLink('face'),await whop.checkoutLink(),await whop.checkoutLink('other')],['ch_face','ch_palm','ch_palm'])
+ assert.deepEqual(made,['https://vesperalines.com/quiz-face?paid=1','https://vesperalines.com/quiz-palm?paid=1'])
+ const {conversions}=await import('./meta.mjs'),sent=[]
+ const report=conversions({META_CAPI_TOKEN:'t'},async(u,o)=>{sent.push(JSON.parse(o.body).data[0]);return new Response('{}')})
+ await report({payment:'pay_1',ids:{},value:1,funnel:'face'});await report({payment:'pay_2',ids:{},value:1})
+ assert.deepEqual(sent.map(e=>[e.custom_data.content_category,e.event_source_url.split('/').pop()]),[['face','quiz-face'],['palm','quiz-palm']])
+ const {screens}=await import('./funnel.mjs')
+ const app=['app','pay'].map(f=>readFileSync(new URL('./public/face/'+f+'.mjs',import.meta.url),'utf8')).join(''),stats=readFileSync(new URL('./public/funnel.js',import.meta.url),'utf8')
+ for(const [,name] of app.matchAll(/count\('([a-z0-9]+)'\)/g))assert.ok(screens.includes('f-'+name),name)
+ for(const name of screens.filter(s=>s.startsWith('f-')))assert.ok(stats.includes("'"+name+"'"),name)
 })
