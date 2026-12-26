@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#130d1a"><title>Vespera · Free 3D face scan</title><meta name="description" content="One selfie. Four stories. See your face in 3D and read what your eyes, nose, lips and jaw say about the moment you’re in.">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#130d1a"><title>Your face speaks before you do · Vespera</title><meta name="description" content="A stranger reads your face in a tenth of a second. See what they see: one selfie, your face in 3D, read feature by feature.">
 <script>
 // Whop adds the payment to whichever address it sends the buyer back to. The access link
 // and the payment leave the address bar before any pixel can read it.
@@ -8,7 +8,7 @@ if(faceEntry.backFromWhop)history.replaceState(history.state,'',location.pathnam
 else if(faceEntry.accessFromLink)history.replaceState(history.state,'',location.pathname+location.search)
 </script>
 <template id="whop-analytics"><script>!function(w,d,s,u,n,a,b){if(w[n])return;a=w[n]={q:[],t:+new Date,s:[],o:u,track:function(){a.q.push([+new Date].concat([].slice.call(arguments)))},setScope:function(){a.s=[].slice.call(arguments).filter(function(x){return typeof x==="string"});a.q.push([+new Date,"setScope"].concat(a.s))},scope:function(){var c=[].slice.call(arguments);return{track:function(){a.q.push([+new Date].concat([].slice.call(arguments)).concat([{__scope:c}]))}}}};b=d.createElement(s);b.async=1;b.src=u+"/s.js";d.getElementsByTagName(s)[0].parentNode.insertBefore(b,d.getElementsByTagName(s)[0])}(window,document,"script","https://t.whop.tw","whop");whop.setScope("biz_B4dCMYRvqajFVH");whop.track("page");</script></template>
-<link rel="stylesheet" href="/member.css?v=251227a"><link rel="icon" href="/vespera.svg" type="image/svg+xml"><link rel="stylesheet" href="/brand.css?v=3"><link rel="stylesheet" href="/face/face.css?v=251227a">
+<link rel="stylesheet" href="/member.css?v=251227b"><link rel="icon" href="/vespera.svg" type="image/svg+xml"><link rel="stylesheet" href="/brand.css?v=3"><link rel="stylesheet" href="/face/face.css?v=251227b">
 <link rel="modulepreload" href="/face/app.mjs"></head><body>
 <header><a class="brand" href="/"><i class="brandMark" aria-hidden="true"></i>Vespera</a><a class="link" href="/member.html">My Vespera</a></header>
 <main><figure><canvas width="1000" height="1040" role="img" aria-label="Your face with its four mapped features"></canvas><div id="stamp" class="eyebrow">Preparing the scan…</div></figure><article></article></main>

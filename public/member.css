@@ -223,4 +223,4 @@ dialog.reading[open]{position:fixed;inset:0;margin:auto;padding:env(safe-area-in
 .room .passages b{font:600 11px O;letter-spacing:1.6px;color:#efbe9c}
 .room .primary.second{background:none;border:1.5px solid #ffd0a6;color:#ffe3cb}
 .symbols{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:14px 0;text-align:center}.symbols svg{width:min(100%,58px)}.symbols b{display:block;font:400 14px/1.15 P;color:#fff0df;margin-top:4px}
-.symbols span:nth-child(1){color:#7ff4e3}.symbols span:nth-child(2){color:#dcafff}.symbols span:nth-child(3){color:#ff92b9}.symbols span:nth-child(4){color:#ffda86}
+.symbols span{color:#ffcf9e}

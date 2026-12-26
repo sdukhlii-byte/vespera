@@ -61,7 +61,7 @@ for (const name of [
   "roman.woff2",
   "italic.woff2",
   "symbols.ttf",
-  "quiz-face.html", "face/app.mjs", "face/pay.mjs", "face/book.mjs", "face/face.css", "face/face.task", "face/sample.webp",
+  "quiz-face.html", "face/app.mjs", "face/sample.mjs", "face/light.mjs", "face/sculpture.mjs", "face/pay.mjs", "face/book.mjs", "face/face.css", "face/face.task", "face/sample.webp",
 ]) {
   if (!files.get("/" + name)?.raw.length)
     throw new Error("Missing public/" + name);

@@ -1,44 +1,24 @@
 // Draws the 40 pages of a face book in the browser, with the reader's own portrait on them.
 // Same page plan as the palm book, so the reader and My Vespera open both.
-import {contours} from './cinema.mjs'
+import {bust,portrait} from './light.mjs'
 import {lineMap} from './portrait.mjs'
 import {drawSeal} from './symbols.mjs'
-import {features,tone,topics,replies,momentText,faceThread} from './words.mjs'
+import {features,topics,replies,wrongs,momentText,faceThread,firstRead} from './words.mjs'
 const W=432,H=660,scale=2.5
 const titles=['Your eyes','Your nose','Your lips','Your jaw','The first minute','When nobody’s looking','The face you put on','Seen and not said','Choosing and holding on','Relationships','Home and family','Your working life','Money habits','A turning point','One decision, two prices','Seven days of small moves','A letter for you']
-// Which features each of the later chapters shows.
+// Which features each of the later chapters is about. The head beside it turns a little
+// further with every chapter, from one side to the other.
 const shown={4:[0,2],5:[0],6:[2],7:[0,2],8:[1,3],9:[2],10:[3],11:[1],12:[1,3],13:[0,1,2,3],14:[1],15:[3],16:[0,1,2,3]}
+const turned=i=>-.62+(i-4)*.103
 const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c}
-// The portrait inside a shape, centered on a feature (zone) or on the whole face (-1).
-function portrait(g,scan,{x,y,w,h,round=false,zone=-1,lit=[0,1,2,3],shade=.34}){
- const {face,points,geo}=scan,paths=contours(points.length===68)
- const ids=zone<0?points.map((_,i)=>i):[...paths[zone].flat(),...geo.guides[zone].flat()]
- const X=ids.map(i=>points[i][0]),Y=ids.map(i=>points[i][1]),span=(v,low)=>Math.max(low,Math.max(...v)-Math.min(...v))
- const k=Math.min(w*(zone<0?.78:.8)/span(X,60),h*(zone<0?.82:.7)/span(Y,60))
- const cx=(Math.max(...X)+Math.min(...X))/2,cy=(Math.max(...Y)+Math.min(...Y))/2
- g.save();g.beginPath()
- if(round)g.ellipse(x+w/2,y+h/2,w/2,h/2,0,0,7);else g.roundRect(x,y,w,h,16)
- g.clip();g.fillStyle='#2a1b2c';g.fillRect(x,y,w,h)
- g.translate(x+w/2,y+h/2);g.scale(k,k);g.translate(-cx,-cy)
- g.drawImage(face.source,face.left,face.top,face.source.width*face.scale,face.source.height*face.scale)
- g.fillStyle='rgba(24,13,28,'+shade+')';g.fillRect(cx-w/k,cy-h/k,2*w/k,2*h/k)
- g.lineCap=g.lineJoin='round'
- for(const z of lit){
-  g.strokeStyle=tone[z];g.lineWidth=2/k
-  for(const path of paths[z]){g.beginPath();path.forEach(i=>g.lineTo(...points[i]));g.stroke()}
-  if(z===zone){
-   g.setLineDash([4/k,5/k]);g.lineWidth=1.2/k
-   for(const pair of geo.guides[z]){g.beginPath();pair.forEach(i=>g.lineTo(...points[i]));g.stroke()}
-   g.setLineDash([])
-   for(const i of geo.guides[z].flat()){g.beginPath();g.arc(...points[i],3.4/k,0,7);g.fillStyle='#fff6e4';g.fill();g.stroke()}
-  }
- }
- g.restore()
+// The turned head, half photo and half bronze, small enough for a card in My Vespera on this device.
+function halo(g,x,y,r){
+ g.save();g.fillStyle='#1e1422';g.fillRect(x-r,y-r,2*r,2*r)
+ const glow=g.createRadialGradient(x,y,r*.05,x,y,r);glow.addColorStop(0,'#6d3552');glow.addColorStop(1,'#6d355200');g.fillStyle=glow;g.fillRect(x-r,y-r,2*r,2*r);g.restore()
 }
-// The portrait with its outlines, small enough for a card in My Vespera on this device.
 export async function facePicture(scan){
  const c=canvas(720,760)
- portrait(c.getContext('2d'),scan,{x:0,y:0,w:720,h:760,shade:.2})
+ const g=c.getContext('2d');halo(g,360,380,520);bust(g,scan,{x:0,y:0,w:720,h:760,angle:-.3,split:.05,fill:.84})
  return new Promise(done=>c.toBlob(done,'image/jpeg',.84))
 }
 export async function drawFaceBook({face,points,geo,facts,chapters,pages,notify=()=>{}}){
@@ -89,7 +69,6 @@ export async function drawFaceBook({face,points,geo,facts,chapters,pages,notify=
   }
  }
  const rule=(x,y,x2,y2)=>{g.strokeStyle=line;g.lineWidth=.65;g.beginPath();g.moveTo(x,y);g.lineTo(x2,y2);g.stroke()}
- const circle=(x,y,r)=>{g.strokeStyle=line;g.lineWidth=.65;g.beginPath();g.arc(x,y,r,0,7);g.stroke()}
  function page(n,dark=false){
   notify(n)
   ink=dark?'#fff1df':'#261827';gold=dark?'#f2bc94':'#904632';line=dark?'#745061':'#d6b7a5'
@@ -104,16 +83,23 @@ export async function drawFaceBook({face,points,geo,facts,chapters,pages,notify=
   const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.84))
   pages.push(new Uint8Array(await blob.arrayBuffer()))
  }
- // Colors of the four features are made for dark pages. On paper they need more ink.
- const inks=['#1f8576','#7d4bb0','#b8315f','#96690f'],hue=(z,dark)=>dark?tone[z]:inks[z]
+ // A dark window on a light page, or the page itself when it is dark already.
+ function head(x,y,w,h,options,framed=true){
+  g.save()
+  if(framed){
+   g.beginPath();g.roundRect(x,y,w,h,16);g.clip();g.fillStyle='#1e1422';g.fillRect(x,y,w,h)
+   const lamp=g.createRadialGradient(x+w/2,y+h/2,5,x+w/2,y+h/2,Math.max(w,h)*.62);lamp.addColorStop(0,'#6d3552');lamp.addColorStop(1,'#6d355200');g.fillStyle=lamp;g.fillRect(x,y,w,h)
+  }
+  bust(g,scan,{x,y,w,h,detail:2.2,...options});g.restore()
+ }
 
  page(1,true)
  const glow=g.createRadialGradient(216,240,10,216,240,235);glow.addColorStop(0,'#6d3552');glow.addColorStop(1,'#6d355200')
  g.fillStyle=glow;g.fillRect(0,55,W,551)
- portrait(g,scan,{x:102,y:96,w:228,h:260,round:true})
+ head(66,78,300,296,{angle:-.42,split:-.06,fill:.86},false)
  g.strokeStyle='#f2bc94';g.lineWidth=1;g.beginPath();g.ellipse(216,226,122,138,0,0,7);g.stroke()
  for(let i=0;i<72;i++){const a=i*Math.PI/36,o=i%6?128:134;rule(216+Math.sin(a)*126,226+Math.cos(a)*142,216+Math.sin(a)*o,226+Math.cos(a)*(o+16))}
- text('Four stories',216,430,46,'P',ink,'center')
+ text('What they see',216,430,46,'P',ink,'center')
  text(maps.map(m=>m.symbol.replace('The ','')).join('   /   '),216,462,13,'O',gold,'center')
  // Even lines: no single word left alone under the sentence.
  let width=330
@@ -124,33 +110,41 @@ export async function drawFaceBook({face,points,geo,facts,chapters,pages,notify=
  page(2);text('Your four symbols',32,108,36,'P')
  maps.forEach((m,z)=>{
   const y=150+112*z
-  drawSeal(g,m.number,66,y+36,32,hue(z,false))
-  text(features[z].toUpperCase()+'   ·   '+m.number+' OF 36',114,y+14,10,'O',hue(z,false));text(m.symbol,114,y+40,25,'P')
+  drawSeal(g,m.number,66,y+36,32,gold)
+  text(features[z].toUpperCase()+'   ·   '+m.number+' OF 36',114,y+14,10,'O',gold);text(m.symbol,114,y+40,25,'P')
   paragraph(m.theme+'. '+chapters[z].opening.text,y+61,y+94,12.5,'O',ink,114,284)
   if(z<3)rule(34,y+103,398,y+103)
  })
  await finish()
 
- page(3,true);text('Your face map',32,108,36,'P');portrait(g,scan,{x:32,y:130,w:368,h:398,shade:.26})
- features.forEach((v,i)=>{text(v,45+i*92,552,15,'O',tone[i])})
- paragraph('Every outline follows your own photo. The page stays on your device.',580,592,12);await finish()
+ // The same face from three sides, then what a stranger takes from it before a word is said.
+ page(3,true);const deep=points.length!==68;text(deep?'Your face in 3D':'Your face, mapped',32,108,36,'P')
+ head(32,128,368,deep?226:384,{angle:.02,split:0,fill:.9})
+ if(deep)head(32,362,180,150,{angle:-.62,fill:.9});if(deep)head(220,362,180,150,{angle:.62,fill:.9,key:.55})
+ if(deep)text(points.length+' points from your photo',400,106,11,'O',gold,'right')
+ if(facts.wrong!==undefined){
+  const [seen,taken]=firstRead(facts.wrong,facts.mouth)
+  text('WHAT THEY SEE FIRST',34,535,10,'O',gold);paragraph(seen+' '+taken,556,598,13)
+ }else paragraph('Every shape here follows your own photo. The page stays on your device.',545,598,13)
+ await finish()
 
  page(4);text('The moment you picked',32,108,36,'P')
  let y=paragraph('“'+momentText(facts.moment)+'”',172,270,30,'P',gold)
+ if(facts.wrong!==undefined){text('WHAT PEOPLE GET WRONG',34,y+14,10,'O',gold);y=paragraph(wrongs[facts.wrong]+'.',y+40,y+80,20,'P')-6}
  text('WHEN YOU’RE UNSURE',34,y+24,10,'O',gold);y=paragraph(replies[facts.reply]+'.',y+50,y+90,20,'P')
  y=paragraph('Everything in this book starts here. Write it down the way it happened, before the book gets a say.',y+28,y+80,14.5)
- ;['Who was there?','What did you want to happen?','What did you do instead?'].forEach((q,i)=>{const at=Math.max(y+26,390)+72*i;text(q,34,at,15,'P');rule(34,at+34,398,at+34)})
+ ;['Who was there?','What did you want to happen?','What did you do instead?'].forEach((q,i)=>{const from=Math.max(y+26,390),at=from+Math.min(72,(560-from)/2)*i;text(q,34,at,15,'P');rule(34,at+34,398,at+34)})
  await finish()
 
  for(const [i,chapter] of chapters.entries()){
   const n=5+i*2,dark=i%3===0,parts=chapter.body.split('\n').filter(Boolean),opening=i<4&&chapter.opening
   page(n,dark);text(titles[i],32,102,33,'P')
   if(opening){
-   portrait(g,scan,{x:32,y:118,w:368,h:132,zone:i,lit:[i],shade:.2})
-   text(maps[i].symbol,400,102,17,'P',hue(i,dark),'right',150)
+   portrait(g,scan,{x:32,y:118,w:250,h:132,zone:i,shade:.36});head(290,118,110,132,{angle:[-.5,.55,-.3,.4][i],key:i%2?.55:-.55,fill:.86})
+   text(maps[i].symbol,400,102,17,'P',gold,'right',150)
   }else{
    const lit=shown[i]
-   portrait(g,scan,{x:164,y:120,w:104,h:108,round:true,lit});circle(216,174,62)
+   head(150,118,132,118,{angle:turned(i),key:turned(i)>.1?.55:-.55,fill:.84})
    text(lit.length===4?'YOUR FOUR SYMBOLS':lit.map(z=>maps[z].symbol).join('  ·  ').toUpperCase(),216,250,9,'O',gold,'center')
   }
   stack(opening?[

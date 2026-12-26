@@ -1,10 +1,11 @@
-import {cinematic,filmHTML,filmStart} from './cinema.mjs'
+import {cinematic,filmHTML} from './cinema.mjs'
 import {signature,lineMap} from './portrait.mjs'
-import {measure} from './measure.mjs'
-import {relief} from './relief.mjs'
+import {measure,mouthRest} from './measure.mjs'
+import {bust,portrait} from './light.mjs'
 import {seal} from './symbols.mjs'
+import {sampleMarks} from './sample.mjs'
 import {find,joints,prepare} from './engine.mjs'
-import {topics,moments,replies,features,tone,sampleLine,momentText,faceThread,headlines,preview} from './words.mjs'
+import {topics,behind,moments,replies,features,wrongs,momentText,faceThread,headlines,firstRead,preview} from './words.mjs'
 import {price,planHTML,mountPayment,findOrder,claimPurchase,readClaim,writeClaim,readOrders,readCopy,dropCopy,forgetAll} from './pay.mjs'
 import {drawFaceBook,facePicture} from './book.mjs'
 
@@ -12,7 +13,7 @@ const {accessFromLink,query,backFromWhop}=window.faceEntry
 const $=q=>document.querySelector(q),main=$('main'),view=$('article'),c=$('figure canvas'),x=c.getContext('2d'),stamp=$('#stamp'),file=$('#file')
 const again=query.has('again')||!!accessFromLink // A member here for the next reading. No price.
 const still=matchMedia('(prefers-reduced-motion: reduce)')
-let screen='',face,points=[],geo,sample=true,topic=0,moment=null,reply=null,email='',mailed=false
+let screen='',face,points=[],geo,sample=true,topic=0,moment=null,reply=null,asked=0,wrong=null,mouth=1,email='',mailed=false,built=false
 let busy=false,epoch=0,frame,endFilm,closePay,replayTo='',choosing=false,enter=accessFromLink||''
 const count=s=>window.countScreen?.('f-'+s)
 const once=new Set(),track=(name,params)=>{if(once.has(name))return;once.add(name);window.metaEvent?.(name,params)}
@@ -21,7 +22,8 @@ const tag=text=>`<div class="eyebrow">${text}</div>`
 const answered=()=>moment!==null&&reply!==null
 // topic and moment are the taps on screen (0 to 2 each). Books and texts use one number, 0 to 8.
 const situation=()=>topic*3+moment
-const facts=()=>({kind:'face',moment:situation(),reply,shape:signature(geo.values),practice:true})
+// A reading bought before the question about what people get wrong has no wrong and no mouth.
+const facts=()=>({kind:'face',moment:situation(),reply,shape:signature(geo.values),practice:true,...wrong!==null&&{wrong,mouth}})
 const policies='<div class="policies"><a href="/">Home</a><a href="#cookie-settings" data-cookies>Cookies</a><a href="/member.html">My Vespera</a><a href="/privacy.html" target="_blank" rel="noopener">Privacy</a><a href="/terms.html" target="_blank" rel="noopener">Terms & refunds</a></div>'
 
 const available=fetch('/api/config',{signal:AbortSignal.timeout(12000)}).then(r=>r.json()).then(d=>d.available===true,()=>false)
@@ -31,6 +33,7 @@ function place(source,marks,F,isSample){
  const ps=marks.map(p=>[p[0]*source.width,p[1]*source.height]),mid=j=>{const v=ps.map(p=>p[j]);return (Math.max(...v)+Math.min(...v))/2}
  const m=mid(0),n=mid(1),scale=Math.min(635/(2*(Math.max(...ps.map(p=>p[1]))-n)),570/(2*(Math.max(...ps.map(p=>p[0]))-m)))
  geo=measure(ps)
+ mouth=mouthRest(marks.map(p=>[p[0]*source.width,p[1]*source.height,p[2]*source.width]))
  face={source,marks,depth:marks.map(p=>p[2]*source.width*scale),left:500-m*scale,top:520-n*scale,scale,F}
  points=ps.map(([u,v])=>[face.left+u*scale,face.top+v*scale])
  sample=isSample
@@ -55,80 +58,45 @@ async function scan(img,isSample){
   throw /^(No face|Use a photo)/.test(e.message)?e:Error('The scanner didn’t load. Check your connection and try again.')
  }finally{if(ticket===epoch)busy=false}
 }
-// The sample is measured once and put back when the visitor asks for it.
+// The points of the sample are known, so it is on screen at once, before the model loads.
 let example
-function loadSample(){
- return example??=(async()=>{
+function useSample(){
+ example??=(async()=>{
   const img=new Image()
   img.src='/face/sample.webp'
-  await img.decode()
-  if(!await scan(img,true))throw Error('replaced')
-  return {source:face.source,marks:face.marks,F:face.F}
+  const [F]=await Promise.all([joints(478),img.decode()]),source=document.createElement('canvas')
+  source.width=img.width;source.height=img.height;source.getContext('2d').drawImage(img,0,0)
+  return {source,F}
  })().catch(e=>{example=null;throw e})
-}
-async function useSample(){
- const {source,marks,F}=await loadSample()
- epoch++
- place(source,marks,F,true)
+ return example.then(({source,F})=>{epoch++;busy=false;place(source,sampleMarks,F,true)})
 }
 
 const ring=(u,v,r,col,fill=false)=>{x.beginPath();x.arc(u,v,r,0,7);x.fillStyle=x.strokeStyle=col;fill?x.fill():x.stroke()}
-function draw(zone=-1){
+// The round stage: rings and stars around whatever inside() paints.
+function stage(inside){
  x.clearRect(0,0,1000,1040);x.lineWidth=1.6
- for(const r of [432,460,487])ring(500,510,r,'#eab68755')
+ for(const r of [432,460,487])ring(500,510,r,'#eab68744')
  for(let j=0;j<120;j++){const th=j*Math.PI/60;ring(500+460*Math.sin(th),510+460*Math.cos(th),j%10?1.5:5,'#ffdbab',true)}
- x.save();x.beginPath();x.ellipse(500,510,392,425,0,0,7);x.clip();x.fillStyle='#261627';x.fillRect(0,0,1000,1040)
- if(face){
-  const {source,left,top,scale,F}=face,low=points.length===68
-  x.drawImage(source,left,top,source.width*scale,source.height*scale)
-  const g=x.createRadialGradient(500,490,40,500,510,430);g.addColorStop(0,'#2c0f2430');g.addColorStop(.76,'#28102277');g.addColorStop(1,'#180f20ee');x.fillStyle=g;x.fillRect(0,0,1000,1040)
-  const join=(i,j)=>{x.moveTo(...points[i]);x.lineTo(...points[j])}
-  x.beginPath();for(const {start,end} of F.FACE_LANDMARKS_TESSELATION)join(start,end)
-  x.strokeStyle='#ffe9c32b';x.lineWidth=.85;x.stroke()
-  for(const [u,v] of points)ring(u,v,1.9,'#ffedcbbe',true)
-  const trace=low?[[36,37,39,27,42,44,45],[27,28,29,30,31,32,33,34,35,30],[48,50,51,52,54,56,57,58,48],[0,2,4,6,8,10,12,14,16]]:[[33,159,133,168,362,386,263],[168,6,197,195,5,4,1,98,97,2,326,327,1],[61,37,0,267,291,314,17,84,61],[234,93,172,148,152,377,397,323,454]]
-  const groups=[[F.FACE_LANDMARKS_LEFT_EYE,F.FACE_LANDMARKS_RIGHT_EYE],[],[F.FACE_LANDMARKS_LIPS],[F.FACE_LANDMARKS_FACE_OVAL]]
-  groups.forEach((sets,z)=>{
-   const col=tone[z]
-   x.globalAlpha=zone>=0&&z!==zone?.15:1
-   x.beginPath();for(const set of sets)for(const {start,end} of set)join(start,end)
-   x.lineWidth=2.6;x.strokeStyle=col;x.shadowColor=col;x.shadowBlur=10;x.stroke()
-   x.beginPath();trace[z].forEach((i,j)=>j?x.lineTo(...points[i]):x.moveTo(...points[i]));x.lineWidth=2;x.stroke()
-   for(const i of trace[z]){ring(...points[i],7,col,true);ring(...points[i],3,'#fff',true)}
-   x.shadowBlur=0;x.globalAlpha=1
-  })
- }
+ x.save();x.beginPath();x.ellipse(500,510,392,425,0,0,7);x.clip()
+ const g=x.createRadialGradient(500,500,30,500,510,440);g.addColorStop(0,'#5a374e');g.addColorStop(.6,'#2d1a33');g.addColorStop(1,'#150d1d');x.fillStyle=g;x.fillRect(0,0,1000,1040)
+ if(face)inside()
  x.restore();x.fillStyle='#ffddb7';x.font='54px P';x.textAlign='center';for(const [u,v] of [[145,242],[862,810],[916,324],[92,713]])x.fillText('✦',u,v)
 }
-let heroModel,heroFace
-function teaser(){
+const scene=()=>({face,points,geo})
+const lit=zone=>{cancelAnimationFrame(frame);stage(()=>portrait(x,scene(),{x:100,y:80,w:800,h:860,zone,shade:.42}))}
+// The head turns. split: a line of light crosses it, photo on one side and bronze on the other.
+function spin({split=false,web=0}={}){
  cancelAnimationFrame(frame)
- if(!face||screen!=='selfie'||still.matches)return
- const layer=document.createElement('canvas'),first=performance.now(),mine=face
+ if(!face)return stage()
+ const first=performance.now(),mine=face,at=screen
+ const paint=s=>{const wipe=split?1.15*Math.cos(s*.75):null;stage(()=>bust(x,scene(),{x:100,y:100,w:800,h:820,angle:still.matches?.34:.5*Math.sin(s*.9+.4),split:wipe,web,fill:.86,detail:.45}))}
+ if(still.matches)return paint(2.1)
  let prev=-100
- layer.width=1000;layer.height=1040;layer.getContext('2d').drawImage(c,0,0)
- const oval=()=>{x.beginPath();x.ellipse(500,510,392,425,0,0,7);x.clip()}
  ;(function loop(now){
-  if(screen!=='selfie'||face!==mine)return
+  if(screen!==at||face!==mine)return
   frame=requestAnimationFrame(loop)
   if(document.hidden||now-prev<42)return
-  prev=now
-  const t=((now-first)%8000)/8000,y=120+780*Math.min(1,t*3)
-  x.clearRect(0,0,1000,1040);x.drawImage(layer,0,0)
-  x.save();oval()
-  if(t<.34){
-   const g=x.createLinearGradient(0,y-110,0,y);g.addColorStop(0,'#ffdea000');g.addColorStop(1,'#ffdea055')
-   x.fillStyle=g;x.fillRect(90,y-110,820,110);x.fillStyle='#ffebcc';x.fillRect(90,y,820,3)
-  }else{
-   if(heroFace!==face){
-    const dims=[0,1].map(j=>{const v=points.map(p=>p[j]);return Math.max(...v)-Math.min(...v)})
-    heroModel=relief(points,face,[500,520,...dims],points.length===68);heroFace=face
-   }
-   const k=points.length===68?.94:1.04
-   x.globalAlpha=Math.min(1,(t-.34)*9,(1-t)*9);x.fillStyle='#170f21';x.fillRect(0,0,1000,1040)
-   heroModel(x,500-500*k,510-520*k,k,.48*Math.sin((t-.34)*9.52),(t-.34)/.66,[],tone)
-  }
-  x.restore()
+  prev=now;paint((now-first)/1000)
  })(first)
 }
 
@@ -141,46 +109,63 @@ function film(done,replaying){
 }
 // Where to go when everything needed for the next step is known.
 function onward(){
+ if(wrong===null)return 'wrong'
  if(moment===null)return 'q1'
  if(reply===null)return 'q3'
  if(sample)return 'price'
  if(again)return 'open'
+ if(!built)return 'build'
  return mailed?'price':'mail'
 }
-const orderOf=['start','selfie','film','q1','q2','q3','mail','price','open']
-const picks=(list,act)=>list.map((v,i)=>btn(`<b>${'ABC'[i]}</b>${v}<span>→</span>`,act+i,'choice')).join('')
-const track3=(n,label)=>`<div class="track"><i style="width:${n*100/3}%"></i></div>`+tag(`0${n} / 03 &nbsp; · &nbsp; ${label}`)
+const orderOf=['start','wrong','flash','selfie','film','q1','q2','q3','build','mail','price','open']
+const picks=(list,act)=>list.map((v,i)=>btn(`<b>${'ABCD'[i]}</b>${v}<span>→</span>`,act+i,'choice')).join('')
+const bar=(n,label='')=>`<div class="track" role="img" aria-label="Step ${n} of 6"><i style="width:${n*100/6}%"></i></div>`+(label?tag(label):'')
+const heard=['You’re not imagining it. A resting face can look like a mood.','Once in a while still counts. Somebody read you wrong.','Then your face hides things well. Maybe too well.']
+const feelings=['She’s friendly','She’s guarded','She’s tired']
 
 const screens={
  start(){
-  view.innerHTML=filmStart(true)+`<div class="overline">3D face reading · Free scan</div><h1>One selfie. <em>Four stories.</em></h1><p>See your face in 3D. Then read what your eyes, nose, lips and jaw say about love, work or the choice on your mind.</p>${btn('Discover my face map &nbsp; →','selfie')}</div></section>`
-  $('#film .brand').insertAdjacentHTML('afterend','<a class="link" href="/member.html">My Vespera</a>')
-  $('#pause').hidden=true
-  $('#film').insertAdjacentHTML('afterbegin','<div class="loadingOrb" aria-hidden="true"></div>')
-  useSample().then(()=>{
-   if(screen!=='start')return
-   $('.loadingOrb')?.remove();$('#pause').hidden=false
-   endFilm=cinematic({face,points,geo,sample,intro:true})
-  }).catch(()=>{})
+  view.innerHTML=`<div class="intro">${tag('Free 3D face scan')}<h1>Your face speaks <em>before you do.</em></h1></div>
+  <div class="actions"><p>A stranger reads it in a tenth of a second. Nobody tells you what it said.</p>
+  <h3>Do people ask “what’s wrong?” when nothing is?</h3>${['All the time','Sometimes','Never'].map((v,i)=>btn(v+'<span>→</span>','a'+i,'choice')).join('')}</div>`
+  spin()
+  if(!face)useSample().then(()=>{if(screen==='start')spin()}).catch(()=>{})
+ },
+ wrong(){
+  view.innerHTML=bar(again?3:1,'What people see')+(again?'':`<p class="heard">${heard[asked]}</p>`)+'<h2>What do people <em>get wrong about you?</em></h2>'+picks(wrongs,'w')+(again?'':btn('← Back','back','link'))
+  spin()
+ },
+ flash(){
+  view.innerHTML=bar(2,'Your turn to judge')+`<h2>Now do it <em>to someone else.</em></h2><p id="peekText">You’ll see a stranger for a tenth of a second. Don’t think. Just notice what you feel.</p>
+  <div class="peek"><img src="/face/sample.webp" alt="" width="418" height="418"><i>✦</i></div><div id="peekNext">${btn('Show me','peek')}${btn('← Back','back','link')}</div>`
  },
  selfie(){
-  view.innerHTML=`<div class="intro">${tag('Your portrait')}<h1>Take a <em>selfie.</em></h1><p>Your face in 3D, four symbols, and a reading about the moment you’re in.</p></div>
-  <div class="actions"><div class="sampleQuote"><span>From a reading · Lips</span>${sampleLine}</div>
-  <small>Look straight at the camera, in soft, even light. The photo stays on this device.</small>
-  ${btn('Take or upload a selfie &nbsp; →','upload')}<div id="msg" role="status"></div>
-  ${answered()?'':btn('Try it on a sample first','sample','link')}${btn('← Back','back','link')}</div>`
-  stamp.textContent='Example · 3D face map'
-  draw()
-  if(!face)useSample().then(()=>{if(screen==='selfie'){draw();teaser()}}).catch(()=>{});else teaser()
+  view.innerHTML=`<div class="intro">${bar(3,'Your turn')}<h1>Now see <em>what they see.</em></h1></div>
+  <div class="actions"><p>One selfie. 478 points. Your face turned in 3D, then read feature by feature.</p>
+  <small>Look straight ahead and don’t smile for it. Your resting face is the one people meet. The photo never leaves this device.</small>
+  ${btn('Take my selfie &nbsp; →','upload')}<div id="msg" role="status"></div>
+  ${answered()?'':btn('See it on her face first','sample','link')}${btn('← Back','back','link')}</div>`
+  stamp.textContent=sample?'Example · 3D face map':'Portrait ready ✓'
+  spin({split:true})
+  if(!face)useSample().then(()=>{if(screen==='selfie')spin({split:true})}).catch(()=>{})
  },
  film(){film(()=>go(replayTo||onward(),true),!!replayTo)},
- q1(){view.innerHTML=track3(1,'Your focus')+'<h2>What’s on <em>your mind?</em></h2>'+picks(topics,'t')+btn('Change photo','selfie','link')},
- q2(){view.innerHTML=track3(2,topics[topic])+'<h2>Which moment <em>feels familiar?</em></h2>'+picks(moments[topic],'m')+btn('← Back','q1','link')},
- q3(){view.innerHTML=track3(3,'Your response')+'<h2>When you’re unsure, <em>what comes first?</em></h2>'+picks(replies,'r')+btn('← Back','q2','link')},
+ q1(){view.innerHTML=bar(4,'Behind the face')+'<h2>What’s behind that face <em>right now?</em></h2>'+picks(behind,'t')+btn('Change photo','selfie','link')},
+ q2(){view.innerHTML=bar(5,topics[topic])+'<h2>Which one <em>is you this week?</em></h2>'+picks(moments[topic],'m')+btn('← Back','q1','link')},
+ q3(){view.innerHTML=bar(6,'Last one')+'<h2>You don’t know what to do. <em>What happens first?</em></h2>'+picks(replies,'r')+btn('← Back','q2','link')},
+ // The four symbols and the answer come together while the head turns.
+ build(){
+  built=true
+  const rows=[...features.map((f,i)=>{const m=lineMap(geo.values,i);return `<li>${seal(m.number)}<span><small>${f}</small>${m.symbol}</span></li>`}),`<li class="own"><span><small>And you said</small>“${momentText(situation())}”</span></li>`]
+  view.innerHTML=`<h2>Putting your face <em>and your story together</em></h2><ul class="building">${rows.join('')}</ul>`
+  spin({web:.45})
+  const mine=setTimeout(()=>{if(screen==='build')go(onward(),true)},still.matches?2500:4600)
+  endFilm=()=>clearTimeout(mine)
+ },
  mail(){
-  view.innerHTML=`<h2>Your reading is <em>almost ready</em></h2><p>Leave your email so we can find your order if you ever need help.</p>
+  view.innerHTML=`<h2>Your face had <em>a lot to say.</em></h2><p>Where should we keep your place? We use your email to find your reading if you ever lose it.</p>
   <input id="email" type="email" placeholder="Email address" aria-label="Email address" autocomplete="email" maxlength="96">
-  ${btn('Continue','email')}${btn('Skip','nomail','link')}<small>We don’t send newsletters. <a href="/privacy.html" target="_blank" rel="noopener">Privacy</a></small>`
+  ${btn('Show me my reading','email')}${btn('Skip','nomail','link')}<small>No newsletters. <a href="/privacy.html" target="_blank" rel="noopener">Privacy</a></small>`
   const box=$('#email'),next=$('[data-act=email]')
   next.disabled=true
   box.oninput=()=>{next.disabled=!valid(box)}
@@ -188,6 +173,31 @@ const screens={
  },
  price(){sample?samplePrice():offer()},
  open(){opening()}
+}
+// A tenth of a second, counted in frames: the picture is hidden on the first frame past 90 ms.
+function peek(){
+ const box=$('.peek'),text=$('#peekText'),next=$('#peekNext')
+ next.innerHTML='';text.textContent='Look at the star.';box.className='peek ready'
+ setTimeout(()=>requestAnimationFrame(from=>{
+  if(!box.isConnected)return
+  box.className='peek on'
+  requestAnimationFrame(function check(now){
+   if(now-from<90)return requestAnimationFrame(check)
+   box.className='peek'
+   setTimeout(()=>{
+    if(!box.isConnected)return
+    text.textContent='';view.querySelector('h2').innerHTML='What did <em>you feel?</em>'
+    next.innerHTML=picks(feelings,'f')+btn('I blinked. Show me again','peek','link')
+    next.querySelector('button').focus({preventScroll:true})
+   },350)
+  })
+ }),1100)
+}
+function verdict(i){
+ count('flashed')
+ view.innerHTML=bar(2,'That took you 0.1 seconds')+`<h2>“${feelings[i]}.” <em>You never heard her voice.</em></h2><div class="peek seen"><img src="/face/sample.webp" alt="The stranger you just saw" width="418" height="418"></div><p>You don’t know her name or what kind of day she had, and you already had an opinion. People do this to you every day.</p>
+ <small class="proof">Princeton, 2006. People judged faces after a tenth of a second. Given more time, they mostly got surer of the same call.</small>${btn('Now show me mine &nbsp; →','selfie')}`
+ scrollTo(0,0)
 }
 const valid=box=>box.validity.valid&&/^[^\s@<>]{1,64}@[a-z0-9.-]{1,180}\.[a-z]{2,24}$/i.test(box.value.trim())
 function saveEmail(){
@@ -201,33 +211,35 @@ function saveEmail(){
 const lock='<svg class="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>'
 function firstPage(){
  const p=preview(geo.values,situation(),reply)
- return {p,html:`<p class="observed">${p.observation}</p><div class="pageOne"><div class="lens">${seal(p.symbol.number)}<span>Eyes · ${topics[topic]}<strong>${p.symbol.symbol}</strong></span></div><p>${p.insight}</p><em>${p.turn}</em></div>`}
+ return {p,html:`<div class="pageOne"><div class="lens">${seal(p.symbol.number)}<span>Eyes · ${topics[topic]}<strong>${p.symbol.symbol}</strong></span></div><p>${p.insight}</p><em>${p.turn}</em><small>${p.observation}</small></div>`}
 }
 // The sample portrait shows how it works. A reading is only ever sold for the buyer's own face.
 function samplePrice(){
  const {html}=firstPage()
- draw(0);stamp.textContent='Sample · Eyes'
- view.innerHTML=tag('That was her face')+`<h2>Now <em>yours</em></h2>${html}<p>Your eyes, nose, lips and jaw will pick their own symbols. Your answers are saved, so it takes one selfie.</p>${btn('Take or upload a selfie &nbsp; →','upload')}<div id="msg" role="status"></div>${btn('Change my answers','q1','link')}${btn('↻ Replay the scan','replay','link')}${policies}`
+ spin({split:true});stamp.textContent='Sample · Her face'
+ view.innerHTML=tag('That was her face')+`<h2>Yours says <em>something else.</em></h2>${html}<p>Your eyes, nose, lips and jaw pick their own symbols. Your answers are saved, so all that’s missing is you.</p>${btn('Take my selfie &nbsp; →','upload')}<div id="msg" role="status"></div>${btn('Change my answers','q1','link')}${btn('↻ Replay the scan','replay','link')}${policies}`
  count('sample')
 }
 async function offer(){
  const {p,html}=firstPage(),mine=facts(),n=mine.moment
- draw(0);stamp.textContent='Your face map · Eyes'
- const shell=body=>`${tag('A first look')}<h2>What your face says <em>${headlines[n]}</em></h2>${html}
- <div class="runs">${tag('What runs through your book')}<p>${faceThread(mine)}</p></div>
- <section id="plans"><div class="planCard"><h3>40 pages today. <em>A new book with every renewal.</em></h3>
- <dl class="rhythm"><div><dt>Today</dt><dd><b>All 40 pages.</b> Your eyes, nose, lips and jaw, the moment it turns, and a letter to you.</dd></div>
+ const [seen,taken]=wrong===null?[]:firstRead(wrong,mouth)
+ spin({split:true});stamp.textContent=points.length===68?'Your face':'Your face · 3D'
+ const shell=body=>`${tag('The first page of your reading')}<h2>${headlines[wrong]||'Your face speaks first. <em>Here’s what it says.</em>'}</h2>${seen?`<div class="firstRead">${tag('What they see first')}<p>${seen}</p><em>${taken}</em></div>`:''}${html}
+ <div class="runs">${tag('The sentence your book is built on')}<p>${faceThread(mine)}</p></div>
+ <section id="plans"><div class="planCard"><h3>Read what your face <em>has been telling people.</em></h3>
+ <dl class="rhythm"><div><dt>Today</dt><dd><b>All 40 pages.</b> What each feature gives away, what people get wrong, the moment it turns, and a letter to you.</dd></div>
  <div><dt>This week</dt><dd><b>Seven small moves,</b> one a day, for “${momentText(n)}”.</dd></div>
  <div><dt>Every Monday</dt><dd><b>A new practice</b> from your own pages.</dd></div>
  <div><dt>Each renewal</dt><dd><b>Another 40 pages.</b> Your palm read with your birth chart, or your face in a new moment.</dd></div></dl>
  ${body}</div></section>
  <section class="inside">${tag('Still sealed')}${p.rows.map((v,i)=>{const m=lineMap(geo.values,i);return `<div class="row r${i}">${seal(m.number)}<span><small>${features[i]} · ${m.symbol}</small>${v}</span>${lock}</div>`}).join('')}</section>
  <section class="answers"><h2>Good questions</h2>
- <details><summary>How is this about me?</summary>The shape of each feature picks one of 36 symbols, and your three answers set the story. Someone with other eyes, or another moment, gets another book.</details>
+ <details><summary>Is this real?</summary>The first glance is. In a 2006 Princeton study, people judged faces after a tenth of a second, and more time mostly made them surer. The reading is something else. An old Chinese tradition, Mian Xiang, ties each feature to a part of life. We turned that into 36 symbols and set yours against your answers. It won’t tell you who you are. It gives you something to argue with.</details>
+ <details><summary>How is this about me?</summary>The shape of each feature picks one of 36 symbols, and your answers set the story. Someone with other eyes, or another moment, gets another book.</details>
  <details><summary>How do I open my 40 pages?</summary>They open by themselves right after you pay. You also get a key that opens My Vespera on any other device. Pages with your portrait stay in this browser, so download the PDF to keep them.</details>
  <details><summary>What am I paying for after the first week?</summary>Another 40-page reading each time your plan renews. You choose it: your palm with your birth chart, or your face in a new moment. Between readings you have a new practice every Monday and your library.</details>
  <details><summary>How do I cancel?</summary>Open Whop Orders and cancel before the next renewal. You keep access until the end of the period you paid for, and your PDFs for good.</details>
- <details><summary>Who sees my photo?</summary>Nobody but you. It stays on this device, and so do the pages with your face on them. Your reading is written by AI from your answers and 12 shape categories, never from the photo.</details></section>
+ <details><summary>Who sees my photo?</summary>Nobody but you. It stays on this device, and so do the pages with your face on them. Your reading is written by AI from your answers and 13 shape categories, never from the photo.</details></section>
  ${btn('↻ Replay my scan','replay','link')}${btn('Change my answers','q1','link')}${btn('Change photo','selfie','link')}${policies}`
  const live=await available
  if(screen!=='price'||sample)return
@@ -236,10 +248,10 @@ async function offer(){
  if(notice){$('#saleError')?.append(notice);notice=''}
  if(!live)return
  // Outside the article: a moving parent would carry a fixed bar along.
- document.body.insertAdjacentHTML('beforeend',`<div class="purchase" hidden>${btn('Open all 40 pages · '+price.first,'plans')}<small>${price.first} for 7 days, then ${price.then} every ${price.every} until you cancel.</small></div>`)
+ document.body.insertAdjacentHTML('beforeend',`<div class="purchase" hidden>${btn('Read all 40 pages · '+price.first,'plans')}<small>${price.first} for 7 days, then ${price.then} every ${price.every} until you cancel.</small></div>`)
  const form=$('#plans'),bar=$('.purchase'),sync=()=>{const r=form.getBoundingClientRect();bar.hidden=r.bottom>0&&r.top<innerHeight*.8}
  addEventListener('scroll',sync,{passive:true})
- const stop=mountPayment({facts:mine,copy:quality=>({image:face.source.toDataURL('image/jpeg',quality),marks:face.marks,moment:n,reply,email}),
+ const stop=mountPayment({facts:mine,copy:quality=>({image:face.source.toDataURL('image/jpeg',quality),marks:face.marks,moment:n,reply,wrong,email}),
   started:()=>track('InitiateCheckout',{value:1,currency:'USD',content_ids:['vespera-face'],content_type:'product'}),
   paid:key=>{order=key;go('open')}})
  closePay=()=>{removeEventListener('scroll',sync);bar.remove();stop()}
@@ -250,7 +262,7 @@ let order=null,notice=''
 // Writing and opening the book: for a buyer, and for a member with a new period.
 async function opening(){
  stamp.textContent='Four features mapped ✓'
- if(face)draw()
+ spin({web:.35})
  view.innerHTML=`<h2>Your reading <em>is opening</em></h2><p id="bookStatus" role="status" class="waiting">${order?'Confirming your payment…':'Getting ready…'}</p><div id="ready"></div>`
  const key=enter||await order
  if(screen!=='open')return
@@ -310,32 +322,38 @@ function go(to,replace=false,pop=false){
  screen=to
  document.body.dataset.s=main.dataset.s=to
  if(!pop)history[replace?'replaceState':'pushState']({s:to,n:(history.state?.n||0)+(replace?0:1)},'')
- if(['start','selfie','q1','q2','q3','mail','price'].includes(to)&&!(to==='price'&&sample))count(to)
+ if(['start','wrong','flash','selfie','q1','q2','q3','build','mail','price'].includes(to)&&!(to==='price'&&sample))count(to)
  // Three answers and the visitor's own face. Someone who began with the sample gets here later.
  if(['mail','price'].includes(to)&&!sample&&!backFromWhop)track('QuizComplete')
- if(face&&!sample||face&&/^q|mail/.test(to))stamp.textContent=(sample?'Sample · ':'')+'Portrait ready ✓'
- if(face&&/^q|mail/.test(to))draw()
+ stamp.textContent=(sample?'Sample · ':'')+'Portrait ready ✓'
+ // Each question lights another feature.
+ if(face&&/^q/.test(to))lit(to[1]-1)
+ if(to==='mail')spin({split:true})
  screens[to]()
  scrollTo(0,0)
- if(!still.matches&&!['start','film'].includes(to))view.animate([{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{duration:300})
+ if(!still.matches&&!['start','film'].includes(to)&&!pop)view.animate([{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{duration:300})
 }
 addEventListener('popstate',e=>{
  if($('dialog.reading')){Reading.close();history.pushState({book:true},'');return}
  let to=e.state?.s
  if(!to)return
  // Back never lands on a finished animation or on a screen that needs a photo we lost.
- if(to==='film')to=answered()&&!sample?'q3':'selfie'
- if(!face&&!['start','selfie'].includes(to))to='selfie'
+ if(['film','build'].includes(to))to=answered()&&!sample?'q3':'selfie'
+ if(!face&&!['start','wrong','flash','selfie'].includes(to))to='selfie'
  if(to==='price'&&!answered())to='q1'
  go(to,true,true)
 })
 document.addEventListener('click',e=>{
  const act=e.target.closest('[data-act]')?.dataset.act
  if(!act)return
- if(act==='selfie'){if(screen==='start')track('ViewContent',{content_name:'face quiz'});return go('selfie')}
+ if(/^a\d$/.test(act)){asked=+act[1];track('ViewContent',{content_name:'face quiz'});return go('wrong')}
+ if(/^w\d$/.test(act)){wrong=+act[1];return go(again?onward():'flash')}
+ if(act==='peek')return peek()
+ if(/^f\d$/.test(act))return verdict(+act[1])
+ if(act==='selfie')return go('selfie')
  if(act==='upload'){file.value='';return file.click()}
  if(act==='sample')return trySample(e.target)
- if(act==='back')return history.state?.n>1?history.back():go('start')
+ if(act==='back')return history.state?.n>1?history.back():go(screen==='selfie'?'flash':screen==='flash'?'wrong':'start')
  if(act==='replay'){replayTo='price';return go('film')}
  if(act==='email')return saveEmail()
  if(act==='nomail'){mailed=true;return go('price')}
@@ -357,7 +375,7 @@ async function trySample(button){
  choosing=true
  button.textContent='Preparing the sample…'
  try{await useSample();if(screen==='selfie'){count('try');go('film')}}
- catch{if($('#msg'))$('#msg').textContent='The sample didn’t load. Try your own selfie.';button.textContent='Try it on a sample first'}
+ catch{if($('#msg'))$('#msg').textContent='The sample didn’t load. Try your own selfie.';button.textContent='See it on her face first'}
  finally{choosing=false}
 }
 file.onchange=async()=>{
@@ -377,7 +395,7 @@ file.onchange=async()=>{
  if(screen!==from)return
  buttons.forEach(b=>b.disabled=false)
  if(msg()){msg().className='';msg().textContent=error}
- teaser()
+ spin({split:true})
 }
 
 // Bring back the photo and answers this browser held when the buyer left to pay.
@@ -392,7 +410,7 @@ async function restore(id){
  source.getContext('2d').drawImage(img,0,0)
  epoch++
  place(source,copy.marks,await joints(copy.marks.length),false)
- topic=Math.floor(copy.moment/3);moment=copy.moment%3;reply=copy.reply;email=copy.email||'';mailed=true
+ topic=Math.floor(copy.moment/3);moment=copy.moment%3;reply=copy.reply;wrong=copy.wrong??null;email=copy.email||'';mailed=built=true
 }
 // Paid, but this browser has no photo: My Vespera opens the reading from the saved answers.
 async function inLibrary(key){
@@ -404,10 +422,10 @@ async function inLibrary(key){
 async function start(){
  const before=history.state,claim=readClaim()
  // Members are not new visitors, so their screens stay out of the funnel.
- if(again)window.skipScreens?.([...orderOf,'photo','badphoto','try','sample','email','book'].map(s=>'f-'+s))
+ if(again)window.skipScreens?.([...orderOf,'flashed','photo','badphoto','try','sample','email','book'].map(s=>'f-'+s))
  if(claim?.from&&(backFromWhop||claim.payment))window.visitSource=claim.from
  if(backFromWhop){
-  window.skipScreens?.(['start','selfie','photo','q1','q2','q3','mail','email','price','plan','form'].map(s=>'f-'+s))
+  window.skipScreens?.(['start','wrong','flash','flashed','selfie','photo','q1','q2','q3','build','mail','email','price','plan','form'].map(s=>'f-'+s))
   const id=query.get('vespera_return')||'',outcome=query.get('status'),payment=query.get('payment')||query.get('payment_id')||''
   if(['failed','canceled'].includes(outcome)){
    if(claim?.id===id)writeClaim(null)
