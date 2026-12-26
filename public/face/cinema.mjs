@@ -3,7 +3,8 @@ import {lineMap} from './portrait.mjs'
 import {features as names} from './words.mjs'
 
 const clamp=t=>Math.max(0,Math.min(1,t)),ease=t=>clamp(t)**3*(10+clamp(t)*(-15+6*clamp(t))),mix=(a,b,t)=>a+(b-a)*t
-const scenes=[0,2600,7200,9700,12200,14700,17200,19600],gold='#ffdbac'
+// About forty seconds. Four questions break it up, so nobody just waits for long.
+const scenes=[0,5000,13400,19200,25000,30800,36400,43000],gold='#ffdbac'
 const labels=['Map','3D','Eyes','Nose','Lips','Jaw','Reveal']
 const steps=[
  ['Looking for your signals','478 points, one by one'],
@@ -11,7 +12,7 @@ const steps=[
  ['The nose line','The way you’re facing','How it widens','The space above your lip'],
  ['The lip line','What it says when you’re quiet','Where the corners rest','Top against bottom'],
  ['The jaw line','Where a “no” lives','Cheek to jaw','Nose to chin'],
- ['One of them is louder','Four quick questions, then you’ll see which']]
+ ['One of 6,561 combinations','Nine symbols for each feature. These four are yours','One of them is louder','We found it. It’s about to open']]
 export const filmStart=intro=>`<section id="film" class="${intro?'welcome':''}" role="dialog" aria-modal="true" aria-label="${intro?'Welcome to Vespera':'Animated face map'}">
 <canvas id="haze"></canvas><canvas id="lens" aria-label="${intro?'Sample':'Your'} portrait with animated landmarks"></canvas>
 <div class="shade"></div>
@@ -19,10 +20,10 @@ export const filmStart=intro=>`<section id="film" class="${intro?'welcome':''}" 
 <div class="filmFoot">`
 export const filmHTML=filmStart(false)+`
 <div class="overline" aria-live="polite"></div><div class="chapter"></div><div class="caption"></div>
-<div class="timeline">${labels.map((v,i)=>'<button data-cut="'+i+'"><i><b></b></i>'+v+'</button>').join('')}</div>
+<div class="ask" hidden></div><div class="timeline">${labels.map((v,i)=>'<button data-cut="'+i+'"><i><b></b></i>'+v+'</button>').join('')}</div>
 <div class="controls"><span id="coords"></span><button id="pause" aria-label="Pause animation">Ⅱ</button><span id="clock"></span></div>
 </div></section>`
-export function cinematic({face,points,geo,sample,finish,replaying,intro=false}){
+export function cinematic({face,points,geo,sample,finish,replaying,stops=[],intro=false}){
  // The first screen loops two scenes: the map on the photo, then the turned head.
  const cuts=intro?[0,5600,10400]:scenes
  const root=document.querySelector('#film'),q=s=>root.querySelector(s),screen=q('#lens'),ctx=screen.getContext('2d'),haze=q('#haze'),bars=[...root.querySelectorAll('[data-cut]')]
@@ -37,7 +38,7 @@ export function cinematic({face,points,geo,sample,finish,replaying,intro=false})
  const soft=whole[2]/scale<220
  let yaw=null
  const boxes=[whole,...paths.map((z,i)=>box([...z.flat(),...geo.guides[i].flat()])),whole]
- let w,h,topY,bottomY,dpr,cam,idx=-1,time=0,last=0,raf,paused=false,dead=false,prev,phaseStart=0
+ let w,h,topY,bottomY,dpr,cam,idx=-1,time=0,last=0,raf,paused=false,dead=false,prev,phaseStart=0,held=null,heldFor=0
  const film=q('.filmFoot'),pause=q('#pause')
  const dims=()=>{
  w=root.clientWidth;h=root.clientHeight;dpr=Math.min(devicePixelRatio||1,2,Math.sqrt(3000000/(w*h)))
@@ -60,19 +61,36 @@ export function cinematic({face,points,geo,sample,finish,replaying,intro=false})
  function sparkle(x,y,r,c){
  ctx.beginPath();ctx.moveTo(x,y-r);ctx.quadraticCurveTo(x,y,x+r*.72,y);ctx.quadraticCurveTo(x,y,x,y+r);ctx.quadraticCurveTo(x,y,x-r*.72,y);ctx.quadraticCurveTo(x,y,x,y-r);ctx.fillStyle=c;ctx.fill()
  }
+ // While a question waits for its answer, the mask keeps turning behind it.
+ function backdrop(){
+ const mid=(topY+bottomY)/2,s=heldFor/1000
+ ctx.clearRect(0,0,w,h);ctx.fillStyle='#0c0815';ctx.fillRect(0,0,w,h)
+ const aura=ctx.createRadialGradient(w/2,mid,0,w/2,mid,h*.42);aura.addColorStop(0,'#5d3b52');aura.addColorStop(.6,'#2c1a32');aura.addColorStop(1,'#0c081500');ctx.fillStyle=aura;ctx.fillRect(0,0,w,h)
+ bust(ctx,scan,{x:w*.08,y:topY,w:w*.84,h:bottomY-topY,angle:reduced?.3:.45*Math.sin(s*.8),t:reduced?.45:s/6%1,fill:.8})
+ }
+ function hold(stop){
+ held=stop;heldFor=0;last=0
+ const box=q('.ask');box.innerHTML=stop.html();box.hidden=false;root.classList.add('asking')
+ stop.shown?.()
+ box.onclick=e=>{const pick=e.target.closest('[data-pick]');if(!pick||!held)return;const done=held;held=null;stops.shift();box.hidden=true;box.innerHTML='';root.classList.remove('asking');done.pick(+pick.dataset.pick);last=0;resize()}
+ dims()
+ if(!reduced)box.animate([{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'none'}],{duration:420,easing:'ease-out'})
+ }
  function paint(){
+ if(held)return backdrop()
  const cut=cuts.findIndex(v=>v>time),slot=cut<0?cuts.length-2:cut-1,depth=slot===1,n=Math.max(0,slot-1),t=(time-cuts[slot])/(cuts[slot+1]-cuts[slot]),z=n-1,active=n>0&&n<5,col=gold
  if(idx!==slot){
    idx=slot;yaw=null;prev=cam||target(n,0);phaseStart=time
    root.style.setProperty('--beam',col)
    if(!intro){
    q('.overline').textContent=depth?points.length+(low?' POINTS':' POINTS   /   3D'):active?'0'+n+' / 04   ✦   '+names[z]:n===0?points.length+' POINTS':'YOUR FACE, MAPPED'
-   q('.chapter').textContent=depth?low?'The face they meet':'The angle you never see':active?maps[z].symbol:replaying&&n===5?'Four symbols, one face':steps[n][0]
+   q('.chapter').textContent=depth?low?'The face they meet':'The angle you never see':active?maps[z].symbol:steps[n][0]
    if(!reduced)q('.chapter').animate([{opacity:0,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:480,easing:'ease-out'})
    bars.forEach((b,i)=>b.setAttribute('aria-current',i===slot?'step':'false'))
    }
  }
- const caption=depth&&low?'Before you say a word':depth?(paused?'Drag to turn it':'Everyone else sees it every day'):active?t>.76?maps[z].theme:steps[n][1+Math.min(2,Math.floor(t*4))]:n===0?(low?'Point by point':steps[0][1]):replaying?'Back to your reading':steps[5][1]
+ const caption=depth&&low?'Before you say a word':depth?(paused?'Drag to turn it':'Everyone else sees it every day'):active?t>.76?maps[z].theme:steps[n][1+Math.min(2,Math.floor(t*4))]:n===0?(low?'Point by point':steps[0][1]):replaying?'Back to your reading':t<.5?steps[5][1]:steps[5][3]
+ if(n===5&&!intro&&!replaying&&t>=.5&&q('.chapter').textContent!==steps[5][2]){q('.chapter').textContent=steps[5][2];if(!reduced)q('.chapter').animate([{opacity:0,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:480,easing:'ease-out'})}
  if(!intro&&q('.caption').textContent!==caption)q('.caption').textContent=caption
  const goal=target(n,depth?1:t),blend=reduced?1:ease((time-phaseStart)/1050)
  cam=goal.map((v,i)=>mix(prev[i],v,blend))
@@ -147,20 +165,23 @@ export function cinematic({face,points,geo,sample,finish,replaying,intro=false})
  function tick(now){
  if(dead||paused)return
  if(document.hidden){last=0;raf=requestAnimationFrame(tick);return}
- if(last)time+=Math.min(now-last,125)
+ if(last&&!held)time+=Math.min(now-last,125)
  if(intro)time%=cuts.at(-1);else time=Math.min(cuts.at(-1),time)
+ if(held)heldFor+=last?Math.min(now-last,125):0
+ else if(stops.length&&time>=cuts[stops[0].at]){time=cuts[stops[0].at];hold(stops[0])}
  last=now;paint()
  if(!intro&&time>=cuts.at(-1)){finish();return}
  raf=requestAnimationFrame(tick)
  }
  function toggle(){
+ if(held)return
  paused=!paused;cancelAnimationFrame(raf);last=0
  pause.textContent=paused?'▶':'Ⅱ';pause.setAttribute('aria-label',paused?'Resume animation':'Pause animation')
  if(!paused)yaw=null;paint();if(!paused)raf=requestAnimationFrame(tick)
  }
- function resize(){dims();cam=null;idx=-1;paint()}
+ function resize(){dims();cam=null;idx=-1;if(held)return backdrop();paint()}
  function key(e){if(e.key==='Escape'&&!paused)toggle()}
- bars.forEach((b,i)=>b.onclick=()=>{time=cuts[i]+(paused?((cuts[i+1]-cuts[i])*(i===1?.7:.82)):0);last=0;idx=-1;if(paused)cam=null;paint()})
+ bars.forEach((b,i)=>b.onclick=()=>{if(held)return;time=cuts[i]+(paused?((cuts[i+1]-cuts[i])*(i===1?.7:.82)):0);last=0;idx=-1;if(paused)cam=null;paint()})
  if(!intro)root.style.touchAction='none'
  let drag=null
  root.onpointerdown=e=>{
@@ -173,6 +194,8 @@ export function cinematic({face,points,geo,sample,finish,replaying,intro=false})
  }
  root.onlostpointercapture=()=>drag=null
  pause.onclick=toggle
+ // Skip goes to the next question, and after the last one to the end.
+ root.addEventListener('skip',()=>{if(held)return;if(paused)toggle();if(!stops.length)return finish();time=cuts[stops[0].at];last=0})
  if(!intro)q('#coords').textContent=(sample?'Sample · ':'')+points.length+' points'
 
  document.documentElement.classList.add('cinema')

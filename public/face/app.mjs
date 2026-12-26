@@ -13,7 +13,7 @@ const {accessFromLink,query,backFromWhop}=window.faceEntry
 const $=q=>document.querySelector(q),main=$('main'),view=$('article'),c=$('figure canvas'),x=c.getContext('2d'),stamp=$('#stamp'),file=$('#file')
 const again=query.has('again')||!!accessFromLink // A member here for the next reading. No price.
 const still=matchMedia('(prefers-reduced-motion: reduce)')
-let screen='',face,points=[],geo,sample=true,topic=0,moment=null,reply=null,wrong=null,mouth=1,email='',mailed=false,built=false
+let screen='',face,points=[],geo,sample=true,topic=0,moment=null,reply=null,wrong=null,mouth=1,email='',mailed=false
 let busy=false,epoch=0,frame,endFilm,closePay,replayTo='',choosing=false,enter=accessFromLink||''
 const count=s=>window.countScreen?.('f-'+s)
 const once=new Set(),track=(name,params)=>{if(once.has(name))return;once.add(name);window.metaEvent?.(name,params)}
@@ -117,8 +117,19 @@ function film(done,replaying){
  view.innerHTML=filmHTML
  $('#film .filmTop').insertAdjacentHTML('beforeend','<button class="link skip">Skip</button>')
  const finish=()=>{if(screen==='film')done()}
- $('#film .skip').onclick=finish
- endFilm=cinematic({face,points,geo,sample,finish,replaying})
+ $('#film .skip').onclick=()=>$('#film').dispatchEvent(new Event('skip'))
+ endFilm=cinematic({face,points,geo,sample,finish,replaying,stops:replaying?[]:questions()})
+}
+// The questions wait at the end of a scene of the film, only those still without an answer.
+// at counts scenes: 2 is after the turning mask, then after the eyes, the nose and the lips.
+function questions(){
+ const sheet=(n,line,title,list)=>`<div class="overline">Question ${n} of 4${line?' &nbsp;·&nbsp; '+line:''}</div><h2>${title}</h2>`+list.map((v,i)=>`<button class="choice" data-pick="${i}"><b>${'ABCD'[i]}</b>${v}<span>→</span></button>`).join('')
+ return [
+  wrong===null&&{at:2,shown:()=>count('wrong'),html:()=>sheet(1,'','What do people <em>get wrong about you?</em>',wrongs),pick:i=>{wrong=i}},
+  moment===null&&{at:3,shown:()=>count('q1'),html:()=>sheet(2,'','What’s behind that face <em>right now?</em>',behind),pick:i=>{topic=i}},
+  moment===null&&{at:4,shown:()=>count('q2'),html:()=>sheet(3,'','Which one <em>is you this week?</em>',moments[topic]),pick:i=>{moment=i}},
+  reply===null&&{at:5,shown:()=>count('q3'),html:()=>sheet(4,'','You don’t know what to do. <em>What happens first?</em>',replies),pick:i=>{reply=i}}
+ ].filter(Boolean)
 }
 // Where to go when everything needed for the next step is known.
 function onward(){
@@ -127,10 +138,9 @@ function onward(){
  if(reply===null)return 'q3'
  if(sample)return 'price'
  if(again)return 'open'
- if(!built)return 'build'
  return mailed?'price':'mail'
 }
-const orderOf=['start','selfie','film','wrong','q1','q2','q3','build','mail','price','open']
+const orderOf=['start','selfie','film','wrong','q1','q2','q3','mail','price','open']
 const picks=(list,act)=>list.map((v,i)=>btn(`<b>${'ABCD'[i]}</b>${v}<span>→</span>`,act+i,'choice')).join('')
 const bar=(n,label='')=>`<div class="track" role="img" aria-label="Step ${n} of 4"><i style="width:${n*25}%"></i></div>`+(label?tag(label):'')
 const screens={
@@ -158,17 +168,10 @@ const screens={
  q1(){view.innerHTML=bar(2,'Behind the face')+'<h2>What’s behind that face <em>right now?</em></h2>'+picks(behind,'t')+btn('← Back','wrong','link')},
  q2(){view.innerHTML=bar(3,topics[topic])+'<h2>Which one <em>is you this week?</em></h2>'+picks(moments[topic],'m')+btn('← Back','q1','link')},
  q3(){view.innerHTML=bar(4,'Last one, then you’ll see it')+'<h2>You don’t know what to do. <em>What happens first?</em></h2>'+picks(replies,'r')+btn('← Back','q2','link')},
- // The four symbols and the answer come together while the head turns.
- build(){
-  built=true
-  const rows=[...features.map((f,i)=>{const m=lineMap(geo.values,i);return `<li>${seal(m.number)}<span><small>${f}</small>${m.symbol}</span></li>`}),`<li class="own"><span><small>And you said</small>“${momentText(situation())}”</span></li>`]
-  view.innerHTML=`<h2>One of 6,561 combinations. <em>This one is yours.</em></h2><ul class="building">${rows.join('')}</ul>`
-  spin()
-  const mine=setTimeout(()=>{if(screen==='build')go(onward(),true)},still.matches?2500:4600)
-  endFilm=()=>clearTimeout(mine)
- },
  mail(){
-  view.innerHTML=`<h2>We know what <em>speaks for you.</em></h2><p>Where should we keep it? We use your email to find your reading if you ever lose it.</p>
+  const mark=lineMap(geo.values,loudest(geo.values).zone)
+  view.innerHTML=`<h2>We found what <em>speaks for you.</em></h2>
+  <div class="loud sealed">${lock}<div>${tag('Your loudest feature')}<p aria-hidden="true">${mark.symbol}</p></div></div><p>Where should we keep it? We use your email to find your reading if you ever lose it.</p>
   <input id="email" type="email" placeholder="Email address" aria-label="Email address" autocomplete="email" maxlength="96">
   ${btn('Show me my reading','email')}${btn('Skip','nomail','link')}<small>No newsletters. <a href="/privacy.html" target="_blank" rel="noopener">Privacy</a></small>`
   const box=$('#email'),next=$('[data-act=email]')
@@ -203,17 +206,17 @@ function samplePrice(){
 async function offer(){
  const {p,html}=firstPage(),mine=facts(),n=mine.moment,loud=loudest(geo.values),mark=lineMap(geo.values,loud.zone)
  const [seen,taken]=wrong===null?[]:firstRead(wrong,mouth)
- spin({photo:true});stamp.textContent=points.length===68?'Your face':'Your face · 3D'
- const shell=body=>`${tag('The first page of your reading')}<h2>${headlines[wrong]||'Your face speaks first. <em>Here’s what it says.</em>'}</h2>${seen?`<div class="firstRead">${tag('What they see first')}<p>${seen}</p><em>${taken}</em></div>`:''}
+ spin();stamp.textContent=points.length===68?'Your face':'Your face · 3D'
+ const shell=body=>`${tag('The first page of your reading')}<h2>${headlines[wrong]||'Your face speaks first. <em>Here’s what it says.</em>'}</h2>
  <div class="loud">${seal(mark.number)}<div>${tag('Your loudest feature')}<p>Your ${features[loud.zone].toLowerCase()}. <em>${mark.symbol}.</em></p><small>Out of 12 proportions, this one is furthest from the middle: ${loud.line}. What people do with that signal starts on page ${5+2*loud.zone}.</small></div>${lock}</div>
- ${html}
- <div class="runs">${tag('The sentence your book is built on')}<p>${faceThread(mine)}</p></div>
+ ${seen?`<div class="firstRead">${tag('What they see first')}<p>${seen}</p><em>${taken}</em></div>`:''}
  <section id="plans"><div class="planCard"><h3>Read what your face <em>has been telling people.</em></h3>
  <dl class="rhythm"><div><dt>Today</dt><dd><b>All 40 pages.</b> What your loudest feature gives away, what the other three add, what people get wrong, the moment it turns, and a letter to you.</dd></div>
  <div><dt>This week</dt><dd><b>Seven small moves,</b> one a day, for “${momentText(n)}”.</dd></div>
  <div><dt>Every Monday</dt><dd><b>A new practice</b> from your own pages.</dd></div>
  <div><dt>Each renewal</dt><dd><b>Another 40 pages.</b> Your palm read with your birth chart, or your face in a new moment.</dd></div></dl>
  ${body}</div></section>
+ <div class="more">${html}<div class="runs">${tag('The sentence your book is built on')}<p>${faceThread(mine)}</p></div></div>
  <section class="inside">${tag('Still sealed')}${p.rows.map((v,i)=>{const m=lineMap(geo.values,i);return `<div class="row r${i}">${seal(m.number)}<span><small>${features[i]} · ${m.symbol}${i===loud.zone?' · <b>Loudest</b>':''}</small>${v}</span>${lock}</div>`}).join('')}</section>
  <section class="answers"><h2>Good questions</h2>
  <details><summary>Is this real?</summary>The first glance is. In a 2006 Princeton study, people judged faces after a tenth of a second, and more time mostly made them surer. The reading is something else. An old Chinese tradition, Mian Xiang, ties each feature to a part of life. We turned that into 36 symbols and set yours against your answers. It won’t tell you who you are. It gives you something to argue with.</details>
@@ -305,13 +308,13 @@ function go(to,replace=false,pop=false){
  screen=to
  document.body.dataset.s=main.dataset.s=to
  if(!pop)history[replace?'replaceState':'pushState']({s:to,n:(history.state?.n||0)+(replace?0:1)},'')
- if(['start','selfie','wrong','q1','q2','q3','build','mail','price'].includes(to)&&!(to==='price'&&sample))count(to)
+ if(['start','selfie','wrong','q1','q2','q3','mail','price'].includes(to)&&!(to==='price'&&sample))count(to)
  // Three answers and the visitor's own face. Someone who began with the sample gets here later.
  if(['mail','price'].includes(to)&&!sample&&!backFromWhop)track('QuizComplete')
  stamp.textContent=(sample?'Sample · ':'')+'Portrait ready ✓'
  // Each question lights another feature.
  if(face&&/^q/.test(to))lit(to[1]-1)
- if(to==='mail')spin({photo:true})
+ if(to==='mail')spin()
  screens[to]()
  scrollTo(0,0)
  if(!still.matches&&!['start','film'].includes(to)&&!pop)view.animate([{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{duration:300})
@@ -321,7 +324,7 @@ addEventListener('popstate',e=>{
  let to=e.state?.s
  if(!to)return
  // Back never lands on a finished animation or on a screen that needs a photo we lost.
- if(['film','build'].includes(to))to=answered()&&!sample?'q3':'selfie'
+ if(to==='film')to=answered()&&!sample?'q3':'selfie'
  if(!face&&!['start','selfie'].includes(to))to='selfie'
  if(to==='price'&&!answered())to='q1'
  go(to,true,true)
@@ -391,7 +394,7 @@ async function restore(id){
  source.getContext('2d').drawImage(img,0,0)
  epoch++
  place(source,copy.marks,await joints(copy.marks.length),false)
- topic=Math.floor(copy.moment/3);moment=copy.moment%3;reply=copy.reply;wrong=copy.wrong??null;email=copy.email||'';mailed=built=true
+ topic=Math.floor(copy.moment/3);moment=copy.moment%3;reply=copy.reply;wrong=copy.wrong??null;email=copy.email||'';mailed=true
 }
 // Paid, but this browser has no photo: My Vespera opens the reading from the saved answers.
 async function inLibrary(key){
@@ -406,7 +409,7 @@ async function start(){
  if(again)window.skipScreens?.([...orderOf,'photo','badphoto','try','sample','email','book'].map(s=>'f-'+s))
  if(claim?.from&&(backFromWhop||claim.payment))window.visitSource=claim.from
  if(backFromWhop){
-  window.skipScreens?.(['start','selfie','photo','wrong','q1','q2','q3','build','mail','email','price','plan','form'].map(s=>'f-'+s))
+  window.skipScreens?.(['start','selfie','photo','wrong','q1','q2','q3','mail','email','price','plan','form'].map(s=>'f-'+s))
   const id=query.get('vespera_return')||'',outcome=query.get('status'),payment=query.get('payment')||query.get('payment_id')||''
   if(['failed','canceled'].includes(outcome)){
    if(claim?.id===id)writeClaim(null)

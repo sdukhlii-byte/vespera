@@ -201,21 +201,13 @@ main .policies{padding-top:22px}
 /* Steps before and after the selfie. */
 .track{margin:4px 0 14px}
 .track i{transition:width .3s}
-body[data-s="build"] #stamp{display:none}
 h1,h2{text-wrap:balance}
-.building{list-style:none;margin:16px 0;padding:0;text-align:left}
-.building li{display:flex;align-items:center;gap:13px;padding:9px 0;border-top:1px solid #fff2;font:21px/1.15 P,Georgia,serif;animation:arrive .6s both}
-.building li:nth-child(1){animation-delay:.3s}.building li:nth-child(2){animation-delay:.95s}.building li:nth-child(3){animation-delay:1.6s}.building li:nth-child(4){animation-delay:2.25s}.building li:nth-child(5){animation-delay:3s}
-.building svg{width:42px;flex:none;color:#ffcf9e}
-.building small{margin:0 0 2px;font:12px/1.4 O,system-ui,sans-serif}
-.building .own{color:#ffcd9c;font-style:italic}
-@keyframes arrive{from{opacity:0;transform:translateY(10px)}}
 .firstRead{text-align:left;margin:4px 0 20px}
 .firstRead p{font:25px/1.22 P,Georgia,serif;color:#fff4df;margin:6px 0 8px;letter-spacing:-.3px}
 .firstRead em{display:block;font:normal 16px/1.5 O,system-ui,sans-serif;color:#eadde1}
 .pageOne small{margin:12px 0 0;border-top:1px solid #fff2;padding-top:10px}
 @media(max-width:740px){
- main:is([data-s="wrong"],[data-s="build"]) figure{width:min(54vw,24svh)}
+ main:is([data-s="wrong"]) figure{width:min(54vw,24svh)}
  main[data-s="selfie"] figure{width:min(82vw,38svh)}
  main[data-s="selfie"] .intro{width:100%}
  main[data-s="selfie"] .actions p{margin:2px 0 4px}
@@ -223,7 +215,6 @@ h1,h2{text-wrap:balance}
 @media(max-width:740px) and (max-height:700px){
  main[data-s="wrong"] figure{width:18svh}
 }
-@media(prefers-reduced-motion:reduce){.building li{animation:none}}
 main[data-s="price"] h2 em{display:block}
 .firstRead{margin-top:20px}
 body:has(main[data-s="start"]) :is(header,footer,figure){display:none}
@@ -254,3 +245,15 @@ body[data-s="start"] #consent-panel{position:relative;z-index:120}
 .loud>svg:first-child{width:58px;flex:none;color:#ffdcb4}.loud svg.lock{width:18px;flex:none;color:#d9b494}
 .loud p{font:25px/1.15 P,Georgia,serif;color:#fff4df;margin:4px 0 6px}.loud small{margin:0;font-size:13.5px;line-height:1.45;color:#e0d1d2}
 .row small b{margin:0;font:700 11px O,sans-serif;color:#ffcf9e;letter-spacing:.6px}
+.ask{text-shadow:none;text-align:left}
+.ask h2{font-size:clamp(29px,8vw,42px);line-height:1.05;margin:6px 0 12px;text-align:center}
+.ask .overline{text-align:center}
+#film .ask .choice{background:#1c1226e6;margin-top:9px;padding:13px 15px;color:#fff4df}
+.asking .chapter,.asking .caption,.asking .filmFoot>.overline,.asking .controls,.asking .skip{display:none}
+.asking .shade{background:linear-gradient(#0b0615ab,transparent 20%,transparent 36%,#0c0815e8 58%,#0c0815)}
+.asking .timeline{pointer-events:none}
+.loud.sealed{justify-content:center;margin-top:14px}.loud.sealed p{filter:blur(8px);user-select:none;margin:2px 0 0}.loud.sealed svg.lock{color:#ffcf9e;width:26px}
+.more{margin:26px 0 0}
+@media(max-height:700px){#film .ask .choice{padding:9px 12px;margin-top:6px}.ask h2{font-size:26px;margin:2px 0 6px}}
+.loud.sealed{width:100%;padding:14px 18px;gap:18px}.loud.sealed>svg:first-child{width:26px}.loud.sealed .eyebrow,.loud.sealed p{white-space:nowrap}
+main[data-s="price"] h2+.loud{margin-top:16px}
