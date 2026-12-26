@@ -98,7 +98,7 @@ export function cinematic({face,points,geo,sample,finish,replaying}){
  const side=Math.min(w,(bottomY-topY)*1.02),tall=bottomY-topY
  // Until the light has crossed, the left part is still the photo.
  const wipe=depth&&!reduced?1.15-2.3*ease((t-.16)/.5):null
- bust(ctx,scan,{x:(w-side)/2,y:topY,w:side,h:tall,angle,split:wipe!==null&&wipe>-1.1?wipe:null,web:depth?0:.4,fill:.9,detail:Math.min(1.4,Math.max(.8,360/side))})
+ bust(ctx,scan,{x:(w-side)/2,y:topY,w:side,h:tall,angle,split:wipe!==null&&wipe>-1.1?wipe:null,web:depth?0:.4,fill:.8,detail:Math.min(1.4,Math.max(.8,360/side))})
  ctx.restore()
  }
  if(depth||n===5)surface();else{

@@ -66,7 +66,7 @@ export function sculpt(scan,{w,h,angle=0,tilt=0,fill=.82,photo=0,split=null,key=
    const ui=u|0,vi=v|0,fu=u-ui,fv=v-vi,q=(vi*side+ui)*4,r=q+side*4,mixed=k=>(tex[q+k]*(1-fu)+tex[q+4+k]*fu)*(1-fv)+(tex[r+k]*(1-fu)+tex[r+4+k]*fu)*fv
    const R=mixed(0),G=mixed(1),B=mixed(2),lum=(R*.3+G*.59+B*.11)/255
    // Bronze keeps a trace of the photo, so brows and lips stay readable.
-   const f=clamp(lit*.92+(lum-.45)*.5+.02),br=26+229*Math.pow(f,1.12)+shine*46,bg=14+196*Math.pow(f,1.32)+shine*42,bb=36+134*Math.pow(f,1.6)+shine*34
+   const f=clamp(lit*.92+(lum-.45)*.66+.03),br=26+229*Math.pow(f,1.12)+shine*46,bg=14+196*Math.pow(f,1.32)+shine*42,bb=36+134*Math.pow(f,1.6)+shine*34
    const mix=cut===null?photo:x<cut?1:0,sh=.3+lit*.95
    const o4=o*4
    D[o4]=mix*(R*sh+10)+(1-mix)*(br+edge*70);D[o4+1]=mix*G*sh+(1-mix)*(bg+edge*34);D[o4+2]=mix*(B*sh+6)+(1-mix)*(bb+edge*78)

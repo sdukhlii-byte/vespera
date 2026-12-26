@@ -68,6 +68,23 @@ export function measures(g,{points,geo},{at,zone,progress=1}){
  })
  g.restore()
 }
+const blurs=new WeakMap(),faded=new WeakMap()
+// The photo with soft left and right edges.
+function soften({source}){
+ let c=faded.get(source)
+ if(!c){
+  c=document.createElement('canvas');c.width=source.width;c.height=source.height
+  const g=c.getContext('2d'),m=g.createLinearGradient(0,0,c.width,0)
+  g.drawImage(source,0,0);m.addColorStop(0,'transparent');m.addColorStop(.1,'#000');m.addColorStop(.9,'#000');m.addColorStop(1,'transparent')
+  g.globalCompositeOperation='destination-in';g.fillStyle=m;g.fillRect(0,0,c.width,c.height);faded.set(source,c)
+ }
+ return c
+}
+function blurred({source}){
+ let c=blurs.get(source)
+ if(!c){c=document.createElement('canvas');c.width=14;c.height=Math.max(4,Math.round(14*source.height/source.width));const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(source,0,0,c.width,c.height);blurs.set(source,c)}
+ return c
+}
 // The photo in a frame, dimmed except for a pool of light on the zone, with its mesh.
 export function portrait(g,scan,{x,y,w,h,round=false,zone=-1,marks=true,shade=.5,web=true}){
  const {face}=scan,[cx,cy,bw,bh]=region(scan,zone)
@@ -76,8 +93,11 @@ export function portrait(g,scan,{x,y,w,h,round=false,zone=-1,marks=true,shade=.5
  g.save();g.beginPath()
  if(round)g.ellipse(x+w/2,y+h/2,w/2,h/2,0,0,7);else g.roundRect(x,y,w,h,Math.min(16,w*.05))
  g.clip();g.fillStyle='#1c1222';g.fillRect(x,y,w,h)
+ // A tall selfie does not reach the sides of a wide frame. Its own blurred colors fill the rest.
+ const soft=blurred(face),grow=Math.max(w/soft.width,h/soft.height)*1.15
+ g.imageSmoothingQuality='high';g.drawImage(soft,x+(w-soft.width*grow)/2,y+(h-soft.height*grow)/2,soft.width*grow,soft.height*grow)
  const [l,t]=at([face.left,face.top])
- g.drawImage(face.source,l,t,face.source.width*face.scale*k,face.source.height*face.scale*k)
+ g.drawImage(soften(face),l,t,face.source.width*face.scale*k,face.source.height*face.scale*k)
  // Warm the photo into the palette, then let the light fall off around the zone.
  g.globalCompositeOperation='soft-light';g.fillStyle='#ffb77a55';g.fillRect(x,y,w,h);g.globalCompositeOperation='source-over'
  const r=zone<0?Math.max(w,h)*.62:Math.max(bw*k*.78,bh*k*1.25),pool=g.createRadialGradient(x+w/2,y+h/2,r*.35,x+w/2,y+h/2,r*(zone<0?1.05:1.5))
