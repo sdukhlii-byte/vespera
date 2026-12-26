@@ -48,7 +48,7 @@ One reading per paid period, of either kind. My Vespera (member.js) shows the sk
 
 Orders of the face quiz use their own local storage names (vespera.face.*). whop.mjs keeps a second checkout configuration that returns buyers to /quiz-face?paid=1 (DATA_DIR/checkout-link-face.txt). If Whop still sends one to /quiz-palm, that page forwards them. public/face/pay.mjs repeats the payment rules of quiz.js: change both together.
 
-Order of the screens: start (first question), wrong (what people get wrong about you), flash (a stranger for 0.1 seconds), selfie, film, q1 to q3, build, mail, price, open. Members skip start, flash, build, mail and price. The answer from the first screen and from the flash are never sent. light.mjs draws the lit photo and the mesh, sculpture.mjs turns the 478 points into the 3D head, sample.mjs holds the points of the sample portrait so the first screen does not wait for the model. One warm color everywhere: no colored outlines on a face.
+Order of the screens: start (the same face map as in the ads), selfie, film, wrong (what people get wrong about you), q1 to q3, build, mail, price, open. Members skip start, build, mail and price. light.mjs draws the lit photo and the mesh, sculpture.mjs turns the 478 points into the 3D head, sample.mjs holds the points of the sample portrait so the first screen does not wait for the model. One warm color everywhere: no colored outlines on a face.
 
 The sample portrait shows the scan and the first page but cannot be bought. Without WebGL2 a 68-point model from public/face/cpu is used.
 
