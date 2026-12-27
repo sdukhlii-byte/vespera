@@ -21,6 +21,8 @@ const strings=(...names)=>({type:'object',additionalProperties:false,required:na
 const list=(items,n)=>({type:'array',minItems:n,maxItems:n,items})
 // Longest text each field may have. A page shrinks its type a little, never past these.
 const limits={hook:120,body:980,turn:420,action:300,question:150}
+// What to do in one situation: only for chapters whose plot ends with that situation.
+const useful={say:110,face:190,lean:190,drop:190}
 // Every chapter has a name in the answer, a job in the story, a scene and an action of its own.
 // The names tie each text to its page: a plain list once came back shifted by one.
 const plots=[
@@ -79,6 +81,11 @@ turn: 35 to 55 words. The page’s dramatic moment: what this costs, what people
 action: 20 to 38 words. The action given for the chapter, made concrete for this reader: who, what and when this week. Free, under fifteen minutes unless the chapter says otherwise.
 question: under 110 characters. One they cannot answer with yes or no.
 
+WRITE IT, DON’T LABEL IT. This brief talks about a scene, an object and a line. The reader must never hear those words from it. Put the object in somebody’s hand and the words in somebody’s mouth, the way a story does.
+Wrong: The object is a coat sleeve bunched at your wrist. The almost-spoken line is, “Just tell me straight.”
+Right: Your coat sleeve bunches at your wrist. “Just tell me straight,” you almost say.
+Start at most one scene in six with “Picture” or “Think of”.
+
 STAY IN YOUR CHAPTER. Write each chapter only about its own subject, with its own scene and its own action. The scenes, objects and spoken lines of one chapter never appear in another, except that turning_point and letter return to the message from heart_line. Only heart_line, turning_point and letter are about messages. Mention the chosen goals where they belong naturally, and lean on the first one, but do not make every chapter about it. Name the signs in at most half of the chapters after rising_sign, and the shapes of the lines only where the chapter is about them.
 
 HOW IT SOUNDS. Short sentences next to longer ones, everyday words, real things. Offer scenes as likely, not as known facts, and vary how you do it. At most one sentence per chapter may say that something is not one thing but another. No “symbolically”, “may suggest”, “journey”, “energy”, “universe”, “embrace”, “navigate”, “align”, “costume”, “permission”, “hold space” or “show up”. No abstract nouns doing things, such as “fairness becomes a way to delay ownership”: say what the person does. No dashes used as punctuation. No lists of three adjectives. No two chapters open the same way. No numbers for lines.
@@ -111,8 +118,8 @@ async function bind(style,plan,input,key,send){
 }
 async function write(from,to,style,plan,input,key,send){
  const last=to===sections,mine=plan.slice(from,to),names=mine.map(p=>p[0])
- const brief=([name,job,scene,action])=>`${name}. ${job}\n  Scene: ${scene}\n  Action: ${action}`
- const part={type:'object',additionalProperties:false,required:[...names,...(last?['week']:[])],properties:{...Object.fromEntries(names.map(n=>[n,strings('hook','body','turn','action','question')])),...(last?{week:list(strings('title','step'),7)}:{})}}
+ const brief=([name,job,scene,action,use])=>`${name}. ${job}\n  Scene: ${scene}\n  Action: ${action}`+(use?'\n  Situation for use: '+use:'')
+ const part={type:'object',additionalProperties:false,required:[...names,...(last?['week']:[])],properties:{...Object.fromEntries(mine.map(([n,,,,use])=>{const part=strings(...Object.keys(limits));return [n,use?{...part,required:[...part.required,'use'],properties:{...part.properties,use:strings(...Object.keys(useful))}}:part]})),...(last?{week:list(strings('title','step'),7)}:{})}}
  const instructions=style+`\n\nOTHER CHAPTERS, written by someone else from this outline. Leave their scenes, objects and actions to them.\n${plan.filter(p=>!mine.includes(p)).map(brief).join('\n')}\n\nWRITE THESE ${mine.length} CHAPTERS NOW\n${mine.map(brief).join('\n')}`+(last?'\nweek. Seven moves, one a day, that build on each other from very small to slightly brave. Each is a different kind of thing to do, only one of them is a message, none repeats a chapter’s action, and day seven looks back. title: 2 to 4 words, only the first word capitalized. step: one instruction for that day alone, 12 to 22 words.':'')
  let failure
  for(const [i,model] of models.entries())try{
@@ -125,7 +132,7 @@ async function write(from,to,style,plan,input,key,send){
   const data=await response.json(),usage=data.usage
   if(usage)console.log(JSON.stringify({model,input:usage.input_tokens,output:usage.output_tokens,estimatedUSD:(usage.input_tokens*price[model][0]+usage.output_tokens*price[model][1])/1e6}))
   if(data.status!=='completed')throw Error('incomplete')
-  return tidy(JSON.parse(data.output.flatMap(x=>x.content||[]).find(x=>x.type==='output_text').text),names,last)
+  return tidy(JSON.parse(data.output.flatMap(x=>x.content||[]).find(x=>x.type==='output_text').text),names,last,mine.filter(p=>p[4]).map(p=>p[0]))
  }catch(e){
   failure=e
   console.warn('Book part '+(from+1)+' failed on '+model+': '+e.message)
@@ -140,10 +147,17 @@ export function polish(text){
   .replace(/\s*[—–]\s*/g,', ')
   .replace(/\b(do|does|did|is|are|was|were|has|have|had|would|could|should) not\b/gi,'$1n’t').replace(/\b([Cc])annot\b/g,'$1an’t')
 }
+// Now and then a model reads its brief aloud: “The object is a coat sleeve.” Such a sentence
+// goes, and “The line is, …” becomes somebody saying it.
+export function unlabel(text){
+ return text.replace(/\bThe (almost-spoken |unspoken |spoken |almost-said )?line (?:is|was|might be|might’ve been|could be|comes)\b[^.!?“”\n]*“([^”]+)”([.,]?)/g,(_,almost,words)=>(almost&&!almost.startsWith('spoken')?'You almost say, “':'Somebody says, “')+words+'”')
+  .replace(/(^|[.!?”]\s+|\n)The (?:object|changed detail|visible thing|scene)(?: here)? (?:is|was|might be|might’ve been|could be|stays)\b[^.!?\n]*[.!?]”?[ \t]*/g,'$1')
+  .replace(/[ \t]+/g,' ').replace(/ *\n */g,'\n').trim()
+}
 // A sentence too many should not cost a buyer the book: cut at the last full sentence.
-function tidy(result,names,last){
+function tidy(result,names,last,uses=[]){
  const cut=(v,max)=>{
-  const t=typeof v==='string'?polish(v):''
+  const t=typeof v==='string'?unlabel(polish(v)):''
   if(!t)throw Error('invalid structure')
   if(t.length<=max)return t
   const end=Math.max(...['. ','? ','! ','.\n','.”'].map(e=>t.lastIndexOf(e,max-2)+(e==='.”'?1:0)))
@@ -152,6 +166,10 @@ function tidy(result,names,last){
  if(names.some(n=>!result?.[n])||last&&result.week?.length!==7)throw Error('invalid structure')
  const chapters=names.map(n=>Object.fromEntries(Object.entries(limits).map(([name,max])=>[name,cut(result[n][name],max)])))
  if(chapters.some(c=>c.body.length<200))throw Error('invalid structure')
+ for(const name of uses){
+  const use=Object.fromEntries(Object.entries(useful).map(([k,max])=>[k,cut(result[name].use?.[k],max)]))
+  chapters[names.indexOf(name)].use={...use,say:use.say.replace(/^“|”$/g,'')}
+ }
  // "Name One Want" reads as a slide. Keep the first capital and any "I".
  const title=v=>cut(v,40).replace(/ [A-Z](?=[a-z])/g,m=>m.toLowerCase())
  return {chapters,week:last?result.week.map(d=>({title:title(d.title),step:cut(d.step,170)})):null}

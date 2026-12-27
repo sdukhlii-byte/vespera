@@ -122,6 +122,8 @@ const Reading=(()=>{
    return Array.from(new Uint32Array(bytes,start,count),n=>{const page=new Uint8Array(bytes,pos,n);pos+=n;return page})
   }catch{return null}
  }
+ // What to do in one situation: words, face, strength, habit. Only four face chapters have it.
+ const useful=c=>c.use?[['SAY THIS','“'+c.use.say+'”'],['WITH YOUR FACE',c.use.face],['LEAN ON',c.use.lean],['DROP',c.use.drop]].map(([label,text])=>({label,text})):[]
  // A chapter as labelled passages. Books written before the 40-page edition have only a text and a question.
  function passages(c,i,facts){
   // A face chapter carries its own opening. A palm chapter takes it from the measured line.
@@ -129,7 +131,7 @@ const Reading=(()=>{
   const body=c.body.split('\n').filter(Boolean)
   return [
    [line?{hook:line[0]}:c.hook&&{hook:c.hook},line&&{text:line[1]},...body.map(text=>({text}))],
-   [line&&{hook:c.hook},c.turn&&{label:i===13?'THE MOMENT IT TURNS':i===16?'ONE MORE THING':'WHERE IT TURNS',text:c.turn},c.action&&{label:'TRY THIS WEEK',text:c.action},{label:'ASK YOURSELF',text:c.question}]
+   [line&&{hook:c.hook},c.turn&&{label:i===13?'THE MOMENT IT TURNS':i===16?'ONE MORE THING':'WHERE IT TURNS',text:c.turn},...useful(c),c.action&&{label:'TRY THIS WEEK',text:c.action},{label:'ASK YOURSELF',text:c.question}]
   ].map(half=>half.filter(Boolean))
  }
  function write(box,list){
@@ -141,13 +143,38 @@ const Reading=(()=>{
    box.append(el)
   }
  }
+ // iPhone and iPad open a PDF link as a page and never offer to save it. Their share sheet
+ // has “Save to Files”. A browser inside another app may have no sheet: then the page opens
+ // in a new tab with a hint. Everywhere else the link downloads as usual.
+ const apple=()=>/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1
+ const howTo='The PDF opens as a page. Tap Share, then Save to Files.'
+ function saver(link,blob,name,note){
+  link.download=name
+  if(!apple())return
+  link.textContent='Save PDF'
+  const file=new File([blob],name,{type:'application/pdf'})
+  let busy=false
+  if(!navigator.canShare?.({files:[file]})){
+   link.removeAttribute('download');link.target='_blank';link.rel='noopener'
+   note.textContent=howTo
+   return
+  }
+  link.onclick=async e=>{
+   e.preventDefault()
+   if(busy)return
+   busy=true
+   try{await navigator.share({files:[file]});note.textContent=''}
+   catch(e){if(e.name!=='AbortError'){link.onclick=null;link.removeAttribute('download');link.target='_blank';link.rel='noopener';note.textContent='Tap Save PDF once more. '+howTo}}
+   busy=false
+  }
+ }
  let current
  function open({pages,chapters,device,pdf,facts}){
   current?.close()
   const modal=current=document.createElement('dialog')
   modal.className='reading'
   modal.setAttribute('aria-label','Vespera reading')
-  modal.innerHTML='<header><button class="readerBack">‹ Back</button><strong class="brand"><i class="brandMark" aria-hidden="true"></i>Vespera</strong><button class="mode">Aa</button></header><section><img><article><small></small><h2></h2><div></div></article></section><footer><div><button aria-label="Previous page">‹</button><select aria-label="Go to page"></select><button aria-label="Next page">›</button></div><a target="_blank" rel="noopener">Open PDF</a><a id="pdfLink">Download PDF</a><a href="/member.html" class="home">My Vespera</a></footer>'
+  modal.innerHTML='<header><button class="readerBack">‹ Back</button><strong class="brand"><i class="brandMark" aria-hidden="true"></i>Vespera</strong><button class="mode">Aa</button></header><section><img><article><small></small><h2></h2><div></div></article></section><footer><div><button aria-label="Previous page">‹</button><select aria-label="Go to page"></select><button aria-label="Next page">›</button></div><a target="_blank" rel="noopener">Open PDF</a><a id="pdfLink">Download PDF</a><a href="/member.html" class="home">My Vespera</a><p class="saveNote" role="status"></p></footer>'
   const get=q=>modal.querySelector(q),area=get('section'),picture=get('img'),article=get('article'),mode=get('.mode'),menu=get('select'),[prev,next]=modal.querySelectorAll('footer button')
   const long=pages?.length===40,titles=names(facts)
   const labels=pages?[...(facts?.kind==='face'?['Cover','Your four signs','Your face in 3D','Your moment']:['Cover','Birth chart','Palm map','Hand and sky']),...(chapters?[...(long?titles.flatMap(t=>[t,t+', continued']):titles),...(long?['Seven small moves']:[]),'Closing page']:['Closing page'])]:titles
@@ -158,9 +185,10 @@ const Reading=(()=>{
   let i=0,large=!pages,src,url
   try{if(mark)i=Number(localStorage.getItem(mark))||0}catch{}
   if(pages){
-   url=URL.createObjectURL(pdf||pdfImages(pages,1080,1650))
+   const file=pdf||pdfImages(pages,1080,1650)
+   url=URL.createObjectURL(file)
    get('a').href=get('#pdfLink').href=url
-   get('#pdfLink').download=chapters?'Vespera-Reading.pdf':'Vespera-Summary.pdf'
+   saver(get('#pdfLink'),file,chapters?'Vespera-Reading.pdf':'Vespera-Summary.pdf',get('.saveNote'))
   }else get('a').hidden=get('#pdfLink').hidden=true
   get('.home').hidden=!chapters||location.pathname==='/member.html'
   function render(n){
@@ -208,5 +236,5 @@ const Reading=(()=>{
   document.body.append(modal)
   render(i);modal.showModal();document.documentElement.classList.add('readingOpen')
  }
- return {names,passages,write,saveScan,scan,kept,keeper,open,save,load,close:()=>current?.close()}
+ return {names,passages,write,saver,saveScan,scan,kept,keeper,open,save,load,close:()=>current?.close()}
 })()

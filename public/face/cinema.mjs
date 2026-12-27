@@ -10,10 +10,10 @@ const labels=['Map','3D','Eyes','Nose','Lips','Jaw','Reveal']
 // Every line of the film says something new. The secret sign is named once, at the very end.
 const steps=[
  ['Everyone has a tell','478 points. We’re looking for yours'],
- ['','They look here first','This is where interest shows','Before you’ve said a word'],
+ ['','They look here first','This is where interest shows','You can use that'],
  ['','Face readers look for money here','What you spend, what you hold back','And what you’d never admit it cost'],
- ['','What you say at work','What you swallow at work','People notice the second one'],
- ['','Where your “no” lives','Who hears it least?','Usually the people at home'],
+ ['','What you say at work','What you swallow at work','You can change the second one'],
+ ['','Where your “no” lives','Who hears it least?','You can move that line'],
  ['It’s all on your face','Love, money, work and home: one sign each']]
 const ending=[[0,...steps[5]],[.48,'One is louder than the rest','That’s your secret sign']]
 // The four signs, at the end of the film and as four answers on the email screen.

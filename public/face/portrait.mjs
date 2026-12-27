@@ -57,6 +57,13 @@ const atlas=[
  ['The Open Seat','Space for someone else','Which responsibility could you leave for another person to pick up?'],
  ['The Horizon','Room for a plan of your own','What would you put on tomorrow’s calendar if nobody else filled it first?']
  ]]
+// What each sign says about its own part of life: eyes love, nose money, lips work, jaw home.
+// Page 2 of the book prints it, and the chapters start from it, so all of them agree.
+const meanings=[
+ ['In love you catch the small thing, a changed tone or a shorter reply, and you decide a lot from it.','In love you go back to one moment and reread it long after the other person has turned the page.','In love you see the most when someone pulls back. The quiet shows you what the good days covered.','In love you look at one person and lose the rest of the room. It feels wonderful, and it leaves things out.','In love you see the person and your own hopes on the same surface. Telling them apart takes you time.','In love you read the whole evening, not one sentence. People don’t know how much you took in.','In love you live on small signs. One good message lights up your day, and a missing one dims it.','In love you see what could be before it’s there, and you wait for it longer than you admit.','In love you leave room for a surprise, and you rarely say out loud that you’re hoping for one.'],
+ ['With money you look for the one right move, and you hold still until you find it.','With money you like a way back. You read the return policy before the price.','With money you keep several doors open, and each open door costs a little to hold.','With money you guard the one thing that matters to you, and the small stuff leaks out while you do.','With money you weigh both sides so well that waiting starts to feel like the careful choice.','With money you look for the third option, the one nobody at the counter mentioned.','With money you need a pause before a yes. When somebody rushes you, you pay for it later.','With money you buy first and plan second, and then you’re good at making the plan fit.','With money you split it into small bets, so no single one can hurt, or count.'],
+ ['At work your best idea stays in the draft. People hear the second version.','At work you stop one sentence early. People get the tidy half and thank you for it.','At work you wait to hear your idea in someone else’s voice before you trust it.','At work you keep it short. People take that for calm and miss what you left out.','At work you mean two things at once, “yes” and “but”. Only the first one gets heard.','At work you ask the good question, and someone else gets the credit for the answer.','At work you open so gently that people miss how serious the rest is.','At work you ask if it’s a good time. It usually is, for everyone but you.','At work you say it clearly, once. If nobody picks it up, you do it yourself.'],
+ ['At home you keep the one promise everyone leans on, and nobody remembers you made it.','At home you say yes at the door and work out the terms later, on your own.','At home you’re the one who stays up. You don’t switch off until everybody is settled.','At home you give a lot, and there’s one corner nobody else gets to touch.','At home you say no, and by the evening it has swung back to maybe.','At home your limit moves a little every time, and only you notice how far.','At home you keep one door closed. People walk past it and don’t ask.','At home you give up your place before anyone asks for it.','At home part of you is already somewhere else, making a plan you haven’t mentioned.']]
 const angles=[
  ['Zoom in on a word.','Look at two details together.','Look at the whole scene.'],
  ['Consider an immediate experiment.','Consider a pause before action.','Consider what could unfold over several days.'],
@@ -69,9 +76,11 @@ export function portraitMap(bins){
  const [symbol,theme,question]=atlas[z][index]
  const visible=contours.slice(3*z,3*z+3).map((opts,i)=>opts[bins[3*z+i]])
  const angle=angles[z][bins[shade]]
- return [key,{number:z*9+index+1,symbol,theme,visible,question,angle,writingPrompt:theme+'. '+question+' '+angle}]
+ return [key,{number:z*9+index+1,symbol,theme,meaning:meanings[z][index],visible,question,angle,writingPrompt:theme+'. '+question+' '+angle}]
  }))
 }
+// The sentence without its “In love”, for places that already name the part of life.
+export const plain=m=>m.meaning.replace(/^(In love|With money|At work|At home) (.)/,(_,a,b)=>b.toUpperCase())
 export function lineMap(v,z){return Object.values(portraitMap(signature(v)))[z]}
 export function chapterList(z){return atlas[z].map(([symbol,theme,question],i)=>({symbol,theme,question,number:9*z+i+1}))}
 export function reasons(v,z){

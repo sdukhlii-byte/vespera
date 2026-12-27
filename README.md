@@ -50,6 +50,8 @@ Orders of the face quiz use their own local storage names (vespera.face.*). whop
 
 server.mjs serves the modules and face.css from /face/<build>/, a folder named after their content, so nobody runs half of an old release. A page left over from an older one asks /face/build and reloads itself on the first screen. No version numbers to bump.
 
+What a buyer gets is something to do, and the price page, the book and the ads all say so. The price page gives one free tip (firstRead in words.mjs) and, for each of the four signs, what it says and what opens (promises). Chapters 10 to 13 of the book carry `use` with four fields: say, face, lean, drop. Page 40 collects the four sentences. A change to `promises` or `headlines` needs the same change in face.mjs. Books from before 27 December 2026 have no `use` and keep their old pages. A photo can't show habits, so no text may claim we saw one.
+
 Order of the screens: start (a scanned face as in the ads, two versions, see first.mjs), selfie, film, mail, price, open. The film lasts about 44 seconds and stops four times for a question (wrong, q1, q2, q3), so the end of the scan shows the four signs and says that one is louder than the rest. The email screen lets the visitor guess which one, and the price page answers that guess. Each screen says one new thing: do not repeat a line from the screen before it. The same questions exist as screens for “Change my answers”. Members skip start, mail and price. light.mjs draws the lit photo and the mesh, mask.mjs turns the 478 points into the mask of dots, sample.mjs holds the points of the sample portrait so the first screen does not wait for the model. One warm color everywhere: no colored outlines on a face. Each sign speaks for one part of life (spheres in words.mjs): eyes love, nose money, lips work, jaw home. The first screens, the film, the price page and the prompt in face.mjs all keep this pairing.
 
 The sample portrait shows the scan and the first page but cannot be bought. Without WebGL2 a 68-point model from public/face/cpu is used.
@@ -57,6 +59,10 @@ The sample portrait shows the scan and the first page but cannot be bought. With
 Meta events carry content_category palm or face, and content_ids vespera or vespera-face. The face quiz does not send to 1013115991174937, which is shared with Biblia Clara. In /funnel.html choose Лицо; its screens start with f-.
 
 ## Funnel page
+
+Each of the 36 signs has a sentence about its own part of life (meanings in public/face/portrait.mjs). Page 2 prints it and the chapters start from it. unlabel in reports.mjs removes sentences where the model reads the brief aloud (“The object is …”), in both books.
+
+On iPhone and iPad a PDF link only opens the file, so Save PDF calls the share sheet with “Save to Files” (saver in reader.js). Browsers inside other apps have no share sheet and get a hint instead.
 
 Meta: public/meta.js holds three pixels (1641050298066028, 1013115991174937 shared with Biblia Clara, and 920686524434527) and sends each of them PageView, ViewContent (quiz started), QuizComplete, Lead (email saved), InitiateCheckout (payment step opened) and Purchase ($1, event ID = Whop payment ID). Set META_CAPI_TOKEN so the server sends Purchase too, to the first pixel or the one in META_PIXEL_ID. META_TEST_EVENT_CODE routes the server event to Test events. Do not also add this pixel under Tracking pixels in Whop, or purchases are counted twice. The pixels run by default in every country, without a banner. The EU, UK and Switzerland require consent first: to ask there, return undefined from choice() in public/cookies.js for those visitors. Global Privacy Control turns them off.
 

@@ -145,6 +145,7 @@ dialog.reading[open]{position:fixed;inset:0;margin:auto;padding:env(safe-area-in
 .reading footer div{padding:0 6px}
 .reading footer a{font-size:clamp(12px,3.55vw,15px);padding:10px 6px;text-decoration:underline;text-underline-offset:4px}
 .reading footer button{font:34px/1 O}
+.reading .saveNote{flex-basis:100%;margin:0;font:14px/1.4 O;color:#ffd9b5}.reading .saveNote:empty{display:none}.reading .saveNote:not(:empty){padding:2px 14px 8px}
 .reading button:disabled{opacity:.3}
 .reading select{flex:1;min-width:0;width:0;color:#ffead8;background:#302433;font:16px O;border:1px solid #fff2;border-radius:12px;padding:9px;text-align:center}
 .shelf{margin-top:24px}.room .shelf .tile{background:radial-gradient(ellipse at 100% 0,#583749,transparent 65%),#281e2c}
