@@ -10,14 +10,14 @@ const labels=['Map','3D','Eyes','Nose','Lips','Jaw','Reveal']
 // Every line of the film says something new. The secret sign is named once, at the very end.
 const steps=[
  ['Everyone has a tell','478 points. We’re looking for yours'],
- ['','They look here first','This is where interest shows','You can use that'],
- ['','Face readers look for money here','What you spend, what you hold back','And what you’d never admit it cost'],
+ ['','Face readers look for love here','At the outer corners of the eyes','Your match starts with them'],
+ ['','And for money here','What you spend, what you hold back','And what you’d never admit it cost'],
  ['','What you say at work','What you swallow at work','You can change the second one'],
  ['','Where your “no” lives','Who hears it least?','You can move that line'],
  ['It’s all on your face','Love, money, work and home: one sign each']]
 const ending=[[0,...steps[5]],[.48,'One is louder than the rest','That’s your secret sign']]
-// The four signs, at the end of the film and as four answers on the email screen.
-export const fourSigns=(values,answers=false)=>'<div class="four">'+names.map((name,z)=>`<${answers?`button type="button" data-guess="${z}" aria-pressed="false"`:'div'}>${seal(lineMap(values,z).number)}<b>${name}</b><strong>${spheres[z]}</strong></${answers?'button':'div'}>`).join('')+'</div>'
+// The four signs, at the end of the film.
+export const fourSigns=(values)=>'<div class="four">'+names.map((name,z)=>`<div>${seal(lineMap(values,z).number)}<b>${name}</b><strong>${spheres[z]}</strong></div>`).join('')+'</div>'
 export const filmHTML=`<section id="film" role="dialog" aria-modal="true" aria-label="Animated face map">
 <canvas id="haze"></canvas><canvas id="lens" aria-label="Your portrait with animated landmarks"></canvas>
 <div class="shade"></div>
@@ -91,12 +91,12 @@ export function cinematic({face,points,geo,sample,finish,replaying,stops=[]}){
    idx=slot;yaw=null;prev=cam||target(n,0);phaseStart=time
    root.style.setProperty('--beam',col)
    q('.overline').textContent=depth?(low?'YOUR FACE':'YOUR FACE IN 3D'):active?'0'+n+' / 04   ✦   '+names[z]+' · '+spheres[z]:n===0?'READING YOUR FACE':'YOUR FACE, READ'
-   q('.chapter').textContent=depth?low?'The face they meet':'The angle you never see':active?maps[z].symbol:steps[n][0]
+   q('.chapter').textContent=depth?'Five face types. One is yours':active?maps[z].symbol:steps[n][0]
    if(!reduced)q('.chapter').animate([{opacity:0,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:480,easing:'ease-out'})
    bars.forEach((b,i)=>b.setAttribute('aria-current',i===slot?'step':'false'))
  }
  const at5=reduced?1:ending.findLastIndex(e=>t>=e[0]),part=ending[Math.max(0,at5)]
- const caption=depth&&low?'Before you say a word':depth?(paused?'Drag to turn it':'Everyone else sees it every day'):active?t>.76?maps[z].theme:steps[n][1+Math.min(2,Math.floor(t*4))]:n===0?(low?'Point by point':steps[0][1]):replaying?'Back to your reading':sample?part[2].replace('your','her'):part[2]
+ const caption=depth?(paused&&!low?'Drag to turn it':'Wood, Fire, Earth, Metal, Water'):active?t>.76?maps[z].theme:steps[n][1+Math.min(2,Math.floor(t*4))]:n===0?(low?'Point by point':steps[0][1]):replaying?'Back to your reading':sample?part[2].replace('your','her'):part[2]
  if(n===5&&!replaying){
   const title=part[1],tiles=root.querySelectorAll('.signs .four>div')
   if(q('.chapter').textContent!==title){q('.chapter').textContent=title;if(!reduced)q('.chapter').animate([{opacity:0,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:480,easing:'ease-out'})}

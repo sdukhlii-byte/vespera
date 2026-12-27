@@ -1,7 +1,7 @@
-import {cinematic,filmHTML,fourSigns} from './cinema.mjs'
+import {cinematic,filmHTML} from './cinema.mjs'
 import {firstHTML,openFirst} from './first.mjs'
 import {offer as offerPage} from './offer.mjs'
-import {validAge} from './fate.mjs'
+import {validAge,typeNames,typeIcon,hints as typeHints} from './fate.mjs'
 import {signature,loudest,gauges} from './portrait.mjs'
 import {measure,mouthRest} from './measure.mjs'
 import {bust,portrait} from './light.mjs'
@@ -204,7 +204,7 @@ const screens={
  },
  selfie(){
   view.innerHTML=`<div class="intro">${tag('Your turn')}<h1>Look like <em>nobody’s watching.</em></h1></div>
-  <div class="actions"><p>No smile, no good side. The face you forget you’re making says the most.</p>
+  <div class="actions"><p>No smile, no good side. Face readers look at a face at rest, the one you forget you’re making.</p>
   <small>Look straight at the camera.<br>Your photo stays on this device.</small>
   ${btn('Take my selfie &nbsp; →','upload')}<div id="msg" role="status"></div>
   ${answered()?'':btn('See it on her face first','sample','link')}${btn('← Back','back','link')}</div>`
@@ -218,14 +218,14 @@ const screens={
  q3(){view.innerHTML=bar(4,'Almost there')+'<h2>You don’t know what to do. <em>What happens first?</em></h2>'+picks(replies,'r')+btn('← Back','q2','link')},
  age(){view.innerHTML=bar(5,'Last one, then you’ll see it')+ageHTML+btn('← Back','q3','link');ageForm(view,v=>{setAge(v);go(onward())})},
  mail(){
-  view.innerHTML=`<h2>Which one gives <em>you away?</em></h2>
-  <div class="sealed"><p>Tap your guess, then check it.</p>${fourSigns(geo.values,true)}</div>
+  view.innerHTML=`<h2>Which type <em>are you?</em></h2>
+  <div class="sealed"><p>Tap your guess, then check it.</p><div class="four five">${typeNames.map((name,i)=>`<button type="button" data-guess="${i}" aria-pressed="false">${typeIcon(name)}<strong>${name}</strong></button>`).join('')}</div></div>
   <form class="mailForm" novalidate><label for="email">Add your email so you don’t lose it</label>
   <input id="email" name="email" type="email" inputmode="email" placeholder="you@gmail.com" autocomplete="email" autocapitalize="off" spellcheck="false" enterkeyhint="go" maxlength="96">
-  <div class="domains"></div><button class="primary">Show me which one &nbsp; →</button></form>
+  <div class="domains"></div><button class="primary">Show me my type &nbsp; →</button></form>
   <div class="underForm">${btn('Skip','nomail','link')}<small>No newsletters. <a href="/privacy.html" target="_blank" rel="noopener">Privacy</a></small></div>`
   const box=$('#email')
-  const guessed=()=>{view.querySelectorAll('[data-guess]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.guess===guess));if(guess!==null)$('.mailForm .primary').innerHTML='Check my guess &nbsp; →'}
+  const guessed=()=>{view.querySelectorAll('[data-guess]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.guess===guess));if(guess===null)return;$('.sealed p').textContent=`${typeNames[guess]} ${typeHints[typeNames[guess]]}. Is that you?`;$('.mailForm .primary').innerHTML='Check my guess &nbsp; →'}
   view.querySelector('.four').onclick=e=>{const b=e.target.closest('[data-guess]');if(b){guess=+b.dataset.guess;guessed()}}
   guessed()
   const suggest=()=>{$('.domains').innerHTML=domains(box.value).map(d=>`<button type="button" data-domain="${d}">@${d}</button>`).join('')}
@@ -349,7 +349,7 @@ async function opening(){
 function keyForm(message=''){
  view.innerHTML=`<h2>Open your <em>40 pages</em></h2><p id="bookStatus" role="status">${message}</p><p>Copy your key from <a href="https://whop.com/@me/settings/orders/" target="_blank" rel="noopener">Whop Orders</a> and paste it here. It opens your library on any device.</p><input id="code" type="password" placeholder="License key" aria-label="License key" autocomplete="off">${btn('Show me my reading','key')}${policies}`
 }
-const scenes=['Starting with your eyes…','The choice you keep circling…','What you say, and what you almost said…','Love, home, work, money…','The moment it turns…','Last page: a letter to you…']
+const scenes=['Starting with your eyes…','Your face type, and the one that fits it…','What changes at your next turn…','Where your money goes, and the work that fits…','The moment it turns…','Last page: a letter to you…']
 async function write(key){
  enter=key
  view.innerHTML='<h2>Your reading <em>is being written</em></h2><p id="bookStatus" role="status" class="waiting"></p><div id="ready"></div>'
