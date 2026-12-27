@@ -1,4 +1,4 @@
-import {cinematic,filmHTML} from './cinema.mjs'
+import {cinematic,filmHTML,fourSigns} from './cinema.mjs'
 import {firstHTML,openFirst} from './first.mjs'
 import {signature,lineMap,loudest,gauges} from './portrait.mjs'
 import {measure,mouthRest} from './measure.mjs'
@@ -6,7 +6,7 @@ import {bust,portrait} from './light.mjs'
 import {seal} from './symbols.mjs'
 import {sampleMarks} from './sample.mjs'
 import {find,joints,prepare} from './engine.mjs'
-import {topics,behind,moments,replies,features,wrongs,momentText,cleanOwn,heavy,safe,faceThread,headlines,firstRead,preview} from './words.mjs'
+import {topics,behind,moments,replies,features,spheres,promises,wrongs,momentText,cleanOwn,heavy,safe,faceThread,headlines,firstRead,preview} from './words.mjs'
 import {price,planHTML,mountPayment,findOrder,claimPurchase,readClaim,writeClaim,readOrders,readCopy,dropCopy,forgetAll} from './pay.mjs'
 import {drawFaceBook,facePicture} from './book.mjs'
 
@@ -200,12 +200,11 @@ const screens={
  q2(){view.innerHTML=bar(3,topics[topic])+'<h2>Which one <em>is you this week?</em></h2>'+picks(moments[topic],'m')+btn('← Back','q1','link')},
  q3(){view.innerHTML=bar(4,'Last one, then you’ll see it')+'<h2>You don’t know what to do. <em>What happens first?</em></h2>'+picks(replies,'r')+btn('← Back','q2','link')},
  mail(){
-  const mark=lineMap(geo.values,loudest(geo.values).zone)
-  view.innerHTML=`<h2>Your secret sign <em>is ready.</em></h2>
-  <div class="loud sealed">${lock}<div>${tag('One of 36')}<p aria-hidden="true">${mark.symbol}</p></div></div>
+  view.innerHTML=`<h2>We found your <em>secret sign.</em></h2>
+  <div class="sealed"><p>Four signs, four parts of your life. One of them stands out most.</p>${fourSigns(geo.values)}</div>
   <form class="mailForm" novalidate><label for="email">Add your email so you don’t lose it</label>
   <input id="email" name="email" type="email" inputmode="email" placeholder="you@gmail.com" autocomplete="email" autocapitalize="off" spellcheck="false" enterkeyhint="go" maxlength="96">
-  <div class="domains"></div><button class="primary">Show me my sign &nbsp; →</button></form>
+  <div class="domains"></div><button class="primary">Show me which one &nbsp; →</button></form>
   <div class="underForm">${btn('Skip','nomail','link')}<small>No newsletters. <a href="/privacy.html" target="_blank" rel="noopener">Privacy</a></small></div>`
   const box=$('#email')
   const suggest=()=>{$('.domains').innerHTML=domains(box.value).map(d=>`<button type="button" data-domain="${d}">@${d}</button>`).join('')}
@@ -250,27 +249,28 @@ function samplePrice(){
  count('sample')
 }
 async function offer(){
- const {p,html}=firstPage(),mine=facts(),n=mine.moment,loud=loudest(geo.values),mark=lineMap(geo.values,loud.zone)
+ const {html}=firstPage(),mine=facts(),n=mine.moment,loud=loudest(geo.values),mark=lineMap(geo.values,loud.zone)
  const [seen,taken]=wrong===null?[]:firstRead(wrong,mouth)
  spin();stamp.textContent=''
  const shell=body=>`${tag('The first page of your reading')}<h2>${headlines[wrong]||'Your face speaks first. <em>Here’s what it says.</em>'}</h2>
- <div class="loud">${seal(mark.number)}<div>${tag('Your secret sign')}<p>${mark.symbol}</p><small>It sits in your ${features[loud.zone].toLowerCase()}: ${loud.line}. Page ${5+2*loud.zone} tells you what people make of it.</small></div>${lock}</div>
+ <div class="loud">${seal(mark.number)}<div>${tag('Your secret sign')}<p>${mark.symbol}</p><small>It’s your sign for <b>${spheres[loud.zone].toLowerCase()}</b>, found in your ${features[loud.zone].toLowerCase()}: ${loud.line}. Page ${5+2*loud.zone} tells you what people make of it.</small></div>${lock}</div>
  ${seen?`<div class="firstRead">${tag('What they see first')}<p>${seen}</p><em>${taken}</em></div>`:''}
+ <section class="inside spheres">${tag('What you’ll read')}<h2>Four signs. <em>Four parts of your life.</em></h2>${spheres.map((name,i)=>{const m=lineMap(geo.values,i);return `<div class="row${i===loud.zone?' mine':''}">${seal(m.number)}<span><small>${features[i]} · ${m.symbol}${i===loud.zone?' · <b>Your secret sign</b>':''}</small><strong>${name}</strong><i>${promises[i]}</i></span>${lock}</div>`}).join('')}</section>
  <section class="method">${tag('How we read you')}<h2>Measured first. <em>Then read.</em></h2>
  <ul>${gauges(geo.values).map(g=>`<li><span>${g.label}</span><b>${g.value}</b><i><u style="left:${(g.at*100).toFixed(1)}%"></u></i></li>`).join('')}</ul>
  <p>These are your real numbers: ${points.length} points on your photo, 12 proportions between them. We read them with Mian Xiang, the Chinese art of face reading. It’s more than 2,000 years old, and it compares the space between the eyes with the width of one eye. So do we.</p></section>
  <section id="plans"><div class="planCard"><h3>Everything that opens <em>for ${price.first}</em></h3>
- <ul class="opens"><li><b>Your 40-page face book.</b> Your secret sign and the other three, then chapters on love, work, money and home. The PDF is yours to keep.</li>
+ <ul class="opens"><li><b>Your 40-page face book.</b> Love, money, work and home, each read through its own sign, and what your secret sign gives away. The PDF is yours to keep.</li>
  ${points.length===68?'':'<li><b>Your face in 3D.</b> Three angles and a map of every feature, drawn from your own photo.</li>'}
  <li><b>A plan for your next seven days.</b> One small step a day, starting with what you said is on your mind: “${safe(momentText(mine))}”.</li>
  <li class="big"><b>My Vespera, your own platform.</b> Every reading in one library, your daily practice, and a new one each Monday. Open it on any device.</li>
  <li><b>A new 40-page reading with every renewal.</b> Scan your face again, or your palm, and get a fresh book.</li></ul>
  ${body}</div></section>
  <div class="more">${html}<div class="runs">${tag('The sentence your book is built on')}<p>${faceThread(mine)}</p></div></div>
- <section class="inside">${tag('Inside your 40 pages')}${p.rows.map((v,i)=>{const m=lineMap(geo.values,i);return `<div class="row r${i}">${seal(m.number)}<span><small>${features[i]} · ${m.symbol}${i===loud.zone?' · <b>Your secret sign</b>':''}</small>${v}</span>${lock}</div>`}).join('')}<p class="rest">${['The first minute','When nobody’s looking','The face you put on','Relationships','Home and family','Your working life','Money habits','A turning point','One decision, two prices','A letter for you'].map(v=>`<span>${v}</span>`).join('')}</p></section>
+ <section class="inside">${tag('Also in your 40 pages')}<p class="rest">${['The first minute','When nobody’s looking','The face you put on','Seen and not said','A turning point','One decision, two prices','A letter for you'].map(v=>`<span>${v}</span>`).join('')}</p></section>
  <section class="answers"><h2>Good questions</h2>
- <details><summary>Is this real?</summary>The first glance is. In a 2006 Princeton study, a tenth of a second was enough for people to judge a face. The reading comes from Mian Xiang, an old Chinese tradition that ties each feature to a part of life. It won’t tell you who you are. It gives you something to argue with.</details>
- <details><summary>How do you find my secret sign?</summary>Each feature carries one of nine signs. Your secret sign belongs to the feature that stands out most, the one with the proportion furthest from the middle of our scale. It says nothing about looks.</details>
+ <details><summary>Is this real?</summary>The first glance is. In a 2006 Princeton study, a tenth of a second was enough for people to judge a face. The reading comes from Mian Xiang, an old Chinese tradition that looks for love at the corners of the eyes and money in the nose. It won’t tell you who you are. It gives you something to argue with.</details>
+ <details><summary>How do you find my secret sign?</summary>Each feature carries one of nine signs, and each sign speaks for one part of your life. Your secret sign belongs to the feature that stands out most, the one with the proportion furthest from the middle of our scale. It says nothing about looks.</details>
  <details><summary>How do I open my 40 pages?</summary>They open right after you pay. You also get a key for your other devices. Pages with your portrait stay in this browser, so download the PDF to keep them.</details>
  <details><summary>What do I get after the first week?</summary>My Vespera stays open, with a new practice every Monday. Each renewal adds another 40-page reading. Scan your face again, or your palm, which we read together with your birth chart.</details>
  <details><summary>How do I cancel?</summary>In Whop Orders, before the next renewal. You keep access until the end of the period you paid for, and your PDFs for good. If your wallet says “free trial”, that’s how it labels the first week. Its price is ${price.first}.</details>
@@ -283,7 +283,7 @@ async function offer(){
  if(notice){$('#saleError')?.append(notice);notice=''}
  if(!live)return
  // Outside the article: a moving parent would carry a fixed bar along.
- document.body.insertAdjacentHTML('beforeend',`<div class="purchase" hidden>${btn('Open my secret sign · '+price.first,'plans')}<small>${price.first} for 7 days, then ${price.then} every ${price.every} until you cancel.</small></div>`)
+ document.body.insertAdjacentHTML('beforeend',`<div class="purchase" hidden>${btn('Open my four signs · '+price.first,'plans')}<small>${price.first} for 7 days, then ${price.then} every ${price.every} until you cancel.</small></div>`)
  const form=$('#plans'),bar=$('.purchase'),sync=()=>{const r=form.getBoundingClientRect();bar.hidden=r.bottom>0&&r.top<innerHeight*.8}
  addEventListener('scroll',sync,{passive:true})
  const stop=mountPayment({facts:mine,copy:quality=>({image:face.source.toDataURL('image/jpeg',quality),marks:face.marks,moment:n,reply,wrong,own:ownWords(),email}),

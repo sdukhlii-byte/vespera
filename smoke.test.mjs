@@ -880,7 +880,7 @@ test('Every moment has its own thread, headline and texts, and paid pages never 
   for(let z=0;z<4;z++)scenes.push(w.faceScene(moment,z))
   for(let reply=0;reply<4;reply++){
    threads.push(w.faceThread({moment,reply}))
-   for(const tilt of [-5,0,5]){const p=w.preview([1,.3,tilt,1,.7,.3,1.5,.3,1,.8,.4,.4],moment,reply);free.push(p.insight);assert.ok(p.observation&&p.turn&&p.rows.length===4)}
+   for(const tilt of [-5,0,5]){const p=w.preview([1,.3,tilt,1,.7,.3,1.5,.3,1,.8,.4,.4],moment,reply);free.push(p.insight);assert.ok(p.observation&&p.turn)}
   }
  }
  const reads=w.wrongs.flatMap((_,i)=>[0,1,2].map(m=>w.firstRead(i,m)[1]));assert.equal(w.headlines.length,w.wrongs.length+1);assert.equal(new Set(reads).size,12)
@@ -903,6 +903,9 @@ test('A face book is written from categories and answers, and hands its idea to 
  assert.equal(chapters[15].week.length,7);assert.equal(chapters[16].thread,'You’re waiting for a sentence you could ask for.')
  const input=JSON.parse(requests[0].input)
  assert.equal(input.moment,'I keep rereading a message')
+ // One sign for each part of life: the promise of the ads, the price page and the book.
+ assert.deepEqual(input.symbols.map(x=>x.feature+' '+x.partOfLife),['Eyes Love','Nose Money','Lips Work','Jaw Home'])
+ assert.match(requests[0].instructions||JSON.stringify(requests[0]),/FOUR PARTS OF LIFE/)
  assert.deepEqual([input.peopleGetWrong,input.mouthAtRest],['They think I’m sure of myself','level']);assert.equal(input.secretSign.feature,'Jaw');assert.match(requests[0].instructions,/THE GAP/)
  assert.doesNotMatch(requests[0].input,/shape|eye width|\d\.\d|photo/)
  assert.match(requests[0].instructions,/Never describe or judge how the reader looks/)

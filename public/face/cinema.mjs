@@ -1,10 +1,11 @@
 import {bust,mesh,measures,contours} from './light.mjs'
 import {lineMap} from './portrait.mjs'
-import {features as names} from './words.mjs'
+import {features as names,spheres} from './words.mjs'
+import {seal} from './symbols.mjs'
 
 const clamp=t=>Math.max(0,Math.min(1,t)),ease=t=>clamp(t)**3*(10+clamp(t)*(-15+6*clamp(t))),mix=(a,b,t)=>a+(b-a)*t
-// About forty seconds. Four questions break it up, so nobody just waits for long.
-const scenes=[0,5000,13400,19200,25000,30800,36400,43000],gold='#ffdbac'
+// About forty-five seconds. Four questions break it up, so nobody just waits for long.
+const scenes=[0,5000,13400,19200,25000,30800,36400,45000],gold='#ffdbac'
 const labels=['Map','3D','Eyes','Nose','Lips','Jaw','Reveal']
 const steps=[
  ['Looking for your signals','478 points, one by one'],
@@ -12,14 +13,18 @@ const steps=[
  ['The nose line','The way you’re facing','How it widens','The space above your lip'],
  ['The lip line','What it says when you’re quiet','Where the corners rest','Top against bottom'],
  ['The jaw line','Where a “no” lives','Cheek to jaw','Nose to chin'],
- ['Four signs on one face','Nine possible for each feature. These are yours','One of them is your secret sign','We found it. It’s about to open']]
+ ['Four signs, one face','Love, money, work and home, all read']]
+// The end of the film and the email screen show the same four signs, so the one we ask the
+// visitor to open is the one they just saw us find.
+export const fourSigns=values=>'<div class="four">'+names.map((name,z)=>{const m=lineMap(values,z);return `<div>${seal(m.number)}<b>${name}</b><strong>${spheres[z]}</strong><span>${m.symbol}</span></div>`}).join('')+'</div>'
+const ending=[[0,...steps[5]],[.34,'Comparing all four','Which one stands out most?'],[.7,'We found your secret sign','It’s one of these four']]
 export const filmHTML=`<section id="film" role="dialog" aria-modal="true" aria-label="Animated face map">
 <canvas id="haze"></canvas><canvas id="lens" aria-label="Your portrait with animated landmarks"></canvas>
 <div class="shade"></div>
 <div class="filmTop"><div class="brand"><i class="brandMark" aria-hidden="true"></i>Vespera</div></div>
 <div class="filmFoot">
 <div class="overline" aria-live="polite"></div><div class="chapter"></div><div class="caption"></div>
-<div class="ask" hidden></div><div class="timeline">${labels.map((v,i)=>'<button data-cut="'+i+'"><i><b></b></i>'+v+'</button>').join('')}</div>
+<div class="signs" hidden></div><div class="ask" hidden></div><div class="timeline">${labels.map((v,i)=>'<button data-cut="'+i+'"><i><b></b></i>'+v+'</button>').join('')}</div>
 <div class="controls"><button id="pause" aria-label="Pause animation">Ⅱ</button></div>
 </div></section>`
 export function cinematic({face,points,geo,sample,finish,replaying,stops=[]}){
@@ -80,15 +85,24 @@ export function cinematic({face,points,geo,sample,finish,replaying,stops=[]}){
  if(held)return backdrop()
  const cut=cuts.findIndex(v=>v>time),slot=cut<0?cuts.length-2:cut-1,depth=slot===1,n=Math.max(0,slot-1),t=(time-cuts[slot])/(cuts[slot+1]-cuts[slot]),z=n-1,active=n>0&&n<5,col=gold
  if(idx!==slot){
+   const signs=q('.signs'),last=n===5&&!replaying
+   if(signs.hidden===last){if(last&&!signs.innerHTML)signs.innerHTML=fourSigns(geo.values);signs.hidden=!last;root.classList.toggle('ending',last);dims()}
    idx=slot;yaw=null;prev=cam||target(n,0);phaseStart=time
    root.style.setProperty('--beam',col)
-   q('.overline').textContent=depth?(low?'YOUR FACE':'YOUR FACE IN 3D'):active?'0'+n+' / 04   ✦   '+names[z]:n===0?'READING YOUR FACE':'YOUR FACE, READ'
+   q('.overline').textContent=depth?(low?'YOUR FACE':'YOUR FACE IN 3D'):active?'0'+n+' / 04   ✦   '+names[z]+' · '+spheres[z]:n===0?'READING YOUR FACE':'YOUR FACE, READ'
    q('.chapter').textContent=depth?low?'The face they meet':'The angle you never see':active?maps[z].symbol:steps[n][0]
    if(!reduced)q('.chapter').animate([{opacity:0,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:480,easing:'ease-out'})
    bars.forEach((b,i)=>b.setAttribute('aria-current',i===slot?'step':'false'))
  }
- const caption=depth&&low?'Before you say a word':depth?(paused?'Drag to turn it':'Everyone else sees it every day'):active?t>.76?maps[z].theme:steps[n][1+Math.min(2,Math.floor(t*4))]:n===0?(low?'Point by point':steps[0][1]):replaying?'Back to your reading':t<.5?steps[5][1]:steps[5][3]
- if(n===5&&!replaying&&t>=.5&&q('.chapter').textContent!==steps[5][2]){q('.chapter').textContent=steps[5][2];if(!reduced)q('.chapter').animate([{opacity:0,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:480,easing:'ease-out'})}
+ const at5=reduced?2:ending.findLastIndex(e=>t>=e[0]),part=ending[Math.max(0,at5)]
+ const caption=depth&&low?'Before you say a word':depth?(paused?'Drag to turn it':'Everyone else sees it every day'):active?t>.76?maps[z].theme:steps[n][1+Math.min(2,Math.floor(t*4))]:n===0?(low?'Point by point':steps[0][1]):replaying?'Back to your reading':part[2]
+ if(n===5&&!replaying){
+  const title=sample?part[1].replace('your','her'):part[1],tiles=root.querySelectorAll('.signs .four>div')
+  if(q('.chapter').textContent!==title){q('.chapter').textContent=title;if(!reduced)q('.chapter').animate([{opacity:0,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:480,easing:'ease-out'})}
+  // The signs light up in turn, then a light goes round them, then all four wait.
+  tiles.forEach((tile,i)=>{tile.classList.toggle('on',at5>0||t>.03+i*.065);tile.classList.toggle('now',at5===1&&Math.floor((t-.34)*8600/230)%4===i)})
+  q('.four')?.classList.toggle('found',at5===2)
+ }
  if(q('.caption').textContent!==caption)q('.caption').textContent=caption
  const goal=target(n,depth?1:t),blend=reduced?1:ease((time-phaseStart)/1050)
  cam=goal.map((v,i)=>mix(prev[i],v,blend))
@@ -192,8 +206,8 @@ export function cinematic({face,points,geo,sample,finish,replaying,stops=[]}){
  }
  root.onlostpointercapture=()=>drag=null
  pause.onclick=toggle
- // Skip goes to the next question, and after the last one to the end.
- root.addEventListener('skip',()=>{if(held)return;if(paused)toggle();if(!stops.length)return finish();time=cuts[stops[0].at];last=0})
+ // Skip goes to the next question, after the last one to the signs we found, and then on.
+ root.addEventListener('skip',()=>{if(held)return;if(paused)toggle();if(!stops.length&&(replaying||time>=cuts.at(-2)))return finish();time=stops.length?cuts[stops[0].at]:cuts.at(-2);last=0})
 
  document.documentElement.classList.add('cinema')
  document.querySelectorAll('header,figure').forEach(e=>e.inert=true)
