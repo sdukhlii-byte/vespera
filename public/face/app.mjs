@@ -260,11 +260,11 @@ async function offer(){
  <ul>${gauges(geo.values).map(g=>`<li><span>${g.label}</span><b>${g.value}</b><i><u style="left:${(g.at*100).toFixed(1)}%"></u></i></li>`).join('')}</ul>
  <p>These are your real numbers: ${points.length} points on your photo, 12 proportions between them. We read them with Mian Xiang, the Chinese art of face reading. It’s more than 2,000 years old, and it compares the space between the eyes with the width of one eye. So do we.</p></section>
  <section id="plans"><div class="planCard"><h3>Everything that opens <em>for ${price.first}</em></h3>
- <ul class="opens"><li><b>Your 40-page face book.</b> Your secret sign and the other three. Then love, work, money, home and the moment it turns. The PDF is yours to keep.</li>
+ <ul class="opens"><li><b>Your 40-page face book.</b> Your secret sign and the other three, then chapters on love, work, money and home. The PDF is yours to keep.</li>
  ${points.length===68?'':'<li><b>Your face in 3D.</b> Three angles and a map of every feature, drawn from your own photo.</li>'}
- <li><b>A seven-day plan</b> for “${safe(momentText(mine))}”. One small move a day.</li>
+ <li><b>A plan for your next seven days.</b> One small step a day, starting with what you said is on your mind: “${safe(momentText(mine))}”.</li>
  <li class="big"><b>My Vespera, your own platform.</b> Every reading in one library, your daily practice, and a new one each Monday. Open it on any device.</li>
- <li><b>A new 40-page reading with every renewal.</b> Your palm with your birth chart, or your face in a new moment.</li></ul>
+ <li><b>A new 40-page reading with every renewal.</b> Scan your face again, or your palm, and get a fresh book.</li></ul>
  ${body}</div></section>
  <div class="more">${html}<div class="runs">${tag('The sentence your book is built on')}<p>${faceThread(mine)}</p></div></div>
  <section class="inside">${tag('Inside your 40 pages')}${p.rows.map((v,i)=>{const m=lineMap(geo.values,i);return `<div class="row r${i}">${seal(m.number)}<span><small>${features[i]} · ${m.symbol}${i===loud.zone?' · <b>Your secret sign</b>':''}</small>${v}</span>${lock}</div>`}).join('')}<p class="rest">${['The first minute','When nobody’s looking','The face you put on','Relationships','Home and family','Your working life','Money habits','A turning point','One decision, two prices','A letter for you'].map(v=>`<span>${v}</span>`).join('')}</p></section>
@@ -272,7 +272,7 @@ async function offer(){
  <details><summary>Is this real?</summary>The first glance is. In a 2006 Princeton study, a tenth of a second was enough for people to judge a face. The reading comes from Mian Xiang, an old Chinese tradition that ties each feature to a part of life. It won’t tell you who you are. It gives you something to argue with.</details>
  <details><summary>How do you find my secret sign?</summary>Each feature carries one of nine signs. Your secret sign belongs to the feature that stands out most, the one with the proportion furthest from the middle of our scale. It says nothing about looks.</details>
  <details><summary>How do I open my 40 pages?</summary>They open right after you pay. You also get a key for your other devices. Pages with your portrait stay in this browser, so download the PDF to keep them.</details>
- <details><summary>What do I get after the first week?</summary>My Vespera stays open, with a new practice every Monday. Each renewal adds another 40-page reading: your palm with your birth chart, or your face in a new moment.</details>
+ <details><summary>What do I get after the first week?</summary>My Vespera stays open, with a new practice every Monday. Each renewal adds another 40-page reading. Scan your face again, or your palm, which we read together with your birth chart.</details>
  <details><summary>How do I cancel?</summary>In Whop Orders, before the next renewal. You keep access until the end of the period you paid for, and your PDFs for good. If your wallet says “free trial”, that’s how it labels the first week. Its price is ${price.first}.</details>
  <details><summary>Who sees my photo?</summary>Nobody but you. AI writes your reading from your answers and the shapes of your features, never from the photo.</details></section>
  ${btn('↻ Replay my scan','replay','link')}${btn('Change my answers','q1','link')}${btn('Change photo','selfie','link')}${policies}`
