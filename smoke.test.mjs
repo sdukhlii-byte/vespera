@@ -524,6 +524,11 @@ test('Screen counts are anonymous totals behind the owner key',async t=>{
  // The face quiz tests two first screens the same way, and the funnel page compares them.
  const words=read('face/app.mjs'),first=read('face/first.mjs')
  assert.match(words,/if\(!again\)\{[\s\S]*vespera\.face\.first\.v1[\s\S]*window\.firstScreen=side/)
+ // Paused: whatever a browser kept, it opens on A without a side. A link or a visit back from the bank keeps one.
+ const choose=words.slice(words.indexOf('const testRunning'),words.indexOf('const once=new Set()'))
+ const side=(link,kept,back,on)=>{const window={},box={v:kept};new Function('again','query','backFromWhop','localStorage','window',on?choose.replace('testRunning=false','testRunning=true'):choose)(false,new Map(link?[['first',link]]:[]),back,{getItem:()=>box.v,setItem:(_,v)=>{box.v=v}},window);return window.firstScreen}
+ assert.deepEqual([side('',null,false),side('','b',false),side('b',null,false),side('','b',true)],[undefined,undefined,'b','b'])
+ assert.equal(side('','b',false,true),'b');assert.match(side('',null,false,true),/^[ab]$/)
  for(const id of [...page.matchAll(/'(f-[a-z0-9]+)'/g)].map(m=>m[1]))assert.ok(screens.includes(id),id)
  assert.equal([...first.matchAll(/<h1>[^<]+<em>/g)].length,2);assert.equal([...first.matchAll(/data-act="selfie"/g)].length,1)
  for(const f of ['quiz.js','palm.js','book.js','index.html'])for(const [,id] of read(f).matchAll(/countScreen\(["'](\w+)["']\)/g))assert.ok(screens.includes(id),id)

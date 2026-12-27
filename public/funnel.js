@@ -9,7 +9,7 @@ const face={
 // The two sides of each first-screen test, and the lines to compare: name, screen on A, screen on B.
 const palm={steps,extra,sides:['A, планета','B, ладонь'],note:'На паузе с 26 декабря: все новые видят A. Здесь только визиты до паузы. ',
  test:[['Начали квиз','s1'],['Прошли первый экран','s2','s11'],['Сняли ладонь','photo'],['Дошли до пейвола','s16'],['Увидели цену','plan'],['Поставили галочку','form'],['Оплатили','paid']]}
-Object.assign(face,{sides:['A, четыре вопроса','B, половина лица'],note:'',
+Object.assign(face,{sides:['A, четыре вопроса','B, половина лица'],note:'На паузе с 27 декабря: все видят A. Здесь только визиты до паузы. ',
  test:[['Открыли первый экран','f-start'],['Нажали «Scan my face»','f-selfie'],['Своё селфи распознано','f-photo'],['Дошли до почты','f-mail'],['Дошли до пейвола','f-price'],['Поставили галочку','f-form'],['Оплатили','f-paid']]})
 const num=n=>n.toLocaleString('ru-RU'),share=(a,b)=>{if(!b)return '–';const v=a/b*100;return (v&&v<10?v.toFixed(1).replace('.',','):Math.round(v))+'%'}
 let data
