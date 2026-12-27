@@ -96,12 +96,15 @@ export async function drawFaceBook({face,points,geo,facts,chapters,pages,only,no
   rule(32,54,400,54);rule(32,607,400,607)
   text(topics[Math.floor(facts.moment/3)],32,634,11,'O',gold);text(n+'   /   40',400,634,11,'O',ink,'right')
  }
- // Softens rectangles of the page for good, by way of a tiny copy. Works without canvas filters.
+ // Softens rectangles of the page for good. Halving step by step and back gives the same soft
+ // look in every browser: one big jump turns into squares where the graphics card does it.
  function veil(areas){
+  const resize=(from,sx,sy,sw,sh,w,h)=>{const to=canvas(Math.max(1,Math.round(w)),Math.max(1,Math.round(h)));to.getContext('2d').drawImage(from,sx,sy,sw,sh,0,0,to.width,to.height);return to}
   for(const [x,y,w,h] of areas){
-   const small=canvas(Math.round(w/7),Math.round(h/7)),k=small.getContext('2d');k.imageSmoothingQuality='high'
-   k.drawImage(c,x*scale,y*scale,w*scale,h*scale,0,0,small.width,small.height)
-   g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(small,x,y,w,h)
+   let part=resize(c,x*scale,y*scale,w*scale,h*scale,w*scale/2,h*scale/2)
+   for(let k=0;k<3;k++)part=resize(part,0,0,part.width,part.height,part.width/2,part.height/2)
+   for(let k=0;k<3;k++)part=resize(part,0,0,part.width,part.height,part.width*2,part.height*2)
+   g.drawImage(part,x,y,w,h)
   }
  }
  async function finish(){
