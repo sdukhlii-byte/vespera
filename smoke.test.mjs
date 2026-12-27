@@ -798,6 +798,13 @@ test('Face test visits leave the funnel once, palm stays',async()=>{
  open(db=>put(db,'visits','fb','f-start~b',1))
  funnel({DATA_DIR:dir})
  assert.equal(left('visits'),'fb:f-start~b:1,fb:form:2,fb:s1~a:5')
+ // Live on launch day: the first face reset is done, so this one runs once more.
+ open(db=>db.exec('PRAGMA user_version=2'))
+ funnel({DATA_DIR:dir})
+ assert.equal(left('visits'),'fb:form:2,fb:s1~a:5');assert.match(left('visits_tests'),/fb:f-start~b:1/)
+ open(db=>put(db,'visits','fb','f-start~a',4))
+ funnel({DATA_DIR:dir})
+ assert.equal(left('visits'),'fb:f-start~a:4,fb:form:2,fb:s1~a:5')
 })
 
 test('A paid book survives an empty OpenAI balance and a buyer who left',async t=>{
