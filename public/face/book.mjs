@@ -27,13 +27,24 @@ export async function facePicture(scan){
  const g=c.getContext('2d');halo(g,360,380,520);bust(g,scan,{x:0,y:0,w:720,h:760,angle:-.32,still:true,fill:.86})
  return new Promise(done=>c.toBlob(done,'image/jpeg',.84))
 }
-export async function drawFaceBook({face,points,geo,facts,chapters,pages,notify=()=>{}}){
+// Two pages of the book as the price page shows them before the order: the drawing is the
+// visitor's own, the words are not written yet, so they are too soft to read.
+const unwritten=Array.from({length:17},()=>({hook:'This page is written for you after you open your reading.',body:Array(2).fill('Your words go here. They come from your own face, your age and the answers you gave a minute ago, and nobody else gets the same page. '.repeat(2)).join('\n'),turn:'Your words go here. They come from your own face, your age and the answers you gave a minute ago.',action:'',question:'',more:[]}))
+export async function previewPages(scan,facts){
+ const pages=[]
+ await drawFaceBook({...scan,facts,chapters:unwritten,pages,only:[3,21,23]})
+ const [open,years,match]=pages.map(bytes=>URL.createObjectURL(new Blob([bytes],{type:'image/jpeg'})))
+ return {open,years,match}
+}
+// only draws some pages, for that preview. The book itself always has all 40.
+export async function drawFaceBook({face,points,geo,facts,chapters,pages,only,notify=()=>{}}){
  const scan={face,points,geo},logo=new Image(),fate=facts.age!==undefined,deepScan=points.length!==68
  logo.src='/vespera-mail.png'
  // A canvas does not wait for a font, so ask for each one it uses.
  await Promise.all([...['20px P','italic 20px P','14px O'].map(f=>document.fonts.load(f)),logo.decode().catch(()=>{})])
  const c=canvas(W*scale,H*scale),g=c.getContext('2d');g.scale(scale,scale)
  const loud=facts.loud,maps=features.map((_,z)=>lineMap(geo.values,z)),thread=chapters[16].thread||faceThread(facts)
+ const want=n=>!only||only.includes(n)
  let ink,gold,line
  function text(t,x,y,size=14,font='O',color=ink,align='left',max=366){
   g.fillStyle=color;g.textAlign=align;g.font=size+'px '+font;g.fillText(t,x,y,max)
@@ -85,6 +96,14 @@ export async function drawFaceBook({face,points,geo,facts,chapters,pages,notify=
   rule(32,54,400,54);rule(32,607,400,607)
   text(topics[Math.floor(facts.moment/3)],32,634,11,'O',gold);text(n+'   /   40',400,634,11,'O',ink,'right')
  }
+ // Softens rectangles of the page for good, by way of a tiny copy. Works without canvas filters.
+ function veil(areas){
+  for(const [x,y,w,h] of areas){
+   const small=canvas(Math.round(w/7),Math.round(h/7)),k=small.getContext('2d');k.imageSmoothingQuality='high'
+   k.drawImage(c,x*scale,y*scale,w*scale,h*scale,0,0,small.width,small.height)
+   g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(small,x,y,w,h)
+  }
+ }
  async function finish(){
   const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.84))
   pages.push(new Uint8Array(await blob.arrayBuffer()))
@@ -99,6 +118,7 @@ export async function drawFaceBook({face,points,geo,facts,chapters,pages,notify=
   bust(g,scan,{x,y,w,h,still:true,orbits:false,...options});g.restore()
  }
 
+ if(want(1)){
  page(1,true)
  const glow=g.createRadialGradient(216,240,10,216,240,235);glow.addColorStop(0,'#6d3552');glow.addColorStop(1,'#6d355200')
  g.fillStyle=glow;g.fillRect(0,55,W,551)
@@ -112,7 +132,9 @@ export async function drawFaceBook({face,points,geo,facts,chapters,pages,notify=
  for(const rows=wrap(thread,19,'P',width).length;width>200&&wrap(thread,19,'P',width-10).length===rows;)width-=10
  wrap(thread,19,'P',width).forEach((v,i)=>text(v,216,512+i*24,19,'P',ink,'center'))
  await finish()
+ }
 
+ if(want(2)){
  page(2);text('Your four signs',32,108,36,'P')
  maps.forEach((m,z)=>{
   const y=150+112*z
@@ -122,18 +144,22 @@ export async function drawFaceBook({face,points,geo,facts,chapters,pages,notify=
   if(z<3)rule(34,y+103,398,y+103)
  })
  await finish()
+ }
 
  // The same face from three sides, then what a stranger takes from it before a word is said.
+ if(want(3)){
  page(3,true);const deep=points.length!==68;text(deep?'Your face in 3D':'Your face, mapped',32,108,36,'P')
  head(32,128,368,deep?204:340,{angle:.18,fill:.9,orbits:true,t:.3})
  if(deep)head(32,340,180,132,{angle:-.62,fill:.9});if(deep)head(220,340,180,132,{angle:.62,fill:.9})
  if(deep)text(points.length+' points from your photo',400,106,11,'O',gold,'right')
  if(facts.wrong!==undefined){
   const [seen,taken,tip]=firstRead(facts.wrong,facts.mouth)
-  text('WHAT THEY SEE FIRST, AND WHAT TO DO',34,496,10,'O',gold);paragraph(tip,paragraph(seen+' '+taken,516,550,13)+5,598,13,'O',gold)
+  text('YOUR FACE AT REST, AND ONE THING TO TRY',34,496,10,'O',gold);paragraph(tip,paragraph(seen+' '+taken,516,550,13)+5,598,13,'O',gold)
  }else paragraph('Every shape here follows your own photo. The page stays on your device.',545,598,13)
  await finish()
+ }
 
+ if(want(4)){
  page(4);const own=facts.moment===9;text(own?'What’s on your mind':'The moment you picked',32,108,36,'P')
  let y=paragraph('“'+momentText(facts)+'”',172,270,30,'P',gold)
  if(facts.wrong!==undefined){text('WHAT PEOPLE GET WRONG',34,y+14,10,'O',gold);y=paragraph(wrongText(facts)+'.',y+40,y+80,20,'P')-6}
@@ -141,9 +167,11 @@ export async function drawFaceBook({face,points,geo,facts,chapters,pages,notify=
  y=paragraph(own?'Everything in this book starts here. Add a few words of your own, before the book gets a say.':'Everything in this book starts here. Write it down the way it happened, before the book gets a say.',y+28,y+80,14.5)
  ;(own?['Who else is part of it?','What do you want to happen?','What have you done about it so far?']:['Who was there?','What did you want to happen?','What did you do instead?']).forEach((q,i)=>{const from=Math.max(y+26,390),at=from+Math.min(72,(560-from)/2)*i;text(q,34,at,15,'P');rule(34,at+34,398,at+34)})
  await finish()
+ }
 
  for(const [i,chapter] of chapters.entries()){
   const n=5+i*2,dark=i%3===0,parts=chapter.body.split('\n').filter(Boolean),opening=i<4&&chapter.opening
+  if(!want(n)&&!want(n+1))continue
   page(n,dark);text(fate&&fateTitles[i]||titles[i],32,102,33,'P')
   // The reader's own type and the one that fits it, or the whole age map.
   const special=fate&&(i===8?'years':i===9?'match':'')
@@ -178,6 +206,7 @@ export async function drawFaceBook({face,points,geo,facts,chapters,pages,notify=
    {text:opening.text,size:14.5},
    {text:parts[0],size:14.5}
   ]:[{text:chapter.hook,size:23,font:'P',color:gold},...parts.map(text=>({text,size:14.5})),...chapter.more?[{label:'WHERE IT TURNS',text:chapter.turn,size:14.5}]:[]],special==='years'?336:special==='match'?278:268,594)
+  if(only){veil(special==='match'?[[218,114,186,142],[222,250,180,16],[20,268,392,330]]:[[20,322,392,276]]);await finish();continue}
   await finish()
   page(n+1,dark)
   const use=chapter.use,where=use&&spheres[shown[i][0]]
@@ -203,6 +232,7 @@ export async function drawFaceBook({face,points,geo,facts,chapters,pages,notify=
   await finish()
  }
 
+ if(want(39)){
  page(39);text('Seven small moves',32,106,36,'P');text('One a day. Skip one and carry on.',34,132,14,'O',gold)
  ;(chapters[15].week||[]).forEach((d,i)=>{
   const at=172+61*i
@@ -213,7 +243,9 @@ export async function drawFaceBook({face,points,geo,facts,chapters,pages,notify=
   rows.forEach((v,j)=>text(v,70,at+18+j*15,size))
  })
  await finish()
+ }
 
+ if(only)return
  // The page to open before it matters. Books without these sentences keep the two questions.
  const lines=[9,12,11,10].map(i=>chapters[i].use?.say)
  page(40,true);text(lines.every(Boolean)?'For the hard moments':'What your face keeps saying',32,107,30,'P')
