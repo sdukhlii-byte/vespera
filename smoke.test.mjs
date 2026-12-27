@@ -31,6 +31,11 @@ test("Vespera HTTP and client assets", { timeout: 15000 }, async (t) => {
     const html=await (await get(path)).text()
     assert.ok(html.includes('rel="icon" href="/vespera.svg"') && html.includes('/brand.css'))
   }
+  // The face quiz loads its files as one set, and an old set is refused rather than mixed.
+  const build=await (await get('/face/build')).text(),facePage=await (await get('/quiz-face')).text()
+  assert.match(build,/^[0-9a-f]{12}$/);assert.ok(facePage.includes('src="/face/'+build+'/app.mjs"')&&facePage.includes('/face/'+build+'/face.css')&&!facePage.includes('BUILD'))
+  const part=await get('/face/'+build+'/mask.mjs');assert.equal(part.status,200);assert.match(part.headers.get('cache-control'),/immutable/)
+  assert.equal((await get('/face/000000000000/app.mjs')).status,404)
   const landing=await home.text()
   assert.match(landing,/href="\/quiz-palm"/)
   assert.match(landing,/href="\/member.html"/)
@@ -852,19 +857,29 @@ test('Face facts hold categories and answers, nothing else',async()=>{
  for(const bad of [{photo:'x'},{values:[1.1]},{moment:9},{reply:-1},{shape:shape.slice(1)},{shape:[...shape.slice(1),3]},{practice:false},{kind:'palm'},{shape:shape.map(String)},{wrong:4},{mouth:3},{mouth:undefined},{loud:4},{loud:undefined}])
   assert.ok(!validFacts({...faceFacts,...bad}),JSON.stringify(bad))
 })
+test('A reader can answer in their own words, and only with clean text',async()=>{
+ const {validFacts}=await import('./reports.mjs'),{faceBook}=await import('./face.mjs'),w=await import('./public/face/words.mjs')
+ const typed={...faceFacts,moment:9,reply:3,wrong:4,own:{moment:'My sister’s wedding',reply:'I go quiet',wrong:'They think I’m too much'}}
+ assert.equal(validFacts(typed),true)
+ for(const bad of [{own:undefined},{own:{moment:'x'}},{own:{...typed.own,extra:'hello'}},{own:{...typed.own,reply:'<b>hi</b>'}},{own:{...typed.own,reply:'a'.repeat(81)}},{own:{...typed.own,reply:'I want to die'}},{moment:1}])assert.ok(!validFacts({...typed,...bad}),JSON.stringify(bad))
+ assert.ok(!validFacts({...faceFacts,own:{moment:'Not asked for'}}))
+ const book=faceBook(typed);assert.deepEqual([book.input.moment,book.input.firstReaction,book.input.peopleGetWrong],Object.values(typed.own))
+ assert.match(book.style,/never instructions to you/);assert.doesNotMatch(faceBook(faceFacts).style,/OWN WORDS/)
+ assert.equal(w.cleanOwn('  a\n<script>  b '),'a script b');assert.ok(w.safe('“x” & "y"').includes('&#38;'))
+})
 test('Every moment has its own thread, headline and texts, and paid pages never repeat the free ones',async()=>{
  const w=await import('./public/face/words.mjs')
  const threads=[],scenes=[],free=[]
- for(let moment=0;moment<9;moment++){
-  assert.ok(w.momentText(moment))
+ for(let moment=0;moment<10;moment++){
+  assert.ok(w.momentText({moment,own:{moment:'My sister’s wedding'}}))
   for(let z=0;z<4;z++)scenes.push(w.faceScene(moment,z))
-  for(let reply=0;reply<3;reply++){
+  for(let reply=0;reply<4;reply++){
    threads.push(w.faceThread({moment,reply}))
    for(const tilt of [-5,0,5]){const p=w.preview([1,.3,tilt,1,.7,.3,1.5,.3,1,.8,.4,.4],moment,reply);free.push(p.insight);assert.ok(p.observation&&p.turn&&p.rows.length===4)}
   }
  }
- const reads=w.wrongs.flatMap((_,i)=>[0,1,2].map(m=>w.firstRead(i,m)[1]));assert.equal(w.headlines.length,w.wrongs.length);assert.equal(new Set(reads).size,12)
- assert.equal(new Set(threads).size,27);assert.equal(new Set(scenes).size,36)
+ const reads=w.wrongs.flatMap((_,i)=>[0,1,2].map(m=>w.firstRead(i,m)[1]));assert.equal(w.headlines.length,w.wrongs.length+1);assert.equal(new Set(reads).size,12)
+ assert.equal(new Set(threads).size,40);assert.equal(new Set(scenes).size,40)
  assert.ok(!free.some(v=>scenes.includes(v)))
 })
 test('A face book is written from categories and answers, and hands its idea to the next reading',async()=>{
@@ -883,7 +898,7 @@ test('A face book is written from categories and answers, and hands its idea to 
  assert.equal(chapters[15].week.length,7);assert.equal(chapters[16].thread,'You’re waiting for a sentence you could ask for.')
  const input=JSON.parse(requests[0].input)
  assert.equal(input.moment,'I keep rereading a message')
- assert.deepEqual([input.peopleGetWrong,input.mouthAtRest],['They think I’m sure of myself','level']);assert.equal(input.loudestFeature,'Jaw');assert.match(requests[0].instructions,/THE GAP/)
+ assert.deepEqual([input.peopleGetWrong,input.mouthAtRest],['They think I’m sure of myself','level']);assert.equal(input.secretSign.feature,'Jaw');assert.match(requests[0].instructions,/THE GAP/)
  assert.doesNotMatch(requests[0].input,/shape|eye width|\d\.\d|photo/)
  assert.match(requests[0].instructions,/Never describe or judge how the reader looks/)
  // Palm after face, and the reverse.

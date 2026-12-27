@@ -12,7 +12,7 @@ const steps=[
  ['The nose line','The way you’re facing','How it widens','The space above your lip'],
  ['The lip line','What it says when you’re quiet','Where the corners rest','Top against bottom'],
  ['The jaw line','Where a “no” lives','Cheek to jaw','Nose to chin'],
- ['One of 6,561 combinations','Nine symbols for each feature. These four are yours','One of them is louder','We found it. It’s about to open']]
+ ['Four signs on one face','Nine possible for each feature. These are yours','One of them is your secret sign','We found it. It’s about to open']]
 export const filmStart=intro=>`<section id="film" class="${intro?'welcome':''}" role="dialog" aria-modal="true" aria-label="${intro?'Welcome to Vespera':'Animated face map'}">
 <canvas id="haze"></canvas><canvas id="lens" aria-label="${intro?'Sample':'Your'} portrait with animated landmarks"></canvas>
 <div class="shade"></div>
@@ -21,7 +21,7 @@ export const filmStart=intro=>`<section id="film" class="${intro?'welcome':''}" 
 export const filmHTML=filmStart(false)+`
 <div class="overline" aria-live="polite"></div><div class="chapter"></div><div class="caption"></div>
 <div class="ask" hidden></div><div class="timeline">${labels.map((v,i)=>'<button data-cut="'+i+'"><i><b></b></i>'+v+'</button>').join('')}</div>
-<div class="controls"><span id="coords"></span><button id="pause" aria-label="Pause animation">Ⅱ</button><span id="clock"></span></div>
+<div class="controls"><button id="pause" aria-label="Pause animation">Ⅱ</button></div>
 </div></section>`
 export function cinematic({face,points,geo,sample,finish,replaying,stops=[],intro=false}){
  // The first screen loops two scenes: the map on the photo, then the turned head.
@@ -45,7 +45,8 @@ export function cinematic({face,points,geo,sample,finish,replaying,stops=[],intr
  screen.width=Math.round(w*dpr);screen.height=Math.round(h*dpr)
  ctx.setTransform(dpr,0,0,dpr,0,0)
  topY=q('.filmTop').offsetHeight+4;bottomY=h-film.offsetHeight+6
- if(bottomY-topY<h*.38){topY=h*.14;bottomY=h*.66}
+ if(held)bottomY=h-film.offsetHeight-(parseFloat(getComputedStyle(film).bottom)||0)+10
+ else if(bottomY-topY<h*.38){topY=h*.14;bottomY=h*.66}
  const bg=haze.getContext('2d');haze.width=180;haze.height=180*h/w
  const cover=Math.max(haze.width/source.width,haze.height/source.height)
  bg.drawImage(source,(haze.width-source.width*cover)/2,(haze.height-source.height*cover)/2,source.width*cover,source.height*cover)
@@ -66,13 +67,14 @@ export function cinematic({face,points,geo,sample,finish,replaying,stops=[],intr
  const mid=(topY+bottomY)/2,s=heldFor/1000
  ctx.clearRect(0,0,w,h);ctx.fillStyle='#0c0815';ctx.fillRect(0,0,w,h)
  const aura=ctx.createRadialGradient(w/2,mid,0,w/2,mid,h*.42);aura.addColorStop(0,'#5d3b52');aura.addColorStop(.6,'#2c1a32');aura.addColorStop(1,'#0c081500');ctx.fillStyle=aura;ctx.fillRect(0,0,w,h)
- bust(ctx,scan,{x:w*.08,y:topY,w:w*.84,h:bottomY-topY,angle:reduced?.3:.45*Math.sin(s*.8),t:reduced?.45:s/6%1,fill:.8})
+ if(bottomY-topY>90)bust(ctx,scan,{x:w*.08,y:topY,w:w*.84,h:bottomY-topY,angle:reduced?.3:.45*Math.sin(s*.8),t:reduced?.45:s/6%1,fill:.94})
  }
  function hold(stop){
  held=stop;heldFor=0;last=0
  const box=q('.ask');box.innerHTML=stop.html();box.hidden=false;root.classList.add('asking')
  stop.shown?.()
- box.onclick=e=>{const pick=e.target.closest('[data-pick]');if(!pick||!held)return;const done=held;held=null;stops.shift();box.hidden=true;box.innerHTML='';root.classList.remove('asking');done.pick(+pick.dataset.pick);last=0;resize()}
+ const answer=value=>{if(!held)return;const done=held;held=null;stops.shift();box.hidden=true;box.innerHTML='';root.classList.remove('asking');done.pick(value);last=0;resize()}
+ box.onclick=e=>{const pick=e.target.closest('[data-pick]');if(pick)answer(+pick.dataset.pick);else if(e.target.closest('[data-own]')){stop.own(box,answer);dims()}}
  dims()
  if(!reduced)box.animate([{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'none'}],{duration:420,easing:'ease-out'})
  }
@@ -83,7 +85,7 @@ export function cinematic({face,points,geo,sample,finish,replaying,stops=[],intr
    idx=slot;yaw=null;prev=cam||target(n,0);phaseStart=time
    root.style.setProperty('--beam',col)
    if(!intro){
-   q('.overline').textContent=depth?points.length+(low?' POINTS':' POINTS   /   3D'):active?'0'+n+' / 04   ✦   '+names[z]:n===0?points.length+' POINTS':'YOUR FACE, MAPPED'
+   q('.overline').textContent=depth?(low?'YOUR FACE':'YOUR FACE IN 3D'):active?'0'+n+' / 04   ✦   '+names[z]:n===0?'READING YOUR FACE':'YOUR FACE, READ'
    q('.chapter').textContent=depth?low?'The face they meet':'The angle you never see':active?maps[z].symbol:steps[n][0]
    if(!reduced)q('.chapter').animate([{opacity:0,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:480,easing:'ease-out'})
    bars.forEach((b,i)=>b.setAttribute('aria-current',i===slot?'step':'false'))
@@ -160,7 +162,6 @@ export function cinematic({face,points,geo,sample,finish,replaying,stops=[],intr
  ctx.beginPath();ctx.arc(0,0,r+1,-1.57,-1.57+t*Math.PI*2);stroke(col,1.25)
  ctx.restore()
  bars.forEach((b,i)=>b.firstChild.firstChild.style.transform='scaleX('+clamp((time-cuts[i])/(cuts[i+1]-cuts[i]))+')')
- if(!intro)q('#clock').textContent=String(Math.floor(time/1000)).padStart(2,'0')+'s / '+Math.round(cuts.at(-1)/1000)+'s'
  }
  function tick(now){
  if(dead||paused)return
@@ -168,7 +169,8 @@ export function cinematic({face,points,geo,sample,finish,replaying,stops=[],intr
  if(last&&!held)time+=Math.min(now-last,125)
  if(intro)time%=cuts.at(-1);else time=Math.min(cuts.at(-1),time)
  if(held)heldFor+=last?Math.min(now-last,125):0
- else if(stops.length&&time>=cuts[stops[0].at]){time=cuts[stops[0].at];hold(stops[0])}
+ else{while(stops[0]?.skip?.())stops.shift()
+ if(stops.length&&time>=cuts[stops[0].at]){time=cuts[stops[0].at];hold(stops[0])}}
  last=now;paint()
  if(!intro&&time>=cuts.at(-1)){finish();return}
  raf=requestAnimationFrame(tick)
@@ -196,12 +198,11 @@ export function cinematic({face,points,geo,sample,finish,replaying,stops=[],intr
  pause.onclick=toggle
  // Skip goes to the next question, and after the last one to the end.
  root.addEventListener('skip',()=>{if(held)return;if(paused)toggle();if(!stops.length)return finish();time=cuts[stops[0].at];last=0})
- if(!intro)q('#coords').textContent=(sample?'Sample · ':'')+points.length+' points'
 
  document.documentElement.classList.add('cinema')
- document.querySelectorAll('header,footer,figure').forEach(e=>e.inert=true)
+ document.querySelectorAll('header,figure').forEach(e=>e.inert=true)
  if(!intro)pause.focus({preventScroll:true})
  window.addEventListener('keydown',key);window.addEventListener('resize',resize)
  dims();paint();raf=requestAnimationFrame(tick)
- return ()=>{dead=true;cancelAnimationFrame(raf);window.removeEventListener('resize',resize);window.removeEventListener('keydown',key);document.documentElement.classList.remove('cinema');document.querySelectorAll('header,footer,figure').forEach(e=>e.inert=false)}
+ return ()=>{dead=true;cancelAnimationFrame(raf);window.removeEventListener('resize',resize);window.removeEventListener('keydown',key);document.documentElement.classList.remove('cinema');document.querySelectorAll('header,figure').forEach(e=>e.inert=false)}
 }

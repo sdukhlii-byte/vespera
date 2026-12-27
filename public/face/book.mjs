@@ -3,7 +3,7 @@
 import {bust,portrait} from './light.mjs'
 import {lineMap} from './portrait.mjs'
 import {drawSeal} from './symbols.mjs'
-import {features,topics,replies,wrongs,momentText,faceThread,firstRead} from './words.mjs'
+import {features,topics,replyText,wrongText,momentText,faceThread,firstRead} from './words.mjs'
 const W=432,H=660,scale=2.5
 const titles=['Your eyes','Your nose','Your lips','Your jaw','The first minute','When nobody’s looking','The face you put on','Seen and not said','Choosing and holding on','Relationships','Home and family','Your working life','Money habits','A turning point','One decision, two prices','Seven days of small moves','A letter for you']
 // Which features each of the later chapters is about. The head beside it turns a little
@@ -99,19 +99,19 @@ export async function drawFaceBook({face,points,geo,facts,chapters,pages,notify=
  head(66,78,300,296,{angle:-.36,fill:.84,orbits:true,t:.12},false)
  g.strokeStyle='#f2bc94';g.lineWidth=1;g.beginPath();g.ellipse(216,226,122,138,0,0,7);g.stroke()
  for(let i=0;i<72;i++){const a=i*Math.PI/36,o=i%6?128:134;rule(216+Math.sin(a)*126,226+Math.cos(a)*142,216+Math.sin(a)*o,226+Math.cos(a)*(o+16))}
- text('What they see',216,430,46,'P',ink,'center')
- text(maps.map(m=>m.symbol.replace('The ','')).join('   /   '),216,462,13,'O',gold,'center')
+ text(loud===undefined?'What they see':maps[loud].symbol,216,430,46,'P',ink,'center')
+ text(loud===undefined?maps.map(m=>m.symbol.replace('The ','')).join('   /   '):'YOUR SECRET SIGN',216,462,loud===undefined?13:11,'O',gold,'center')
  // Even lines: no single word left alone under the sentence.
  let width=330
  for(const rows=wrap(thread,19,'P',width).length;width>200&&wrap(thread,19,'P',width-10).length===rows;)width-=10
  wrap(thread,19,'P',width).forEach((v,i)=>text(v,216,512+i*24,19,'P',ink,'center'))
  await finish()
 
- page(2);text('Your four symbols',32,108,36,'P')
+ page(2);text('Your four signs',32,108,36,'P')
  maps.forEach((m,z)=>{
   const y=150+112*z
   drawSeal(g,m.number,66,y+36,32,gold)
-  text(features[z].toUpperCase()+'   ·   '+m.number+' OF 36'+(z===loud?'   ·   LOUDEST':''),114,y+14,10,'O',gold);text(m.symbol,114,y+40,25,'P')
+  text(features[z].toUpperCase()+'   ·   '+m.number+' OF 36'+(z===loud?'   ·   YOUR SECRET SIGN':''),114,y+14,10,'O',gold);text(m.symbol,114,y+40,25,'P')
   paragraph(m.theme+'. '+chapters[z].opening.text,y+61,y+94,12.5,'O',ink,114,284)
   if(z<3)rule(34,y+103,398,y+103)
  })
@@ -129,9 +129,9 @@ export async function drawFaceBook({face,points,geo,facts,chapters,pages,notify=
  await finish()
 
  page(4);text('The moment you picked',32,108,36,'P')
- let y=paragraph('“'+momentText(facts.moment)+'”',172,270,30,'P',gold)
- if(facts.wrong!==undefined){text('WHAT PEOPLE GET WRONG',34,y+14,10,'O',gold);y=paragraph(wrongs[facts.wrong]+'.',y+40,y+80,20,'P')-6}
- text('WHEN YOU’RE UNSURE',34,y+24,10,'O',gold);y=paragraph(replies[facts.reply]+'.',y+50,y+90,20,'P')
+ let y=paragraph('“'+momentText(facts)+'”',172,270,30,'P',gold)
+ if(facts.wrong!==undefined){text('WHAT PEOPLE GET WRONG',34,y+14,10,'O',gold);y=paragraph(wrongText(facts)+'.',y+40,y+80,20,'P')-6}
+ text('WHEN YOU’RE UNSURE',34,y+24,10,'O',gold);y=paragraph(replyText(facts)+'.',y+50,y+90,20,'P')
  y=paragraph('Everything in this book starts here. Write it down the way it happened, before the book gets a say.',y+28,y+80,14.5)
  ;['Who was there?','What did you want to happen?','What did you do instead?'].forEach((q,i)=>{const from=Math.max(y+26,390),at=from+Math.min(72,(560-from)/2)*i;text(q,34,at,15,'P');rule(34,at+34,398,at+34)})
  await finish()
@@ -145,7 +145,7 @@ export async function drawFaceBook({face,points,geo,facts,chapters,pages,notify=
   }else{
    const lit=shown[i]
    head(150,118,132,118,{angle:turned(i),fill:.84})
-   text(lit.length===4?'YOUR FOUR SYMBOLS':lit.map(z=>maps[z].symbol).join('  ·  ').toUpperCase(),216,250,9,'O',gold,'center')
+   text(lit.length===4?'YOUR FOUR SIGNS':lit.map(z=>maps[z].symbol).join('  ·  ').toUpperCase(),216,250,9,'O',gold,'center')
   }
   stack(opening?[
    {text:opening.hook,size:22,font:'P',color:gold},
@@ -177,7 +177,7 @@ export async function drawFaceBook({face,points,geo,facts,chapters,pages,notify=
 
  page(40,true);text('What your face keeps saying',32,107,30,'P')
  let below=paragraph(thread,160,290,25,'P',gold)
- below=paragraph('You came in with this on your mind: “'+momentText(facts.moment)+'”.',below+16,below+60,14)
+ below=paragraph('You came in with this on your mind: “'+momentText(facts)+'”.',below+16,below+60,14)
  ;['What will you do about it this week?','Who should hear about it first?'].forEach((q,i)=>{const at=Math.max(below+30,360)+100*i;text(q,34,at,19,'P');rule(34,at+32,398,at+32);rule(34,at+61,398,at+61)})
  paragraph('Next time, let your palm answer. It has four lines of its own, and your birth chart to read them against.',566,596,12);await finish()
 }

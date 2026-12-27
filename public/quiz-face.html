@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#130d1a"><title>Vespera · Free 3D face scan</title><meta name="description" content="You’re the last to know what your face says. One selfie, 478 points, and the one feature that speaks louder than the rest.">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#130d1a"><title>Vespera · Free 3D face scan</title><meta name="description" content="You’re the last to know what your face says. One selfie, 478 points, and one of 36 secret signs that is yours.">
 <script>
 // Whop adds the payment to whichever address it sends the buyer back to. The access link
 // and the payment leave the address bar before any pixel can read it.
@@ -6,12 +6,18 @@ window.faceEntry={accessFromLink:new URLSearchParams(location.hash.slice(1)).get
 faceEntry.backFromWhop=['vespera_return','payment','payment_id','paid'].some(k=>faceEntry.query.has(k))
 if(faceEntry.backFromWhop)history.replaceState(history.state,'',location.pathname)
 else if(faceEntry.accessFromLink)history.replaceState(history.state,'',location.pathname+location.search)
+// A phone can bring back an old copy of this page. Load the current one, once, and only
+// while the visitor is still on the first screen.
+window.faceFresh=()=>{try{if(Date.now()-sessionStorage.getItem('vespera.fresh')<60000)return;sessionStorage.setItem('vespera.fresh',Date.now())}catch{return}const u=new URL(location);for(const [k,v] of faceEntry.query)u.searchParams.set(k,v);if(faceEntry.accessFromLink)u.hash='access='+encodeURIComponent(faceEntry.accessFromLink);u.searchParams.set('fresh',Date.now());location.replace(u)}
+const checkBuild=()=>fetch('/face/build',{cache:'no-store'}).then(r=>r.ok?r.text():'').then(b=>{if(/^[0-9a-f]{12}$/.test(b)&&!document.querySelector('script[src*="/face/'+b+'/"]')&&[undefined,'start'].includes(document.body.dataset.s)&&!faceEntry.backFromWhop&&!faceEntry.accessFromLink)faceFresh()}).catch(()=>{})
+addEventListener('load',checkBuild)
+addEventListener('pageshow',e=>{if(e.persisted)checkBuild()})
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkBuild()})
 </script>
 <template id="whop-analytics"><script>!function(w,d,s,u,n,a,b){if(w[n])return;a=w[n]={q:[],t:+new Date,s:[],o:u,track:function(){a.q.push([+new Date].concat([].slice.call(arguments)))},setScope:function(){a.s=[].slice.call(arguments).filter(function(x){return typeof x==="string"});a.q.push([+new Date,"setScope"].concat(a.s))},scope:function(){var c=[].slice.call(arguments);return{track:function(){a.q.push([+new Date].concat([].slice.call(arguments)).concat([{__scope:c}]))}}}};b=d.createElement(s);b.async=1;b.src=u+"/s.js";d.getElementsByTagName(s)[0].parentNode.insertBefore(b,d.getElementsByTagName(s)[0])}(window,document,"script","https://t.whop.tw","whop");whop.setScope("biz_B4dCMYRvqajFVH");whop.track("page");</script></template>
-<link rel="stylesheet" href="/member.css?v=251227b"><link rel="icon" href="/vespera.svg" type="image/svg+xml"><link rel="stylesheet" href="/brand.css?v=3"><link rel="stylesheet" href="/face/face.css?v=251227e">
-<link rel="modulepreload" href="/face/app.mjs"></head><body>
+<link rel="stylesheet" href="/member.css?v=251227b"><link rel="icon" href="/vespera.svg" type="image/svg+xml"><link rel="stylesheet" href="/brand.css?v=3"><link rel="stylesheet" href="/face/BUILD/face.css" onerror="faceFresh()">
+<link rel="modulepreload" href="/face/BUILD/app.mjs"></head><body>
 <header><a class="brand" href="/"><i class="brandMark" aria-hidden="true"></i>Vespera</a><a class="link" href="/member.html">My Vespera</a></header>
-<main><figure><canvas width="1000" height="1040" role="img" aria-label="Your face with its four mapped features"></canvas><div id="stamp" class="eyebrow">Preparing the scan…</div></figure><article></article></main>
-<footer>Your photo stays on this device</footer>
+<main><figure><canvas width="1000" height="1040" role="img" aria-label="Your face with its four mapped features"></canvas><div id="stamp" class="eyebrow"></div></figure><article></article></main>
 <input hidden type="file" id="file" accept="image/*">
-<script src="/meta.js?v=260101a"></script><script src="/cookies.js?v=251225a"></script><script src="/count.js?v=251229a"></script><script src="/reader.js?v=260101a"></script><script type="module" src="/face/app.mjs"></script></body></html>
+<script src="/meta.js?v=260101a"></script><script src="/cookies.js?v=251225a"></script><script src="/count.js?v=251229a"></script><script src="/reader.js?v=251227c"></script><script type="module" src="/face/BUILD/app.mjs" onerror="faceFresh()"></script></body></html>
