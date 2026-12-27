@@ -4,20 +4,20 @@ import {features as names,spheres} from './words.mjs'
 import {seal} from './symbols.mjs'
 
 const clamp=t=>Math.max(0,Math.min(1,t)),ease=t=>clamp(t)**3*(10+clamp(t)*(-15+6*clamp(t))),mix=(a,b,t)=>a+(b-a)*t
-// About forty-five seconds. Four questions break it up, so nobody just waits for long.
-const scenes=[0,5000,13400,19200,25000,30800,36400,45000],gold='#ffdbac'
+// About forty-four seconds. Four questions break it up, so nobody just waits for long.
+const scenes=[0,5000,13400,19200,25000,30800,36400,43600],gold='#ffdbac'
 const labels=['Map','3D','Eyes','Nose','Lips','Jaw','Reveal']
+// Every line of the film says something new. The secret sign is named once, at the very end.
 const steps=[
- ['Looking for your signals','478 points, one by one'],
- ['The eye line','They look here first','How far apart','How the corners sit'],
- ['The nose line','The way you’re facing','How it widens','The space above your lip'],
- ['The lip line','What it says when you’re quiet','Where the corners rest','Top against bottom'],
- ['The jaw line','Where a “no” lives','Cheek to jaw','Nose to chin'],
- ['Four signs, one face','Love, money, work and home, all read']]
-// The end of the film and the email screen show the same four signs, so the one we ask the
-// visitor to open is the one they just saw us find.
-export const fourSigns=values=>'<div class="four">'+names.map((name,z)=>{const m=lineMap(values,z);return `<div>${seal(m.number)}<b>${name}</b><strong>${spheres[z]}</strong><span>${m.symbol}</span></div>`}).join('')+'</div>'
-const ending=[[0,...steps[5]],[.34,'Comparing all four','Which one stands out most?'],[.7,'We found your secret sign','It’s one of these four']]
+ ['Everyone has a tell','478 points. We’re looking for yours'],
+ ['','They look here first','This is where interest shows','Before you’ve said a word'],
+ ['','Face readers look for money here','What you spend, what you hold back','And what you’d never admit it cost'],
+ ['','What you say at work','What you swallow at work','People notice the second one'],
+ ['','Where your “no” lives','Who hears it least?','Usually the people at home'],
+ ['It’s all on your face','Love, money, work and home: one sign each']]
+const ending=[[0,...steps[5]],[.48,'One is louder than the rest','That’s your secret sign']]
+// The four signs, at the end of the film and as four answers on the email screen.
+export const fourSigns=(values,answers=false)=>'<div class="four">'+names.map((name,z)=>`<${answers?`button type="button" data-guess="${z}" aria-pressed="false"`:'div'}>${seal(lineMap(values,z).number)}<b>${name}</b><strong>${spheres[z]}</strong></${answers?'button':'div'}>`).join('')+'</div>'
 export const filmHTML=`<section id="film" role="dialog" aria-modal="true" aria-label="Animated face map">
 <canvas id="haze"></canvas><canvas id="lens" aria-label="Your portrait with animated landmarks"></canvas>
 <div class="shade"></div>
@@ -94,14 +94,13 @@ export function cinematic({face,points,geo,sample,finish,replaying,stops=[]}){
    if(!reduced)q('.chapter').animate([{opacity:0,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:480,easing:'ease-out'})
    bars.forEach((b,i)=>b.setAttribute('aria-current',i===slot?'step':'false'))
  }
- const at5=reduced?2:ending.findLastIndex(e=>t>=e[0]),part=ending[Math.max(0,at5)]
- const caption=depth&&low?'Before you say a word':depth?(paused?'Drag to turn it':'Everyone else sees it every day'):active?t>.76?maps[z].theme:steps[n][1+Math.min(2,Math.floor(t*4))]:n===0?(low?'Point by point':steps[0][1]):replaying?'Back to your reading':part[2]
+ const at5=reduced?1:ending.findLastIndex(e=>t>=e[0]),part=ending[Math.max(0,at5)]
+ const caption=depth&&low?'Before you say a word':depth?(paused?'Drag to turn it':'Everyone else sees it every day'):active?t>.76?maps[z].theme:steps[n][1+Math.min(2,Math.floor(t*4))]:n===0?(low?'Point by point':steps[0][1]):replaying?'Back to your reading':sample?part[2].replace('your','her'):part[2]
  if(n===5&&!replaying){
-  const title=sample?part[1].replace('your','her'):part[1],tiles=root.querySelectorAll('.signs .four>div')
+  const title=part[1],tiles=root.querySelectorAll('.signs .four>div')
   if(q('.chapter').textContent!==title){q('.chapter').textContent=title;if(!reduced)q('.chapter').animate([{opacity:0,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:480,easing:'ease-out'})}
-  // The signs light up in turn, then a light goes round them, then all four wait.
-  tiles.forEach((tile,i)=>{tile.classList.toggle('on',at5>0||t>.03+i*.065);tile.classList.toggle('now',at5===1&&Math.floor((t-.34)*8600/230)%4===i)})
-  q('.four')?.classList.toggle('found',at5===2)
+  // The signs light up in turn, then a light goes round them and never says where it stops.
+  tiles.forEach((tile,i)=>{tile.classList.toggle('on',at5>0||t>.03+i*.065);tile.classList.toggle('now',at5===1&&!reduced&&Math.floor((t-.48)*7200/260)%4===i)})
  }
  if(q('.caption').textContent!==caption)q('.caption').textContent=caption
  const goal=target(n,depth?1:t),blend=reduced?1:ease((time-phaseStart)/1050)

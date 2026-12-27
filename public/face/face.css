@@ -335,16 +335,17 @@ main[data-s="price"] .method h2{font-size:33px;margin:4px 0 14px}main[data-s="pr
 
 /* The four signs: at the end of the film and again on the email screen. */
 .four{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
-.four>div{display:flex;flex-direction:column;align-items:center;min-width:0;padding:10px 3px 11px;border:1px solid #ffcf9e8c;border-radius:16px;background:linear-gradient(150deg,#ffcca526,#34213699);text-align:center}
+.four>*{display:flex;flex-direction:column;align-items:center;min-width:0;padding:10px 3px 11px;border:1px solid #ffcf9e8c;border-radius:16px;background:linear-gradient(150deg,#ffcca526,#34213699);text-align:center}
 .four svg{width:42px;color:#ffdcb4}
 .four b{font:bold 10px/1.4 ui-monospace,monospace;letter-spacing:1.4px;text-transform:uppercase;color:#ffcf9e;margin-top:6px}
 .four strong{font:400 21px/1.15 P,Georgia,serif;color:#fff4df;margin-top:1px}
-.four span{font:12.5px/1.15 O,system-ui,sans-serif;color:#d9c8cd;margin-top:3px;min-height:2.3em}
 .signs{max-width:460px;margin:12px auto 4px;text-shadow:none}
 .signs .four>div{opacity:.22;transition:opacity .3s,background .2s,border-color .2s}
 .signs .four>div.on{opacity:1}
 .signs .four>div.now{border-color:#ffe6c0;background:#8a5360}
-.signs .found>div{border-color:#ffdcae;box-shadow:0 0 18px #ffbf8640}
+.four button{width:auto;min-height:0;margin:0;color:inherit;transition:border-color .2s,background .2s}
+.four button b,.four button strong{display:block}
+.four button[aria-pressed=true]{border-color:#ffe6c0;background:#8a5360;box-shadow:0 0 18px #ffbf8640}
 #film.ending .chapter{font-size:clamp(30px,5.2vh,52px)}
 .sealed{width:100%}
 body[data-s="mail"] .sealed p{margin:0;padding:12px 0 14px;font-size:16px;line-height:1.4;color:#eadde1}
@@ -352,9 +353,9 @@ body[data-s="mail"] .sealed p{margin:0;padding:12px 0 14px;font-size:16px;line-h
 #film.ending .filmFoot{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 @media(max-width:740px) and (max-height:700px){main[data-s="mail"] figure{display:none}}
 @media(max-width:740px){.sealed p{text-align:center;text-wrap:balance}}
-@media(max-width:340px){.four{gap:5px}.four svg{width:34px}.four strong{font-size:18px}.four span{font-size:11px}body[data-s="mail"] .four svg{display:none}.four b{letter-spacing:.8px}}
-@media(max-height:600px){.signs{margin:6px auto 0}.four>div{padding:6px 3px}.signs svg{width:30px}}
-@media(max-height:480px){.signs .four svg{display:none}.signs .four span{min-height:0}}
+@media(max-width:340px){.four{gap:5px}.four svg{width:34px}.four strong{font-size:18px}body[data-s="mail"] .four svg{display:none}.four b{letter-spacing:.8px}}
+@media(max-height:600px){.signs{margin:6px auto 0}.four>*{padding:6px 3px}.signs svg{width:30px}}
+@media(max-height:480px){.signs .four svg{display:none}}
 
 /* The price: one sign for each part of life. */
 .spheres{margin:22px 0 0;padding-bottom:3px}

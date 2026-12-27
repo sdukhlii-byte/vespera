@@ -14,7 +14,7 @@ const {accessFromLink,query,backFromWhop}=window.faceEntry
 const $=q=>document.querySelector(q),main=$('main'),view=$('article'),c=$('figure canvas'),x=c.getContext('2d'),stamp=$('#stamp'),file=$('#file')
 const again=query.has('again')||!!accessFromLink // A member here for the next reading. No price.
 const still=matchMedia('(prefers-reduced-motion: reduce)')
-let screen='',face,points=[],geo,sample=true,topic=0,moment=null,reply=null,wrong=null,own={},mouth=1,email='',mailed=false
+let screen='',face,points=[],geo,sample=true,topic=0,moment=null,reply=null,wrong=null,own={},mouth=1,guess=null,email='',mailed=false
 let busy=false,epoch=0,frame,endFilm,closePay,replayTo='',choosing=false,enter=accessFromLink||''
 const count=s=>window.countScreen?.('f-'+s)
 // Split test of the first screen: half of the visitors see A, half B, and a browser keeps its
@@ -186,9 +186,9 @@ const screens={
   spin({photo:true})
  },
  selfie(){
-  view.innerHTML=`<div class="intro">${tag('Eyes · Nose · Lips · Jaw')}<h1>One of them hides <em>your secret sign.</em></h1></div>
-  <div class="actions"><p>It isn’t your zodiac sign, and you won’t catch it in a mirror.</p>
-  <small>Look straight ahead, no smile.<br>Your photo stays on this device.</small>
+  view.innerHTML=`<div class="intro">${tag('Your turn')}<h1>Look like <em>nobody’s watching.</em></h1></div>
+  <div class="actions"><p>No smile, no good side. The face you forget you’re making says the most.</p>
+  <small>Look straight at the camera.<br>Your photo stays on this device.</small>
   ${btn('Take my selfie &nbsp; →','upload')}<div id="msg" role="status"></div>
   ${answered()?'':btn('See it on her face first','sample','link')}${btn('← Back','back','link')}</div>`
   stamp.textContent=sample?'Example':''
@@ -200,13 +200,16 @@ const screens={
  q2(){view.innerHTML=bar(3,topics[topic])+'<h2>Which one <em>is you this week?</em></h2>'+picks(moments[topic],'m')+btn('← Back','q1','link')},
  q3(){view.innerHTML=bar(4,'Last one, then you’ll see it')+'<h2>You don’t know what to do. <em>What happens first?</em></h2>'+picks(replies,'r')+btn('← Back','q2','link')},
  mail(){
-  view.innerHTML=`<h2>We found your <em>secret sign.</em></h2>
-  <div class="sealed"><p>Four signs, four parts of your life. One of them stands out most.</p>${fourSigns(geo.values)}</div>
+  view.innerHTML=`<h2>Which one gives <em>you away?</em></h2>
+  <div class="sealed"><p>Tap your guess, then check it.</p>${fourSigns(geo.values,true)}</div>
   <form class="mailForm" novalidate><label for="email">Add your email so you don’t lose it</label>
   <input id="email" name="email" type="email" inputmode="email" placeholder="you@gmail.com" autocomplete="email" autocapitalize="off" spellcheck="false" enterkeyhint="go" maxlength="96">
   <div class="domains"></div><button class="primary">Show me which one &nbsp; →</button></form>
   <div class="underForm">${btn('Skip','nomail','link')}<small>No newsletters. <a href="/privacy.html" target="_blank" rel="noopener">Privacy</a></small></div>`
   const box=$('#email')
+  const guessed=()=>{view.querySelectorAll('[data-guess]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.guess===guess));if(guess!==null)$('.mailForm .primary').innerHTML='Check my guess &nbsp; →'}
+  view.querySelector('.four').onclick=e=>{const b=e.target.closest('[data-guess]');if(b){guess=+b.dataset.guess;guessed()}}
+  guessed()
   const suggest=()=>{$('.domains').innerHTML=domains(box.value).map(d=>`<button type="button" data-domain="${d}">@${d}</button>`).join('')}
   suggest();box.oninput=suggest
   // The keyboard must stay open when a domain is tapped.
@@ -239,13 +242,13 @@ function saveEmail(){
 const lock='<svg class="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>'
 function firstPage(){
  const p=preview(geo.values,situation(),reply)
- return {p,html:`<div class="pageOne"><div class="lens">${seal(p.symbol.number)}<span>Eyes · ${topics[topic]}<strong>${p.symbol.symbol}</strong></span></div><p>${p.insight}</p><em>${p.turn}</em></div>`}
+ return {p,html:`<div class="pageOne"><div class="lens"><span>One page, already open<strong>${topics[topic]}</strong></span></div><p>${p.insight}</p><em>${p.turn}</em></div>`}
 }
 // The sample portrait shows how it works. A reading is only ever sold for the buyer's own face.
 function samplePrice(){
  const {html}=firstPage()
  spin({photo:true});stamp.textContent='Example'
- view.innerHTML=tag('That was her face')+`<h2>Yours has <em>its own secret sign.</em></h2>${html}<p>Your answers are saved, so it takes one selfie.</p>${btn('Take my selfie &nbsp; →','upload')}<div id="msg" role="status"></div>${btn('Change my answers','q1','link')}${btn('↻ Replay the scan','replay','link')}${policies}`
+ view.innerHTML=tag('That was her face')+`<h2>Yours will say <em>something else.</em></h2>${html}<p>Your answers are saved, so it takes one selfie.</p>${btn('Take my selfie &nbsp; →','upload')}<div id="msg" role="status"></div>${btn('Change my answers','q1','link')}${btn('↻ Replay the scan','replay','link')}${policies}`
  count('sample')
 }
 async function offer(){
@@ -253,14 +256,14 @@ async function offer(){
  const [seen,taken]=wrong===null?[]:firstRead(wrong,mouth)
  spin();stamp.textContent=''
  const shell=body=>`${tag('The first page of your reading')}<h2>${headlines[wrong]||'Your face speaks first. <em>Here’s what it says.</em>'}</h2>
- <div class="loud">${seal(mark.number)}<div>${tag('Your secret sign')}<p>${mark.symbol}</p><small>It’s your sign for <b>${spheres[loud.zone].toLowerCase()}</b>, found in your ${features[loud.zone].toLowerCase()}: ${loud.line}. Page ${5+2*loud.zone} tells you what people make of it.</small></div>${lock}</div>
+ <div class="loud">${seal(mark.number)}<div>${tag(guess===null?'Your secret sign':guess===loud.zone?'You guessed it: '+spheres[guess]:`You said ${spheres[guess].toLowerCase()}. It’s ${spheres[loud.zone].toLowerCase()}`)}<p>${mark.symbol}</p><small>${guess===null?`This one speaks for ${spheres[loud.zone].toLowerCase()} and sits in`:'Your secret sign sits in'} your ${features[loud.zone].toLowerCase()}: ${loud.line}. Page ${5+2*loud.zone} tells you what people make of it.</small></div>${lock}</div>
  ${seen?`<div class="firstRead">${tag('What they see first')}<p>${seen}</p><em>${taken}</em></div>`:''}
- <section class="inside spheres">${tag('What you’ll read')}<h2>Four signs. <em>Four parts of your life.</em></h2>${spheres.map((name,i)=>{const m=lineMap(geo.values,i);return `<div class="row${i===loud.zone?' mine':''}">${seal(m.number)}<span><small>${features[i]} · ${m.symbol}${i===loud.zone?' · <b>Your secret sign</b>':''}</small><strong>${name}</strong><i>${promises[i]}</i></span>${lock}</div>`}).join('')}</section>
+ <section class="inside spheres">${tag('What you’ll read')}<h2>The parts you don’t <em>say out loud.</em></h2>${spheres.map((name,i)=>{const m=lineMap(geo.values,i);return `<div class="row${i===loud.zone?' mine':''}">${seal(m.number)}<span><small>${features[i]} · ${m.symbol}${i===loud.zone?' · <b>Gives you away</b>':''}</small><strong>${name}</strong><i>${promises[i]}</i></span>${lock}</div>`}).join('')}</section>
  <section class="method">${tag('How we read you')}<h2>Measured first. <em>Then read.</em></h2>
  <ul>${gauges(geo.values).map(g=>`<li><span>${g.label}</span><b>${g.value}</b><i><u style="left:${(g.at*100).toFixed(1)}%"></u></i></li>`).join('')}</ul>
  <p>These are your real numbers: ${points.length} points on your photo, 12 proportions between them. We read them with Mian Xiang, the Chinese art of face reading. It’s more than 2,000 years old, and it compares the space between the eyes with the width of one eye. So do we.</p></section>
  <section id="plans"><div class="planCard"><h3>Everything that opens <em>for ${price.first}</em></h3>
- <ul class="opens"><li><b>Your 40-page face book.</b> Love, money, work and home, each read through its own sign, and what your secret sign gives away. The PDF is yours to keep.</li>
+ <ul class="opens"><li><b>Your 40-page face book.</b> It starts with the first minute someone meets you and ends with a letter to you. The PDF is yours to keep.</li>
  ${points.length===68?'':'<li><b>Your face in 3D.</b> Three angles and a map of every feature, drawn from your own photo.</li>'}
  <li><b>A plan for your next seven days.</b> One small step a day, starting with what you said is on your mind: “${safe(momentText(mine))}”.</li>
  <li class="big"><b>My Vespera, your own platform.</b> Every reading in one library, your daily practice, and a new one each Monday. Open it on any device.</li>
@@ -283,7 +286,7 @@ async function offer(){
  if(notice){$('#saleError')?.append(notice);notice=''}
  if(!live)return
  // Outside the article: a moving parent would carry a fixed bar along.
- document.body.insertAdjacentHTML('beforeend',`<div class="purchase" hidden>${btn('Open my four signs · '+price.first,'plans')}<small>${price.first} for 7 days, then ${price.then} every ${price.every} until you cancel.</small></div>`)
+ document.body.insertAdjacentHTML('beforeend',`<div class="purchase" hidden>${btn('Open my reading · '+price.first,'plans')}<small>${price.first} for 7 days, then ${price.then} every ${price.every} until you cancel.</small></div>`)
  const form=$('#plans'),bar=$('.purchase'),sync=()=>{const r=form.getBoundingClientRect();bar.hidden=r.bottom>0&&r.top<innerHeight*.8}
  addEventListener('scroll',sync,{passive:true})
  const stop=mountPayment({facts:mine,copy:quality=>({image:face.source.toDataURL('image/jpeg',quality),marks:face.marks,moment:n,reply,wrong,own:ownWords(),email}),
