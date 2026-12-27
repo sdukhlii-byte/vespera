@@ -1,38 +1,27 @@
-// The price page answers three questions people already have: who fits me, when does it turn,
-// where does my money go. Both answers about people and years come from Mian Xiang.
-import {signature,lineMap,plain} from './portrait.mjs'
-// Five face types of the tradition, from how the outline narrows to the jaw and how long the
-// lower half runs. Rows: narrow, gentle, full jaw. Columns: short, middle, long.
-const types=[['Fire','Fire','Wood'],['Water','Metal','Wood'],['Water','Earth','Earth']]
-export const faceType=values=>{const b=signature(values);return types[b[9]][b[10]]}
-// Which type feeds yours and which one wears it out, in the cycle of the five elements.
-export const feeds={Wood:'Water',Fire:'Wood',Earth:'Fire',Metal:'Earth',Water:'Metal'}
-export const drains={Wood:'Metal',Fire:'Water',Earth:'Wood',Metal:'Fire',Water:'Earth'}
-// The age map: each stretch of life has its place on the face.
-const ages=[[15,'forehead'],[31,'brows'],[35,'eyes'],[41,'nose'],[51,'mouth'],[61,'jaw']]
-export function years(age){
- const i=ages.findLastIndex(([from])=>age>=from)
- return {now:ages[i][1],next:ages[i+1]?.[0],then:ages[i+1]?.[1]}
-}
+// The price page: the reader's own face with four answers pinned to it, and under it the
+// questions people come with. Each one opens in the book, see `more` and `use` in face.mjs.
+import {lineMap,plain} from './portrait.mjs'
+import {faceType,an,years,moneyYears} from './fate.mjs'
+import {spheres,safe} from './words.mjs'
 const lock='<svg class="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>'
-const row=(name,question,free,opens)=>`<div class="ask1"><small>${name}</small><strong>${question}</strong><p>${free}</p><em>${lock}<span>${opens}</span></em></div>`
-export function offerPage(version,{values,age,moment}){
- const type=faceType(values),y=years(age),turn=y.next||'',money=plain(lineMap(values,1)),work=plain(lineMap(values,2)),love=plain(lineMap(values,0))
- const loveRow=row('Love','Who is right for me?',`You have ${type==='Earth'?'an Earth':'a '+type} face. In the Chinese five elements, one type brings out your best and one wears you out.`,'Your best match, how to spot them, and the type to stop picking')
- const when=turn&&row('The years ahead','When does my life change?',`Face readers give every age a place on the face. At ${age} you’re on the ${y.now}. At ${turn} you move to the ${y.then}.`,`What changes at ${turn}, and what to finish before it`)
- const cash=row('Money','Where does my money go?',money,'The leak, one rule that closes it, and your strongest money years')
- const job=row('Work','What am I made for?',work,'The role that fits you, and how to ask for more money in one sentence')
- const now=row('Right now',`“${moment}”`,'You told us this is on your mind. The book starts here.','Why it keeps happening, and what to do about it this week')
- if(version==='b')return {
-  title:`One face type <em>fits yours best.</em>`,
-  tags:[['you','You:',type],['match','Your match:','?']],
-  intro:`<p class="lead">You have ${type==='Earth'?'an Earth':'a '+type} face. One of the five types brings out your best. One wears you out.</p>`,
-  rows:`<h2>Your reading <em>answers this</em></h2>`+row('Love','Who is right for me?','Your match has a face type too. It’s in your reading, with a drawing.','Your best match, how to spot them, and where it can go wrong')+row('Love','Why do I keep picking the wrong one?',love,'The type that wears you out, and the early sign to watch for')+when+cash+job,
-  button:'Show me my match'}
+const counts={5:'Five',6:'Six'}
+// loud is the feature with the secret sign, guess what the visitor picked on the email screen.
+export function offer({values,age,moment,loud,guess}){
+ const {now,next}=years(age),signs=spheres.map((_,z)=>lineMap(values,z)),early=age<=moneyYears.to
+ const answer=guess===null?'Your secret sign':guess===loud?'You guessed it, your secret sign':`You said ${spheres[guess].toLowerCase()}. Your secret sign is here`
+ const row=(name,question,free,opens,zone)=>`<div class="answer${zone===loud?' mine':''}">${zone===loud?`<span class="found">✦ ${answer}: ${signs[loud].symbol}</span>`:''}<small>${name}</small><strong>${question}</strong><p>${free}</p><em>${lock}<span>${opens}</span></em></div>`
+ const rows=[
+  row('Love','Who is right for me?',`You have ${an(faceType(values))} face. Chinese face readers know five types. One brings out your best, and one wears you out.`,'Your best match, how to spot them, and the type that wears you out',0),
+  next?row('The years ahead','When does my life change?',`Face readers give every age a place on the face. At ${age} you’re on the ${now.place}. At ${next.from} you move to the ${next.place}.`,`What changes at ${next.from}, and what to finish before it`)
+   :row('The years ahead','What are these years for?',`Face readers give every age a place on the face. At ${age} yours is the ${now.place}.`,'What this stretch is about, and what to finish first'),
+  row('Money','Where does my money go?',plain(signs[1]),early?'The leak, one rule that closes it, and your money years':'The leak, and one rule that closes it',1),
+  row('Work','What am I made for?',plain(signs[2]),'The role that fits you, and how to ask for more money in one sentence',2),
+  ...loud===3?[row('Home','What do I keep giving away?',plain(signs[3]),'A short no you don’t have to explain, and the habit to drop first',3)]:[],
+  row('Right now',`“${safe(moment)}”`,'That’s what you told us. Your book comes back to it.','Why it keeps happening, and what to do about it this week')
+ ]
  return {
   title:'Your face reading <em>is ready.</em>',
-  tags:[['love','♥','Your match'],['turn','⧗',turn?'Next turn at '+turn:'Your years now'],['money','✦','Money years'],['work','➚','Work that fits']],
-  intro:'',
-  rows:`<h2>Five answers, <em>all about you</em></h2>`+loveRow+when+cash+job+now,
-  button:'Get my answers'}
+  tags:[['love','♥','Your match'],['turn','⧗',next?'Next turn at '+next.from:'The years ahead'],['money','✦',early?'Money years':'Your money sign'],['work','➚','Work that fits']],
+  rows:`<h2>${counts[rows.length]} answers, <em>all about you</em></h2>${rows.join('')}`
+ }
 }

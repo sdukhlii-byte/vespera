@@ -4,7 +4,7 @@ import {features as names,spheres} from './words.mjs'
 import {seal} from './symbols.mjs'
 
 const clamp=t=>Math.max(0,Math.min(1,t)),ease=t=>clamp(t)**3*(10+clamp(t)*(-15+6*clamp(t))),mix=(a,b,t)=>a+(b-a)*t
-// About forty-four seconds. Four questions break it up, so nobody just waits for long.
+// About forty-four seconds. Five questions break it up, so nobody just waits for long.
 const scenes=[0,5000,13400,19200,25000,30800,36400,43600],gold='#ffdbac'
 const labels=['Map','3D','Eyes','Nose','Lips','Jaw','Reveal']
 // Every line of the film says something new. The secret sign is named once, at the very end.
@@ -78,6 +78,7 @@ export function cinematic({face,points,geo,sample,finish,replaying,stops=[]}){
  stop.shown?.()
  const answer=value=>{if(!held)return;const done=held;held=null;stops.shift();box.hidden=true;box.innerHTML='';root.classList.remove('asking');done.pick(value);last=0;resize()}
  box.onclick=e=>{const pick=e.target.closest('[data-pick]');if(pick)answer(+pick.dataset.pick);else if(e.target.closest('[data-own]')){stop.own(box,answer);dims()}}
+ stop.ready?.(box,answer)
  dims()
  if(!reduced)box.animate([{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'none'}],{duration:420,easing:'ease-out'})
  }

@@ -1,6 +1,8 @@
 // Draws the 40 pages of a face book in the browser, with the reader's own portrait on them.
 // Same page plan as the palm book, so the reader and My Vespera open both.
-import {bust,portrait} from './light.mjs'
+import {bust,portrait,region} from './light.mjs'
+import {typeOf,feeds,stages,years,span} from './fate.mjs'
+import {typeHead} from './types.mjs'
 import {lineMap} from './portrait.mjs'
 import {drawSeal} from './symbols.mjs'
 import {features,spheres,hard,topics,replyText,wrongText,momentText,faceThread,firstRead} from './words.mjs'
@@ -9,6 +11,10 @@ const titles=['Your eyes','Your nose','Your lips','Your jaw','The first minute',
 // Which features each of the later chapters is about. The head beside it turns a little
 // further with every chapter, from one side to the other.
 const shown={4:[0,2],5:[0],6:[2],7:[0,2],8:[1,3],9:[0],10:[3],11:[2],12:[1],13:[0,1,2,3],14:[1],15:[3],16:[0,1,2,3]}
+// Books with an age: the reader's match and years, see outline in face.mjs.
+const fateTitles={8:'Your years',9:'Your match',11:'Work that fits',12:'Your money'}
+// Where each stretch of life sits on the face, as one of the 478 points.
+const ageMarks={forehead:151,brows:334,eyes:263,nose:327,mouth:291,jaw:397}
 const turned=i=>-.62+(i-4)*.103
 const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c}
 // The mask of dots, small enough for a card in My Vespera on this device.
@@ -22,7 +28,7 @@ export async function facePicture(scan){
  return new Promise(done=>c.toBlob(done,'image/jpeg',.84))
 }
 export async function drawFaceBook({face,points,geo,facts,chapters,pages,notify=()=>{}}){
- const scan={face,points,geo},logo=new Image()
+ const scan={face,points,geo},logo=new Image(),fate=facts.age!==undefined,deepScan=points.length!==68
  logo.src='/vespera-mail.png'
  // A canvas does not wait for a font, so ask for each one it uses.
  await Promise.all([...['20px P','italic 20px P','14px O'].map(f=>document.fonts.load(f)),logo.decode().catch(()=>{})])
@@ -138,10 +144,30 @@ export async function drawFaceBook({face,points,geo,facts,chapters,pages,notify=
 
  for(const [i,chapter] of chapters.entries()){
   const n=5+i*2,dark=i%3===0,parts=chapter.body.split('\n').filter(Boolean),opening=i<4&&chapter.opening
-  page(n,dark);text(titles[i],32,102,33,'P')
+  page(n,dark);text(fate&&fateTitles[i]||titles[i],32,102,33,'P')
+  // The reader's own type and the one that fits it, or the whole age map.
+  const special=fate&&(i===8?'years':i===9?'match':'')
   if(opening){
    portrait(g,scan,{x:32,y:118,w:250,h:132,zone:i,shade:.36});head(290,118,110,132,{angle:[-.5,.55,-.3,.4][i],fill:.86})
    text(maps[i].symbol,400,102,17,'P',gold,'right',150);text(spheres[i].toUpperCase()+(i===loud?'   ·   YOUR SECRET SIGN':''),32,72,9.5,'O',gold)
+  }else if(special==='match'){
+   const type=typeOf(facts.shape),best=feeds[type]
+   head(32,118,178,128,{angle:-.3,fill:.88});if(deepScan){
+    g.save();g.beginPath();g.roundRect(222,118,178,128,16);g.clip();g.fillStyle='#1e1422';g.fillRect(222,118,178,128)
+    const lamp=g.createRadialGradient(311,182,5,311,182,110);lamp.addColorStop(0,'#7a4560');lamp.addColorStop(1,'#7a456000');g.fillStyle=lamp;g.fillRect(222,118,178,128)
+    bust(g,typeHead(best,face.F),{x:222,y:118,w:178,h:128,still:true,orbits:false,angle:.3,fill:.88});g.restore()
+   }
+   text('YOU: '+type.toUpperCase(),121,262,10,'O',gold,'center');text('YOUR MATCH: '+best.toUpperCase(),311,262,10,'O',gold,'center')
+  }else if(special==='years'){
+   const {now,next}=years(facts.age),ox=126,oy=218,size=Math.min(150,176/(1.12*region(scan,-1)[3]/region(scan,-1)[2]))
+   g.fillStyle='#1e1422';g.beginPath();g.roundRect(32,118,368,200,16);g.fill()
+   const bright='#ffe3bd',quiet='#b9a3a8',[cx,cy,bw]=region(scan,-1)
+   bust(g,scan,{x:ox-size*.6,y:oy-94,w:size*1.2,h:188,still:true,orbits:false,angle:.001,fill:1/1.2})
+   stages.forEach((s,k)=>{
+    const y=141+k*31,on=s===now,at=deepScan?points[ageMarks[s.place]]:null
+    if(at){const u=ox+size*(at[0]-cx)/bw,v=oy+size*(at[1]-cy)/bw;g.strokeStyle=on?bright:'#ffe3bd55';g.lineWidth=on?1.4:.6;g.beginPath();g.moveTo(u,v);g.lineTo(212,y-4);g.lineTo(222,y-4);g.stroke();g.beginPath();g.arc(u,v,on?3.4:1.8,0,7);g.fillStyle=bright;g.fill()}
+    text(span(s),228,y,on?15:13,'O',on?bright:quiet);text(s.place+(on?', now':s===next?', next':''),292,y,on?15:13,'O',on?bright:quiet)
+   })
   }else{
    const lit=shown[i]
    head(150,118,132,118,{angle:turned(i),fill:.84})
@@ -151,11 +177,18 @@ export async function drawFaceBook({face,points,geo,facts,chapters,pages,notify=
    {text:opening.hook,size:22,font:'P',color:gold},
    {text:opening.text,size:14.5},
    {text:parts[0],size:14.5}
-  ]:[{text:chapter.hook,size:23,font:'P',color:gold},...parts.map(text=>({text,size:14.5}))],268,594)
+  ]:[{text:chapter.hook,size:23,font:'P',color:gold},...parts.map(text=>({text,size:14.5})),...chapter.more?[{label:'WHERE IT TURNS',text:chapter.turn,size:14.5}]:[]],special==='years'?336:special==='match'?278:268,594)
   await finish()
   page(n+1,dark)
   const use=chapter.use,where=use&&spheres[shown[i][0]]
-  stack(use?[
+  // The answers from the price page come first. What does not fit here is in the text view.
+  stack(chapter.more?[
+   {text:fate&&{8:'What to do with them',9:'Who is right for you',11:'What you’re made for',12:'Where your money goes'}[i],size:26,font:'P'},
+   ...chapter.more.map(m=>({label:m.label,text:m.text,size:14.5})),
+   ...use?[{label:'SAY THIS '+hard[spheres.indexOf(where)].toUpperCase(),text:'“'+use.say+'”',size:19,font:'P',panel:true},{label:'WITH YOUR FACE',text:use.face,size:14.5}]:[],
+   {label:'TRY THIS WEEK',text:chapter.action,size:14.5},
+   ...chapter.more.length<4||!use?[{label:'ASK YOURSELF',text:chapter.question,size:18,font:'P'}]:[]
+  ]:use?[
    {text:'What to do '+(where==='Home'?'at home':where==='Work'?'at work':where==='Money'?'with money':'in love'),size:26,font:'P'},
    {label:'SAY THIS '+hard[spheres.indexOf(where)].toUpperCase(),text:'“'+use.say+'”',size:19,font:'P',panel:true},
    {label:'WITH YOUR FACE',text:use.face,size:14},{label:'LEAN ON',text:use.lean,size:14},{label:'DROP',text:use.drop,size:14},
@@ -165,8 +198,8 @@ export async function drawFaceBook({face,points,geo,facts,chapters,pages,notify=
    {label:i===13?'THE MOMENT IT TURNS':i===16?'ONE MORE THING':'WHERE IT TURNS',text:chapter.turn,size:opening?16:21,font:opening?'O':'P'},
    {label:'TRY THIS WEEK',text:chapter.action,size:14.5,panel:true},
    {label:'ASK YOURSELF',text:chapter.question,size:19,font:'P'}
-  ],78,opening||use?592:480)
-  if(!opening&&!use)for(const at of [520,550,580])rule(34,at,398,at)
+  ],78,opening||use||chapter.more?592:480)
+  if(!opening&&!use&&!chapter.more)for(const at of [520,550,580])rule(34,at,398,at)
   await finish()
  }
 
