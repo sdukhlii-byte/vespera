@@ -22,6 +22,9 @@ export function funnel(env=process.env,now=Date.now){
   const tests="source NOT LIKE 'fb%' AND source NOT LIKE 'ig%' AND source NOT IN ('facebook','instagram')"
   db.exec(`BEGIN IMMEDIATE; CREATE TABLE IF NOT EXISTS visits_tests(day TEXT,source TEXT,screen TEXT,n INTEGER NOT NULL,PRIMARY KEY(day,source,screen)) WITHOUT ROWID; INSERT OR REPLACE INTO visits_tests SELECT * FROM visits WHERE ${tests}; DELETE FROM visits WHERE ${tests}; PRAGMA user_version=1; COMMIT`)
  }
+ // One time only, 27 December 2026: everything the face quiz counted before its ads was us.
+ if(db.prepare('PRAGMA user_version').get().user_version<2)
+  db.exec("BEGIN IMMEDIATE; INSERT INTO visits_tests SELECT * FROM visits WHERE screen LIKE 'f-%' ON CONFLICT DO UPDATE SET n=n+excluded.n; DELETE FROM visits WHERE screen LIKE 'f-%'; PRAGMA user_version=2; COMMIT")
  const add=db.prepare('INSERT INTO visits VALUES (?,?,?,1) ON CONFLICT DO UPDATE SET n=n+1')
  const hits=new Map(),tries=new Map()
  setInterval(()=>{hits.clear();tries.clear()},60000).unref()
