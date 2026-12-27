@@ -1,4 +1,5 @@
-// The two first screens of the split test. Both show the same face as the ads, scanned.
+// The two first screens of the split test. Both show the same face as the ads, scanned, and
+// name the method the ads name. Work and home are our own pairing: never call them ancient.
 // A: the light runs down, four labels open around the face and each feature says one thing.
 // B: half photo, half scan. The border moves by itself or under a finger.
 import {mesh,measures,region} from './light.mjs'
@@ -7,18 +8,18 @@ import {features,spheres} from './words.mjs'
 
 const reads=['You see the mood change before anyone says a word.','You do the math twice, then buy it anyway.','You say “no problem” and count the hours.','You keep the peace, then replay it in the shower.']
 const pairs=[['I’m fine.','Ask me again.'],['No rush.','I decided yesterday.'],['I’m listening.','I left ten minutes ago.'],['It doesn’t matter.','It matters.']]
-const button='<button class="primary" data-act="selfie">Scan my face &nbsp; →</button>'
+const button='<button class="primary" data-act="selfie">Scan my face &nbsp; →</button><small class="small">Free 3D scan · 1 minute · Your photo stays on your device</small>'
 const copy={
  a:`<div class="read"><b></b><p></p></div>
-<h1>One selfie. <em>Four signs.</em></h1><p>See what your face says about love, money, work and home, and what to do about it.</p>${button}`,
+<h1>One selfie. <em>Four signs.</em></h1><p>China has read faces for over 2,000 years. See what yours says about love, money and the years ahead.</p>${button}`,
  b:`<div class="talk"><div><b>You say</b><p></p></div><div><b>Your face says</b><p></p></div></div>
-<h1>Your face talks <em>behind your back.</em></h1><p>Hear what it says about love, money, work and home, and what to do about it.</p>${button}`
+<h1>Your face talks <em>behind your back.</em></h1><p>Chinese face readers have listened for over 2,000 years. Hear what yours says about love, money and the years ahead.</p>${button}`
 }
 export const firstHTML=side=>`<section id="film" class="welcome side-${side}" role="dialog" aria-modal="true" aria-label="Welcome to Vespera">
 <canvas id="haze"></canvas><canvas id="lens" role="img" aria-label="A face being scanned"></canvas><div class="shade"></div>
 ${side==='a'?`<div class="tags" aria-hidden="true">${features.map(()=>'<div><b></b><span></span></div>').join('')}</div>`:'<div class="grip" aria-hidden="true"><i>‹ ›</i></div>'}
 <div class="filmTop"><div class="brand"><i class="brandMark" aria-hidden="true"></i>Vespera</div><a class="link" href="/member.html">My Vespera</a><button id="pause" aria-label="Pause animation">Ⅱ</button></div>
-<div class="filmFoot">${copy[side].replace('<h1>','<div class="overline">Free 3D face scan · 1 minute</div><h1>')}</div></section>`
+<div class="filmFoot">${copy[side].replace('<h1>','<div class="overline">Mian Xiang · Chinese face reading</div><h1>')}</div></section>`
 
 const clamp=(t,a=0,b=1)=>Math.max(a,Math.min(b,t)),ease=t=>{t=clamp(t);return t*t*(3-2*t)},mix=(a,b,t)=>a+(b-a)*t
 export function openFirst(side,scan){
