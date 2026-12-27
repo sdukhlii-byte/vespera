@@ -101,10 +101,11 @@ function build3(scan){
 }
 // Draws the mask with its center at x, y. size is the width of the face, t runs from 0 to 1
 // over one pass of the bar. still: no bar and a fixed lamp, for pages of the book.
-export function mask(ctx,scan,{x:ox,y:oy,size,angle=0,t=.2,still=false,orbits=true}){
+// light: where a fixed lamp stands, from -1 (left) to 1 (right).
+export function mask(ctx,scan,{x:ox,y:oy,size,angle=0,t=.2,still=false,orbits=true,light}){
  let m=masks.get(scan.face);if(!m)masks.set(scan.face,m=build3(scan))
  const {rows,anchors}=m,ca=Math.cos(angle),sa=Math.sin(angle),scanAt=still?-99:112*t,last=rows[0].length-1
- const px=(u,d)=>ox+size*(u*ca+d*sa),py=v=>oy+size*v,lamp=still?-Math.sign(angle||1)*.62:.8*Math.sin(t*6.28+.3)
+ const px=(u,d)=>ox+size*(u*ca+d*sa),py=v=>oy+size*v,lamp=light??(still?-Math.sign(angle||1)*.62:.8*Math.sin(t*6.28+.3))
  ctx.save()
  if(orbits)for(let j=0;j<3;j++){
   const a=(.68+j*.038)*size,b=(.13+j*.026)*size,turn=angle*.32-.26,th=t*6.28+j*2.1

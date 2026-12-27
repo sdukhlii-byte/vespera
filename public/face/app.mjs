@@ -1,4 +1,5 @@
-import {cinematic,filmStart,filmHTML} from './cinema.mjs'
+import {cinematic,filmHTML} from './cinema.mjs'
+import {firstHTML,openFirst} from './first.mjs'
 import {signature,lineMap,loudest,gauges} from './portrait.mjs'
 import {measure,mouthRest} from './measure.mjs'
 import {bust,portrait} from './light.mjs'
@@ -16,6 +17,15 @@ const still=matchMedia('(prefers-reduced-motion: reduce)')
 let screen='',face,points=[],geo,sample=true,topic=0,moment=null,reply=null,wrong=null,own={},mouth=1,email='',mailed=false
 let busy=false,epoch=0,frame,endFilm,closePay,replayTo='',choosing=false,enter=accessFromLink||''
 const count=s=>window.countScreen?.('f-'+s)
+// Split test of the first screen: half of the visitors see A, half B, and a browser keeps its
+// side. ?first=a or ?first=b shows one of them. Members are not in the test.
+if(!again){
+ const store='vespera.face.first.v1',is=v=>/^[ab]$/.test(v||'')
+ let side=query.get('first')
+ if(!is(side))try{side=localStorage.getItem(store)}catch{}
+ if(!is(side)&&!backFromWhop)side=crypto.getRandomValues(new Uint8Array(1))[0]&1?'b':'a'
+ if(is(side)){window.firstScreen=side;try{localStorage.setItem(store,side)}catch{}}
+}
 const once=new Set(),track=(name,params)=>{if(once.has(name))return;once.add(name);window.metaEvent?.(name,params)}
 const btn=(text,act,cl='primary')=>`<button class="${cl}" data-act="${act}">${text}</button>`
 const tag=text=>`<div class="eyebrow">${text}</div>`
@@ -165,11 +175,11 @@ const orderOf=['start','selfie','film','wrong','q1','q2','q3','mail','price','op
 const picks=(list,act)=>'<div class="options">'+list.map((v,i)=>btn(`<b>${'ABCD'[i]}</b>${v}<span>→</span>`,act+i,'choice')).join('')+btn('<b>✎</b>Something else<span>→</span>','own'+act,'choice')+'</div>'
 const bar=(n,label='')=>`<div class="track" role="img" aria-label="Step ${n} of 4"><i style="width:${n*25}%"></i></div>`+(label?tag(label):'')
 const screens={
- // The same picture as in the ads: a face, the map on it, one promise, one button.
+ // The picture from the ads, a face under the scan, in one of the two versions of the test.
  start(){
-  view.innerHTML=filmStart(true)+`<div class="overline">3D face reading · Free scan</div><h1>You’re the last to know <em>what your face says.</em></h1><p>One selfie. 478 points. One of 36 secret signs is yours.</p>${btn('Scan my face &nbsp; →','selfie')}</div></section>`
-  $('#film .brand').insertAdjacentHTML('afterend','<a class="link" href="/member.html">My Vespera</a>')
-  useSample().then(()=>{if(screen==='start')endFilm=cinematic({face,points,geo,sample,intro:true})}).catch(()=>{})
+  const side=window.firstScreen||'a'
+  view.innerHTML=firstHTML(side)
+  useSample().then(()=>{if(screen==='start')endFilm=openFirst(side,scene())}).catch(()=>{})
  },
  wrong(){
   view.innerHTML=bar(1,'Found it')+'<h2>What do people <em>get wrong about you?</em></h2>'+picks(wrongs,'w')+btn('Change photo','selfie','link')
@@ -250,11 +260,11 @@ async function offer(){
  <ul>${gauges(geo.values).map(g=>`<li><span>${g.label}</span><b>${g.value}</b><i><u style="left:${(g.at*100).toFixed(1)}%"></u></i></li>`).join('')}</ul>
  <p>These are your real numbers: ${points.length} points on your photo, 12 proportions between them. We read them with Mian Xiang, the Chinese art of face reading. It’s more than 2,000 years old, and it compares the space between the eyes with the width of one eye. So do we.</p></section>
  <section id="plans"><div class="planCard"><h3>Everything that opens <em>for ${price.first}</em></h3>
- <ul class="opens"><li><b>Your 40-page face book.</b> Your secret sign and the other three. Then love, work, money, home and the moment it turns. The PDF is yours to keep.</li>
+ <ul class="opens"><li><b>Your 40-page face book.</b> Your secret sign and the other three, then chapters on love, work, money and home. The PDF is yours to keep.</li>
  ${points.length===68?'':'<li><b>Your face in 3D.</b> Three angles and a map of every feature, drawn from your own photo.</li>'}
- <li><b>A seven-day plan</b> for “${safe(momentText(mine))}”. One small move a day.</li>
+ <li><b>A plan for your next seven days.</b> One small step a day, starting with what you said is on your mind: “${safe(momentText(mine))}”.</li>
  <li class="big"><b>My Vespera, your own platform.</b> Every reading in one library, your daily practice, and a new one each Monday. Open it on any device.</li>
- <li><b>A new 40-page reading with every renewal.</b> Your palm with your birth chart, or your face in a new moment.</li></ul>
+ <li><b>A new 40-page reading with every renewal.</b> Scan your face again, or your palm, and get a fresh book.</li></ul>
  ${body}</div></section>
  <div class="more">${html}<div class="runs">${tag('The sentence your book is built on')}<p>${faceThread(mine)}</p></div></div>
  <section class="inside">${tag('Inside your 40 pages')}${p.rows.map((v,i)=>{const m=lineMap(geo.values,i);return `<div class="row r${i}">${seal(m.number)}<span><small>${features[i]} · ${m.symbol}${i===loud.zone?' · <b>Your secret sign</b>':''}</small>${v}</span>${lock}</div>`}).join('')}<p class="rest">${['The first minute','When nobody’s looking','The face you put on','Relationships','Home and family','Your working life','Money habits','A turning point','One decision, two prices','A letter for you'].map(v=>`<span>${v}</span>`).join('')}</p></section>
@@ -262,7 +272,7 @@ async function offer(){
  <details><summary>Is this real?</summary>The first glance is. In a 2006 Princeton study, a tenth of a second was enough for people to judge a face. The reading comes from Mian Xiang, an old Chinese tradition that ties each feature to a part of life. It won’t tell you who you are. It gives you something to argue with.</details>
  <details><summary>How do you find my secret sign?</summary>Each feature carries one of nine signs. Your secret sign belongs to the feature that stands out most, the one with the proportion furthest from the middle of our scale. It says nothing about looks.</details>
  <details><summary>How do I open my 40 pages?</summary>They open right after you pay. You also get a key for your other devices. Pages with your portrait stay in this browser, so download the PDF to keep them.</details>
- <details><summary>What do I get after the first week?</summary>My Vespera stays open, with a new practice every Monday. Each renewal adds another 40-page reading: your palm with your birth chart, or your face in a new moment.</details>
+ <details><summary>What do I get after the first week?</summary>My Vespera stays open, with a new practice every Monday. Each renewal adds another 40-page reading. Scan your face again, or your palm, which we read together with your birth chart.</details>
  <details><summary>How do I cancel?</summary>In Whop Orders, before the next renewal. You keep access until the end of the period you paid for, and your PDFs for good. If your wallet says “free trial”, that’s how it labels the first week. Its price is ${price.first}.</details>
  <details><summary>Who sees my photo?</summary>Nobody but you. AI writes your reading from your answers and the shapes of your features, never from the photo.</details></section>
  ${btn('↻ Replay my scan','replay','link')}${btn('Change my answers','q1','link')}${btn('Change photo','selfie','link')}${policies}`

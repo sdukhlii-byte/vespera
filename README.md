@@ -50,7 +50,7 @@ Orders of the face quiz use their own local storage names (vespera.face.*). whop
 
 server.mjs serves the modules and face.css from /face/<build>/, a folder named after their content, so nobody runs half of an old release. A page left over from an older one asks /face/build and reloads itself on the first screen. No version numbers to bump.
 
-Order of the screens: start (the same face map as in the ads), selfie, film, mail, price, open. The film lasts about 43 seconds and stops four times for a question (wrong, q1, q2, q3), so the end of the scan leads straight to the email and the price. The same questions exist as screens for “Change my answers”. Members skip start, mail and price. light.mjs draws the lit photo and the mesh, mask.mjs turns the 478 points into the mask of dots, sample.mjs holds the points of the sample portrait so the first screen does not wait for the model. One warm color everywhere: no colored outlines on a face.
+Order of the screens: start (a scanned face as in the ads, two versions, see first.mjs), selfie, film, mail, price, open. The film lasts about 43 seconds and stops four times for a question (wrong, q1, q2, q3), so the end of the scan leads straight to the email and the price. The same questions exist as screens for “Change my answers”. Members skip start, mail and price. light.mjs draws the lit photo and the mesh, mask.mjs turns the 478 points into the mask of dots, sample.mjs holds the points of the sample portrait so the first screen does not wait for the model. One warm color everywhere: no colored outlines on a face.
 
 The sample portrait shows the scan and the first page but cannot be bought. Without WebGL2 a 68-point model from public/face/cpu is used.
 
@@ -63,6 +63,8 @@ Meta: public/meta.js holds three pixels (1641050298066028, 1013115991174937 shar
 /funnel.html shows how many visits reach each screen, by period and traffic source. funnel.mjs keeps daily totals in DATA_DIR/funnel.sqlite, with no visitor IDs. Set STATS_KEY (12 characters or more) to open the page. Counting works without it. Opening the page with the key stops counting visits from that browser. Days follow Madrid time. A new screen needs its name in funnel.mjs, a countScreen call and a label in public/funnel.js. Test visits made before the ads were moved once to the visits_tests table.
 
 First-screen test (paused 26 Dec 2026 with testRunning in quiz.js: everyone opens on A and carries no side; set it to true to go on): half of new visitors get side B (chooseFirst in quiz.js), which opens with the hand from the ads, scans it first and then asks the questions. The side is kept in localStorage vespera.first.v1 and sent with every screen, stored as s1~a or s1~b. Open /quiz-palm?first=a or ?first=b to see a side. Members coming back for a new reading are not in the test. To end it, make chooseFirst return the winner.
+
+Face first-screen test (running since 27 Dec 2026): half of new visitors of /quiz-face see A (“One selfie. Four signs.”, a label on each feature), half see B (“Your face talks behind your back.”, half photo and half scan with a border to drag). Both are in public/face/first.mjs, the choice is at the top of app.mjs, the side is kept in localStorage vespera.face.first.v1 and stored as f-start~a or f-start~b. Open /quiz-face?first=a or ?first=b to see one. To end it, set the side to the winner in app.mjs.
 
 ## Domain and support
 
