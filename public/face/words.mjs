@@ -14,16 +14,20 @@ export const features=['Eyes','Nose','Lips','Jaw']
 // page and the book. Mian Xiang reads love at the eyes and money in the nose. Work and home
 // for the lips and the jaw are our own choice, so no text may call them ancient.
 export const spheres=['Love','Money','Work','Home']
-// What the chapter about each part opens, kept in step with its plot in face.mjs.
-export const promises=['How people learn what you need, and what you never tell them.','What you buy to feel ready, and what it really costs you.','What you’re known for, and what you’d rather be known for.','The seat you always take, and what happens when you don’t.']
+// What the paid pages add to each part: what to do. Kept in step with `use` in face.mjs.
+// When the sentence of each part is for: page 40 and the four chapters in face.mjs.
+export const hard=['When you need something','At the checkout','In an interview or a meeting','When they ask one more thing']
+export const promises=['one sentence to ask for what you need, and the hint to stop dropping.','a rule for the thing you buy just to feel ready.','what to say in an interview or a meeting, and what to do with your face while you say it.','a short no you don’t have to explain, and the habit to drop first.']
 // The gap the whole reading is about: what people take from this face, and what is behind it.
 export const wrongs=['They think I’m cold','They think I’m fine','They think I’m sure of myself','They think I’ll say yes']
+// The price page answers that gap with what the reader gets. The book keeps this promise in
+// first_minute, so a new headline needs a chapter that delivers it.
 export const headlines=[
- 'They think you’re cold. <em>You were just quiet.</em>',
- 'They think you’re fine. <em>So nobody asks twice.</em>',
- 'They think you’re sure. <em>They missed the drafts.</em>',
- 'They think you’ll say yes. <em>You usually do.</em>',
- 'They got you wrong. <em>Here’s what they went by.</em>'
+ 'They think you’re cold. <em>Here’s how to change that.</em>',
+ 'They think you’re fine. <em>Here’s how to say you’re not.</em>',
+ 'They think you’re sure. <em>Here’s how to ask anyway.</em>',
+ 'They think you’ll say yes. <em>Here’s how to say no.</em>',
+ 'They get you wrong. <em>Here’s what to do about it.</em>'
 ]
 // What a stranger takes from the mouth in this photo (corners up, level, down), and how that
 // meets the way the reader says they are misread. By wrongs, then by mouth.
@@ -35,7 +39,16 @@ const reads=[
  ['That tends to read as a yes. You get asked first and thanked later.','A level mouth doesn’t say no. For someone with a favor to ask, that’s enough.','Your mouth is closer to a no than you are. They’ve learned to wait for your voice.'],
  ['That tends to read as open. So people stop looking and go with their first guess.','A level mouth gives people very little to go on. They fill in the rest.','That tends to read as a mood. They answer the mood and miss the person.']
 ]
-export const firstRead=(wrong,mouth)=>[mouths[mouth],reads[wrong][mouth]]
+// One thing to do about it today, free on the price page and again on page 3 of the book.
+// It is about timing and habit. It never says that something is wrong with the face.
+const tips=[
+ ['Next time you say hello, hold their eyes one second longer. The lift is already there. Let them see it.','Next time you say hello, let the corners lift on their name. Two seconds is enough. Then go back to your own face.','Next time you say hello, raise your eyebrows a little on the first word. It warms the whole face without a fake smile.'],
+ ['When you’re not fine, let the corners drop before you answer. Your words land when your face agrees with them.','When you’re not fine, say “not really” first and explain second. Your face won’t say it for you.','Skip “I’m good” once today and say one true thing, like “I’m tired”. Your face has already started that sentence.'],
+ ['Before you ask for help, let the smile go for one second. The question gets taken seriously.','When you ask for something, tilt your head a little and slow down. It sounds like a question again.','Say “I haven’t decided yet” out loud. A still face plus silence sounds like a final answer.'],
+ ['Before you answer a favor, let the corners drop for one second. After that, a no sounds like a no.','Before you answer a favor, take one full breath. A quick reply from you gets heard as a yes.','Say no once today and stop talking after it. Your face already backs you up.'],
+ ['Before you say the thing that matters, stop and keep your face still for one second. People hear the next sentence better.','When you say the thing that matters, look at one person, not at the room.','Raise your eyebrows a little on your first word today. People come closer to the next one.']
+]
+export const firstRead=(wrong,mouth)=>[mouths[mouth],reads[wrong][mouth],tips[wrong][mouth]]
 // Each question also takes the reader's own words. Then the number points past the end of its
 // list (wrong 4, moment 9, reply 3) and facts.own holds the text.
 export const cleanOwn=v=>String(v??'').replace(/[\u0000-\u001f\u007f<>{}\\`]/g,' ').replace(/\s+/g,' ').trim().slice(0,80)

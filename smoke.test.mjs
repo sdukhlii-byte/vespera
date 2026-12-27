@@ -926,13 +926,16 @@ test('Every moment has its own thread, headline and texts, and paid pages never 
  const reads=w.wrongs.flatMap((_,i)=>[0,1,2].map(m=>w.firstRead(i,m)[1]));assert.equal(w.headlines.length,w.wrongs.length+1);assert.equal(new Set(reads).size,12)
  assert.equal(new Set(threads).size,40);assert.equal(new Set(scenes).size,40)
  assert.ok(!free.some(v=>scenes.includes(v)))
+ const tips=w.wrongs.flatMap((_,i)=>[0,1,2].map(m=>w.firstRead(i,m)[2]))
+ assert.equal(new Set(tips).size,12);assert.ok([0,1,2].every(m=>w.firstRead(4,m)[2]))
+ assert.ok(w.headlines.every(h=>/Here’s (how|what) to/.test(h)));assert.equal(w.hard.length,4)
 })
 test('A face book is written from categories and answers, and hands its idea to the next reading',async()=>{
  const requests=[]
  const send=async(url,params)=>{
   const request=JSON.parse(params.body);requests.push(request)
   const body='This is a line of plain text that is long enough to pass the check. '.repeat(3)
-  const text=JSON.stringify(Object.fromEntries(request.text.format.schema.required.map(name=>[name,name==='week'?Array(7).fill({title:'One move',step:'Do it.'}):{hook:'About '+name,body:body+'\n\n'+body,turn:'It turns.',action:'Call someone.',question:'What stands out?'}])))
+  const text=JSON.stringify(Object.fromEntries(request.text.format.schema.required.map(name=>[name,name==='week'?Array(7).fill({title:'One move',step:'Do it.'}):{hook:'About '+name,body:body+'\n\n'+body,turn:'It turns.',action:'Call someone.',question:'What stands out?',...(request.text.format.schema.properties[name].properties?.use?{use:{say:'“I need one evening.”',face:'Wait.',lean:'Ask early.',drop:'The hint.'}}:{})}])))
   return Response.json({status:'completed',output:[{content:[{type:'output_text',text}]}]})
  }
  const chapters=await generate(faceFacts,'k',send)
@@ -941,6 +944,9 @@ test('A face book is written from categories and answers, and hands its idea to 
  assert.equal(chapters[0].symbol.name,'The Skylight')
  assert.ok(chapters.slice(0,4).every(c=>c.opening.hook&&c.opening.text)&&!chapters[4].opening)
  assert.equal(chapters[15].week.length,7);assert.equal(chapters[16].thread,'You’re waiting for a sentence you could ask for.')
+ // The four parts of life each come with something to do. The price page sells exactly these.
+ assert.deepEqual(chapters.map((c,i)=>c.use&&i).filter(Boolean),[9,10,11,12]);assert.deepEqual(chapters[11].use,{say:'I need one evening.',face:'Wait.',lean:'Ask early.',drop:'The hint.'})
+ assert.match(requests[0].instructions,/WHAT THEY PAID FOR/)
  const input=JSON.parse(requests[0].input)
  assert.equal(input.moment,'I keep rereading a message')
  // One sign for each part of life: the promise of the ads, the price page and the book.

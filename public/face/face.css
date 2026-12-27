@@ -367,3 +367,12 @@ main[data-s="price"] .spheres h2{font-size:33px;margin:0 0 12px}main[data-s="pri
 .spheres .mine+.row{border-top:0}
 .loud small b{color:#ffcf9e}
 .inside:not(.spheres) .rest{border-top:0;padding-top:0}
+/* What to do: each part of life closes with the thing the book opens. */
+.spheres .eyebrow{display:block;margin:0 0 7px}
+.spheres em{display:flex;gap:9px;align-items:flex-start;font:normal 14.5px/1.42 O,system-ui,sans-serif;color:#ffdcb4;margin-top:9px;padding-top:9px;border-top:1px solid #ffffff1a}
+.spheres em b{color:#ffcf9e;font-weight:600}
+.spheres .row em svg.lock{width:16px;flex:none;margin:2px 0 0;color:#ffcf9e}
+.spheres .row em span{flex:1}
+main[data-s="price"] h2+.firstRead{margin-top:14px}
+main[data-s="price"] .spheres h2{font-size:29px;padding-top:4px}
+.firstRead strong{display:block;margin-top:12px;padding:13px 15px;border-left:2px solid #ffcf9e;border-radius:0 14px 14px 0;background:#ffcf9e14;font:500 16px/1.48 O,system-ui,sans-serif;color:#fff4df}

@@ -79,6 +79,8 @@ export function portraitMap(bins){
  return [key,{number:z*9+index+1,symbol,theme,meaning:meanings[z][index],visible,question,angle,writingPrompt:theme+'. '+question+' '+angle}]
  }))
 }
+// The sentence without its “In love”, for places that already name the part of life.
+export const plain=m=>m.meaning.replace(/^(In love|With money|At work|At home) (.)/,(_,a,b)=>b.toUpperCase())
 export function lineMap(v,z){return Object.values(portraitMap(signature(v)))[z]}
 export function chapterList(z){return atlas[z].map(([symbol,theme,question],i)=>({symbol,theme,question,number:9*z+i+1}))}
 export function reasons(v,z){

@@ -122,6 +122,8 @@ const Reading=(()=>{
    return Array.from(new Uint32Array(bytes,start,count),n=>{const page=new Uint8Array(bytes,pos,n);pos+=n;return page})
   }catch{return null}
  }
+ // What to do in one situation: words, face, strength, habit. Only four face chapters have it.
+ const useful=c=>c.use?[['SAY THIS','“'+c.use.say+'”'],['WITH YOUR FACE',c.use.face],['LEAN ON',c.use.lean],['DROP',c.use.drop]].map(([label,text])=>({label,text})):[]
  // A chapter as labelled passages. Books written before the 40-page edition have only a text and a question.
  function passages(c,i,facts){
   // A face chapter carries its own opening. A palm chapter takes it from the measured line.
@@ -129,7 +131,7 @@ const Reading=(()=>{
   const body=c.body.split('\n').filter(Boolean)
   return [
    [line?{hook:line[0]}:c.hook&&{hook:c.hook},line&&{text:line[1]},...body.map(text=>({text}))],
-   [line&&{hook:c.hook},c.turn&&{label:i===13?'THE MOMENT IT TURNS':i===16?'ONE MORE THING':'WHERE IT TURNS',text:c.turn},c.action&&{label:'TRY THIS WEEK',text:c.action},{label:'ASK YOURSELF',text:c.question}]
+   [line&&{hook:c.hook},c.turn&&{label:i===13?'THE MOMENT IT TURNS':i===16?'ONE MORE THING':'WHERE IT TURNS',text:c.turn},...useful(c),c.action&&{label:'TRY THIS WEEK',text:c.action},{label:'ASK YOURSELF',text:c.question}]
   ].map(half=>half.filter(Boolean))
  }
  function write(box,list){
