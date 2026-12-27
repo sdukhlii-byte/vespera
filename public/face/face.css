@@ -396,3 +396,19 @@ main[data-s="price"] figure.sold{width:min(78vw,38svh);position:relative;margin-
 .why{margin:0 auto 4px;max-width:20em;text-align:center;font-size:16px;line-height:1.45}
 .ageForm input{text-align:center;font-size:26px;letter-spacing:.04em}
 .ageForm .fine{text-align:center;min-height:1.4em;margin:8px 0 0;color:#ffcf9e}
+/* Above the price: where the method comes from, and pages of the visitor's own book. */
+.origin,.peek{text-align:center;margin:34px 0 0}
+main[data-s="price"] :is(.origin,.peek) h2{font-size:31px;margin:6px 0 12px}
+.origin p{margin:0;font-size:16px;line-height:1.5;color:#e4d5da}
+.origin ul{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;list-style:none;margin:18px 0 0;padding:0}
+.origin li{border:1px solid #ffca9d40;border-radius:16px;padding:12px 8px;font:13px/1.35 O,sans-serif;color:#e4d5da;background:linear-gradient(130deg,#ffcca514,#d0a6fb0a)}
+.origin li b{display:block;margin:0 0 5px;font:400 30px/1 P,Georgia,serif;color:#ffcf9e}
+.strip{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -20px;padding:4px 20px 18px;scrollbar-width:none;min-height:min(calc(125vw + 22px),526px)}
+.strip .waiting{margin:auto}
+.fromPage{margin:4px 0 30px;font-size:16px;line-height:1.48;color:#e4d5da}.fromPage b{color:#ffcf9e;font-weight:600}
+.strip::-webkit-scrollbar{display:none}
+main .bookPage{position:relative;flex:none;width:min(82vw,330px);height:auto;margin:0;scroll-snap-align:center;top:auto}
+.bookPage img{display:block;width:100%;height:auto;border-radius:14px;border:1px solid #ffcf9e80;box-shadow:0 14px 34px #0009}
+.bookPage.shut img{border-color:#ffffff2e}
+.bookPage .closed{position:absolute;left:50%;bottom:22%;transform:translateX(-50%);display:flex;align-items:center;gap:7px;padding:9px 14px;border-radius:20px;background:#251525e6;border:1px solid #ffcf9e80;color:#ffdcb4;font:600 14px/1 O,sans-serif;white-space:nowrap}
+.bookPage .closed svg{width:15px;flex:none}

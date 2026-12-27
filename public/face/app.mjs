@@ -7,9 +7,9 @@ import {measure,mouthRest} from './measure.mjs'
 import {bust,portrait} from './light.mjs'
 import {sampleMarks} from './sample.mjs'
 import {find,joints,prepare} from './engine.mjs'
-import {topics,behind,moments,replies,wrongs,momentText,cleanOwn,heavy,safe,preview} from './words.mjs'
+import {topics,behind,moments,replies,wrongs,momentText,cleanOwn,heavy,safe,firstRead,preview} from './words.mjs'
 import {price,planHTML,mountPayment,findOrder,claimPurchase,readClaim,writeClaim,readOrders,readCopy,dropCopy,forgetAll} from './pay.mjs'
-import {drawFaceBook,facePicture} from './book.mjs'
+import {drawFaceBook,facePicture,previewPages} from './book.mjs'
 
 const {accessFromLink,query,backFromWhop}=window.faceEntry
 const $=q=>document.querySelector(q),main=$('main'),view=$('article'),c=$('figure canvas'),x=c.getContext('2d'),stamp=$('#stamp'),file=$('#file')
@@ -270,7 +270,7 @@ function samplePrice(){
  count('sample')
 }
 async function offer(){
- const mine=facts(),n=mine.moment,page=offerPage({values:geo.values,age,moment:momentText(mine),loud:mine.loud,guess}),figure=$('figure')
+ const mine=facts(),n=mine.moment,page=offerPage({values:geo.values,age,moment:momentText(mine),loud:mine.loud,guess}),figure=$('figure'),tip=wrong===null?'':firstRead(wrong,mouth)[2]
  spin();stamp.textContent=''
  figure.classList.add('sold')
  figure.insertAdjacentHTML('afterbegin',`<h2 class="offerTitle">${page.title}</h2>`)
@@ -279,14 +279,17 @@ async function offer(){
  const clear=()=>{figure.classList.remove('sold');figure.querySelectorAll('.offerTitle,.pin').forEach(e=>e.remove())}
  closePay=clear
  const shell=body=>`<section class="answersFor">${page.rows}</section>
+ <section class="origin">${tag('The method')}<h2>China has read faces <em>for over 2,000 years.</em></h2>
+ <p>It’s called Mian Xiang. Every part of the face belongs to a part of life, and every age has its place on it. Face readers did this by eye. We measure your face first, then read it their way.</p>
+ <ul><li><b>${points.length}</b>points on your photo</li><li><b>5</b>face types, one fits yours</li><li><b>6</b>stretches of life on your face</li></ul></section>
+ <section class="peek">${tag('From your book')}<h2>This page <em>is already open.</em></h2><div class="strip"><p class="waiting">Opening your page…</p></div>${tip?`<p class="fromPage"><b>Try it today.</b> ${tip}</p>`:''}</section>
  <section id="plans"><div class="planCard"><h3>Open all of it <em>for ${price.first}</em></h3>
  <ul class="opens"><li><b>Your 40-page reading.</b> Love, money, work, home and the years ahead, written for your face. The PDF is yours to keep.</li>
  <li><b>What to say and do.</b> Exact words for a date, an interview and a hard talk.</li>
  <li class="big"><b>My Vespera.</b> Your library on any device, a new practice every Monday and a fresh reading with each renewal.</li></ul>
  ${body}</div></section>
- <section class="method">${tag('How we read you')}<h2>Measured first. <em>Then read.</em></h2>
- <ul>${gauges(geo.values).map(g=>`<li><span>${g.label}</span><b>${g.value}</b><i><u style="left:${(g.at*100).toFixed(1)}%"></u></i></li>`).join('')}</ul>
- <p>These are your real numbers: ${points.length} points on your photo, 12 proportions between them. We read them with Mian Xiang, the Chinese art of face reading. It’s more than 2,000 years old, and it compares the space between the eyes with the width of one eye. So do we.</p></section>
+ <section class="method">${tag('Your numbers')}<h2>Measured, <em>not guessed.</em></h2>
+ <ul>${gauges(geo.values).map(g=>`<li><span>${g.label}</span><b>${g.value}</b><i><u style="left:${(g.at*100).toFixed(1)}%"></u></i></li>`).join('')}</ul></section>
  <section class="answers"><h2>Good questions</h2>
  <details><summary>Is this real?</summary>The first glance is. In a 2006 Princeton study, a tenth of a second was enough for people to judge a face. The reading comes from Mian Xiang, an old Chinese tradition that looks for love at the corners of the eyes and money in the nose. It won’t tell you who you are. It gives you things to try, and within a week you’ll know which ones work.</details>
  <details><summary>How do you find my secret sign?</summary>Each feature carries one of nine signs, and each sign speaks for one part of your life. Your secret sign belongs to the feature that stands out most, the one with the proportion furthest from the middle of our scale. It says nothing about looks.</details>
@@ -311,6 +314,25 @@ async function offer(){
   paid:key=>{order=key;go('open')}})
  closePay=()=>{removeEventListener('scroll',sync);bar.remove();stop();clear()}
  sync()
+ peek(mine)
+}
+// Pages of the visitor's own book above the price. Drawn when they are about to be seen.
+function peek(mine){
+ const strip=$('.peek .strip'),urls=[]
+ const leave=closePay
+ const near=new IntersectionObserver(async([entry])=>{
+  if(!entry.isIntersecting)return
+  near.disconnect()
+  try{
+   const {open,match,years}=await previewPages(scene(),mine)
+   urls.push(open,match,years)
+   if(!strip.isConnected)return urls.forEach(URL.revokeObjectURL)
+   const card=(src,name,alt)=>`<div class="bookPage${name?' shut':''}"><img src="${src}" width="432" height="660" alt="${alt}">${name?`<span class="closed">${lock}${name}</span>`:''}</div>`
+   strip.innerHTML=card(open,'','Page 3 of your book: your face in 3D')+card(match,'Page 23. Your match','Page 23, still closed')+card(years,'Page 21. Your years','Page 21, still closed')
+  }catch(e){console.warn('No preview',e.message);$('.peek')?.remove()}
+ },{rootMargin:'900px'})
+ near.observe(strip)
+ closePay=()=>{near.disconnect();urls.forEach(URL.revokeObjectURL);leave()}
 }
 let order=null,notice=''
 
