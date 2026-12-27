@@ -58,6 +58,8 @@ Meta events carry content_category palm or face, and content_ids vespera or vesp
 
 ## Funnel page
 
+Each of the 36 signs has a sentence about its own part of life (meanings in public/face/portrait.mjs). Page 2 prints it and the chapters start from it. unlabel in reports.mjs removes sentences where the model reads the brief aloud (“The object is …”), in both books.
+
 On iPhone and iPad a PDF link only opens the file, so Save PDF calls the share sheet with “Save to Files” (saver in reader.js). Browsers inside other apps have no share sheet and get a hint instead.
 
 Meta: public/meta.js holds three pixels (1641050298066028, 1013115991174937 shared with Biblia Clara, and 920686524434527) and sends each of them PageView, ViewContent (quiz started), QuizComplete, Lead (email saved), InitiateCheckout (payment step opened) and Purchase ($1, event ID = Whop payment ID). Set META_CAPI_TOKEN so the server sends Purchase too, to the first pixel or the one in META_PIXEL_ID. META_TEST_EVENT_CODE routes the server event to Test events. Do not also add this pixel under Tracking pixels in Whop, or purchases are counted twice. The pixels run by default in every country, without a banner. The EU, UK and Switzerland require consent first: to ask there, return undefined from choice() in public/cookies.js for those visitors. Global Privacy Control turns them off.

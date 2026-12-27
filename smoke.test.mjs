@@ -760,6 +760,25 @@ test('Test visits leave the funnel once',async()=>{
  assert.equal(left('visits'),'direct:1,facebook:3,fb-palm-dark:2')
 })
 
+test('A book never reads its own brief aloud and keeps the four promises',async()=>{
+ const {unlabel}=await import('./reports.mjs'),{faceBook}=await import('./face.mjs'),{chapterList,portraitMap}=await import('./public/face/portrait.mjs')
+ // Sentences from the first paid face book.
+ assert.equal(unlabel('Let the day move. The object is the coat sleeve bunched at your wrist. The almost-spoken line is, “Just tell me straight.” You already know.'),'Let the day move. You almost say, “Just tell me straight.” You already know.')
+ assert.equal(unlabel('One blank square. The line is brief: “I can’t tonight.” Even that.\n\nThe changed detail is small. This time it stays dark.'),'One blank square. Somebody says, “I can’t tonight.” Even that.\n\nThis time it stays dark.')
+ assert.equal(unlabel('You hold the line at work. The object of the game is simple.'),'You hold the line at work. The object of the game is simple.')
+ // All 36 signs say something about their own part of life, short enough for page 2.
+ const said=new Set()
+ for(const [z,start] of ['In love','With money','At work','At home'].entries())for(let row=0;row<3;row++)for(let col=0;col<3;col++){
+  const bins=Array(12).fill(1),[r,c]=[[2,0],[4,3],[8,7],[9,10]][z];bins[r]=row;bins[c]=col
+  const {meaning}=Object.values(portraitMap(bins))[z]
+  assert.ok(meaning.startsWith(start+' ')&&meaning.length<=125,meaning);said.add(meaning)
+ }
+ assert.equal(said.size,36);assert.equal(chapterList(0).length,9)
+ const facts={kind:'face',shape:Array(12).fill(1),moment:0,reply:1,practice:true},style=faceBook({...facts,wrong:2,mouth:1,loud:1}).style
+ assert.match(style,/belong only to the_look, nose_and_jaw, turning_point, practice and letter, and once to nose\./);assert.doesNotMatch(faceBook(facts).style,/and once to/)
+ assert.doesNotMatch(style,/eyes to attention|undefined/)
+})
+
 test('Face test visits leave the funnel once, palm stays',async()=>{
  const {funnel}=await import('./funnel.mjs'),{DatabaseSync}=await import('node:sqlite')
  const dir=mkdtempSync(join(tmpdir(),'vespera-')),file=join(dir,'funnel.sqlite')

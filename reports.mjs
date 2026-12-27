@@ -79,6 +79,11 @@ turn: 35 to 55 words. The page’s dramatic moment: what this costs, what people
 action: 20 to 38 words. The action given for the chapter, made concrete for this reader: who, what and when this week. Free, under fifteen minutes unless the chapter says otherwise.
 question: under 110 characters. One they cannot answer with yes or no.
 
+WRITE IT, DON’T LABEL IT. This brief talks about a scene, an object and a line. The reader must never hear those words from it. Put the object in somebody’s hand and the words in somebody’s mouth, the way a story does.
+Wrong: The object is a coat sleeve bunched at your wrist. The almost-spoken line is, “Just tell me straight.”
+Right: Your coat sleeve bunches at your wrist. “Just tell me straight,” you almost say.
+Start at most one scene in six with “Picture” or “Think of”.
+
 STAY IN YOUR CHAPTER. Write each chapter only about its own subject, with its own scene and its own action. The scenes, objects and spoken lines of one chapter never appear in another, except that turning_point and letter return to the message from heart_line. Only heart_line, turning_point and letter are about messages. Mention the chosen goals where they belong naturally, and lean on the first one, but do not make every chapter about it. Name the signs in at most half of the chapters after rising_sign, and the shapes of the lines only where the chapter is about them.
 
 HOW IT SOUNDS. Short sentences next to longer ones, everyday words, real things. Offer scenes as likely, not as known facts, and vary how you do it. At most one sentence per chapter may say that something is not one thing but another. No “symbolically”, “may suggest”, “journey”, “energy”, “universe”, “embrace”, “navigate”, “align”, “costume”, “permission”, “hold space” or “show up”. No abstract nouns doing things, such as “fairness becomes a way to delay ownership”: say what the person does. No dashes used as punctuation. No lists of three adjectives. No two chapters open the same way. No numbers for lines.
@@ -140,10 +145,17 @@ export function polish(text){
   .replace(/\s*[—–]\s*/g,', ')
   .replace(/\b(do|does|did|is|are|was|were|has|have|had|would|could|should) not\b/gi,'$1n’t').replace(/\b([Cc])annot\b/g,'$1an’t')
 }
+// Now and then a model reads its brief aloud: “The object is a coat sleeve.” Such a sentence
+// goes, and “The line is, …” becomes somebody saying it.
+export function unlabel(text){
+ return text.replace(/\bThe (almost-spoken |unspoken |spoken |almost-said )?line (?:is|was|might be|might’ve been|could be|comes)\b[^.!?“”\n]*“([^”]+)”([.,]?)/g,(_,almost,words)=>(almost&&!almost.startsWith('spoken')?'You almost say, “':'Somebody says, “')+words+'”')
+  .replace(/(^|[.!?”]\s+|\n)The (?:object|changed detail|visible thing|scene)(?: here)? (?:is|was|might be|might’ve been|could be|stays)\b[^.!?\n]*[.!?]”?[ \t]*/g,'$1')
+  .replace(/[ \t]+/g,' ').replace(/ *\n */g,'\n').trim()
+}
 // A sentence too many should not cost a buyer the book: cut at the last full sentence.
 function tidy(result,names,last){
  const cut=(v,max)=>{
-  const t=typeof v==='string'?polish(v):''
+  const t=typeof v==='string'?unlabel(polish(v)):''
   if(!t)throw Error('invalid structure')
   if(t.length<=max)return t
   const end=Math.max(...['. ','? ','! ','.\n','.”'].map(e=>t.lastIndexOf(e,max-2)+(e==='.”'?1:0)))

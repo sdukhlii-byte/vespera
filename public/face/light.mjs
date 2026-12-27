@@ -63,13 +63,18 @@ export function measures(g,{points,geo},{at,zone,progress=1}){
 }
 const blurs=new WeakMap(),faded=new WeakMap()
 // The photo with soft left and right edges.
-function soften({source}){
- let c=faded.get(source)
+// open: the photo ends inside the frame, so its lower edge fades too.
+const opened=new WeakMap()
+function soften({source},open){
+ const store=open?opened:faded
+ let c=store.get(source)
  if(!c){
   c=document.createElement('canvas');c.width=source.width;c.height=source.height
   const g=c.getContext('2d'),m=g.createLinearGradient(0,0,c.width,0)
-  g.drawImage(source,0,0);m.addColorStop(0,'transparent');m.addColorStop(.1,'#000');m.addColorStop(.9,'#000');m.addColorStop(1,'transparent')
-  g.globalCompositeOperation='destination-in';g.fillStyle=m;g.fillRect(0,0,c.width,c.height);faded.set(source,c)
+  g.drawImage(source,0,0);for(const [at,a] of [[0,0],[.07,.2],[.14,.7],[.22,1],[.78,1],[.86,.7],[.93,.2],[1,0]])m.addColorStop(at,'rgba(0,0,0,'+a+')')
+  g.globalCompositeOperation='destination-in';g.fillStyle=m;g.fillRect(0,0,c.width,c.height)
+  if(open){const low=g.createLinearGradient(0,c.height*.86,0,c.height);low.addColorStop(0,'#000');low.addColorStop(.6,'#0006');low.addColorStop(1,'transparent');g.fillStyle=low;g.fillRect(0,0,c.width,c.height)}
+  store.set(source,c)
  }
  return c
 }
@@ -82,7 +87,10 @@ function blurred({source}){
 export function portrait(g,scan,{x,y,w,h,round=false,zone=-1,marks=true,shade=.5,web=true}){
  const {face}=scan,[cx,cy,bw,bh]=region(scan,zone)
  const k=zone<0?Math.min(w*.78/bw,h*.82/bh):Math.max(Math.min(w*.74/bw,h*.62/bh),w/1000*.9)
- const at=([u,v])=>[x+w/2+(u-cx)*k,y+h/2+(v-cy)*k]
+ // A selfie can end right under the chin. Move it down to fill the frame, as far as the feature stays in it.
+ const tall=face.source.height*face.scale*k,head=y+h/2+(face.top-cy)*k
+ const gap=Math.max(0,y+h-head-tall),dy=tall<h?0:Math.min(gap,Math.max(0,(h-bh*k)/2-6))-Math.max(0,head-y)
+ const at=([u,v])=>[x+w/2+(u-cx)*k,y+h/2+(v-cy)*k+dy]
  g.save();g.beginPath()
  if(round)g.ellipse(x+w/2,y+h/2,w/2,h/2,0,0,7);else g.roundRect(x,y,w,h,Math.min(16,w*.05))
  g.clip();g.fillStyle='#1c1222';g.fillRect(x,y,w,h)
@@ -90,7 +98,7 @@ export function portrait(g,scan,{x,y,w,h,round=false,zone=-1,marks=true,shade=.5
  const soft=blurred(face),grow=Math.max(w/soft.width,h/soft.height)*1.15
  g.imageSmoothingQuality='high';g.drawImage(soft,x+(w-soft.width*grow)/2,y+(h-soft.height*grow)/2,soft.width*grow,soft.height*grow)
  const [l,t]=at([face.left,face.top])
- g.drawImage(soften(face),l,t,face.source.width*face.scale*k,face.source.height*face.scale*k)
+ g.drawImage(soften(face,gap>dy+1),l,t,face.source.width*face.scale*k,face.source.height*face.scale*k)
  // Warm the photo into the palette, then let the light fall off around the zone.
  g.globalCompositeOperation='soft-light';g.fillStyle='#ffb77a55';g.fillRect(x,y,w,h);g.globalCompositeOperation='source-over'
  const r=zone<0?Math.max(w,h)*.62:Math.max(bw*k*.78,bh*k*1.25),pool=g.createRadialGradient(x+w/2,y+h/2,r*.35,x+w/2,y+h/2,r*(zone<0?1.05:1.5))

@@ -112,7 +112,7 @@ export async function drawFaceBook({face,points,geo,facts,chapters,pages,notify=
   const y=150+112*z
   drawSeal(g,m.number,66,y+36,32,gold)
   text(features[z].toUpperCase()+'   ·   '+spheres[z].toUpperCase()+(z===loud?'   ·   YOUR SECRET SIGN':''),114,y+14,10,'O',gold);text(m.symbol,114,y+40,25,'P')
-  paragraph(m.theme+'. '+chapters[z].opening.text,y+61,y+94,12.5,'O',ink,114,284)
+  paragraph(m.meaning,y+63,y+96,13.5,'O',ink,114,284)
   if(z<3)rule(34,y+103,398,y+103)
  })
  await finish()
@@ -141,11 +141,11 @@ export async function drawFaceBook({face,points,geo,facts,chapters,pages,notify=
   page(n,dark);text(titles[i],32,102,33,'P')
   if(opening){
    portrait(g,scan,{x:32,y:118,w:250,h:132,zone:i,shade:.36});head(290,118,110,132,{angle:[-.5,.55,-.3,.4][i],fill:.86})
-   text(maps[i].symbol,400,102,17,'P',gold,'right',150)
+   text(maps[i].symbol,400,102,17,'P',gold,'right',150);text(spheres[i].toUpperCase()+(i===loud?'   ·   YOUR SECRET SIGN':''),32,72,9.5,'O',gold)
   }else{
    const lit=shown[i]
    head(150,118,132,118,{angle:turned(i),fill:.84})
-   text(lit.length===4?'YOUR FOUR SIGNS':lit.map(z=>maps[z].symbol).join('  ·  ').toUpperCase(),216,250,9,'O',gold,'center')
+   text(lit.length===4?'YOUR FOUR SIGNS':[...i>8&&i<13?[spheres[lit[0]]]:[],...lit.map(z=>maps[z].symbol)].join('  ·  ').toUpperCase(),216,250,9,'O',gold,'center')
   }
   stack(opening?[
    {text:opening.hook,size:22,font:'P',color:gold},
