@@ -13,15 +13,15 @@ const pairs=[['I’m fine.','Ask me again.'],['No rush.','I decided yesterday.']
 const button='<button class="primary" data-act="selfie">Scan my face &nbsp; →</button><small class="small">Free 3D scan · 1 minute · Your photo stays on your device</small>'
 const copy={
  a:`<div class="read"><b></b><p></p></div>
-<h1>One face. <em>Four questions.</em></h1><p>For over 2,000 years, people in China took questions like these to a face reader. Now it takes one selfie.</p>${button}`,
+<h1>One face. <em>Four questions.</em></h1><p>For over 2,000 years, people in Asia took questions like these to a face reader. Now it takes one selfie.</p>${button}`,
  b:`<div class="talk"><div><b>You say</b><p></p></div><div><b>Your face says</b><p></p></div></div>
-<h1>Your face talks <em>behind your back.</em></h1><p>You pick your words. Your face doesn’t. See what a Chinese face reader would notice in yours.</p>${button}`
+<h1>Your face talks <em>behind your back.</em></h1><p>You pick your words. Your face doesn’t. See what Asian face reading finds in yours.</p>${button}`
 }
 export const firstHTML=side=>`<section id="film" class="welcome side-${side}" role="dialog" aria-modal="true" aria-label="Welcome to Vespera">
 <canvas id="haze"></canvas><canvas id="lens" role="img" aria-label="A face being scanned"></canvas><div class="shade"></div>
 ${side==='a'?`<div class="tags" aria-hidden="true">${pins.map(v=>`<div>${v}</div>`).join('')}</div>`:'<div class="grip" aria-hidden="true"><i>‹ ›</i></div>'}
 <div class="filmTop"><div class="brand"><i class="brandMark" aria-hidden="true"></i>Vespera</div><a class="link" href="/member.html">My Vespera</a><button id="pause" aria-label="Pause animation">Ⅱ</button></div>
-<div class="filmFoot">${copy[side].replace('<h1>','<div class="overline">Mian Xiang · Chinese face reading</div><h1>')}</div></section>`
+<div class="filmFoot">${copy[side].replace('<h1>','<div class="overline">The Asian art of face reading</div><h1>')}</div></section>`
 
 const clamp=(t,a=0,b=1)=>Math.max(a,Math.min(b,t)),ease=t=>{t=clamp(t);return t*t*(3-2*t)},mix=(a,b,t)=>a+(b-a)*t
 export function openFirst(side,scan){
