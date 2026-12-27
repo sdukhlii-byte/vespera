@@ -19,6 +19,11 @@ export const natures={
  Metal:'clear, tidy, holds high standards, says little and means it',
  Water:'easy to talk to, adapts, listens, hard to pin down'
 }
+// The same in two or three words, as in the ads.
+export const hints={Wood:'plans ahead',Fire:'starts things',Earth:'keeps promises',Metal:'has standards',Water:'is easy to talk to'}
+export const typeNames=Object.keys(hints)
+const drawn={Wood:'M12 21V9M12 14c-4 0-6-2-6-6 4 0 6 2 6 6zM12 11c0-4 2-7 6-7 0 4-2 7-6 7z',Fire:'M12 21c-4 0-6-2.500-6-6 0-4 4-5 4-11 4 2 8 6 8 11 0 3.500-2 6-6 6zM12 21c-2 0-3-1.500-3-3 0-2 2-2.500 3-5 1 2.500 3 3 3 5 0 1.500-1 3-3 3z',Earth:'M2 19l6-9 4 6 3-4 7 7zM6.500 12.200l1.500 1.300 1.500-1',Metal:'M12 3l7 4.500v9L12 21l-7-4.500v-9zM5 7.500l7 4 7-4M12 11.500V21',Water:'M12 3c4 5 6 8 6 11.500A6 6 0 016 14.500C6 11 8 8 12 3zM9 15a3 3 0 003 3'}
+export const typeIcon=type=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${drawn[type]}"/></svg>`
 // Which part of the face each stretch of life belongs to, and what readers look for there.
 export const stages=[
  {from:15,to:30,place:'forehead',about:'where you come from and what you start'},

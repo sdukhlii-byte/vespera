@@ -1017,7 +1017,7 @@ test('Each quiz has its own way back from Whop, label for Meta and set of screen
 test('The price page asks five questions, or six when the secret sign is home, and never leaves a gap',async()=>{
  const {offer}=await import('./public/face/offer.mjs'),{faceType,feeds,drains,natures,years,stages}=await import('./public/face/fate.mjs')
  const values=[1,.3,0,1,.7,.3,1.5,.3,1,.8,.4,.4]
- for(let age=18;age<100;age++)for(let loud=0;loud<4;loud++)for(const guess of [null,0,3]){
+ for(let age=18;age<100;age++)for(let loud=0;loud<4;loud++)for(const guess of [null,0,3,4]){
   const page=offer({values,age,moment:'“Me” & you',loud,guess})
   assert.doesNotMatch(page.rows+page.tags.join(),/undefined|NaN|<b>/);assert.equal(page.rows.match(/class="answer/g).length,loud===3?6:5)
   assert.equal(page.rows.match(/Your secret sign|your secret sign/g).length,1);assert.equal(page.tags.length,4)
