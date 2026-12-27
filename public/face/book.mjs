@@ -3,12 +3,12 @@
 import {bust,portrait} from './light.mjs'
 import {lineMap} from './portrait.mjs'
 import {drawSeal} from './symbols.mjs'
-import {features,topics,replyText,wrongText,momentText,faceThread,firstRead} from './words.mjs'
+import {features,spheres,topics,replyText,wrongText,momentText,faceThread,firstRead} from './words.mjs'
 const W=432,H=660,scale=2.5
 const titles=['Your eyes','Your nose','Your lips','Your jaw','The first minute','When nobody’s looking','The face you put on','Seen and not said','Choosing and holding on','Relationships','Home and family','Your working life','Money habits','A turning point','One decision, two prices','Seven days of small moves','A letter for you']
 // Which features each of the later chapters is about. The head beside it turns a little
 // further with every chapter, from one side to the other.
-const shown={4:[0,2],5:[0],6:[2],7:[0,2],8:[1,3],9:[2],10:[3],11:[1],12:[1,3],13:[0,1,2,3],14:[1],15:[3],16:[0,1,2,3]}
+const shown={4:[0,2],5:[0],6:[2],7:[0,2],8:[1,3],9:[0],10:[3],11:[2],12:[1],13:[0,1,2,3],14:[1],15:[3],16:[0,1,2,3]}
 const turned=i=>-.62+(i-4)*.103
 const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c}
 // The mask of dots, small enough for a card in My Vespera on this device.
@@ -111,7 +111,7 @@ export async function drawFaceBook({face,points,geo,facts,chapters,pages,notify=
  maps.forEach((m,z)=>{
   const y=150+112*z
   drawSeal(g,m.number,66,y+36,32,gold)
-  text(features[z].toUpperCase()+'   ·   '+m.number+' OF 36'+(z===loud?'   ·   YOUR SECRET SIGN':''),114,y+14,10,'O',gold);text(m.symbol,114,y+40,25,'P')
+  text(features[z].toUpperCase()+'   ·   '+spheres[z].toUpperCase()+(z===loud?'   ·   YOUR SECRET SIGN':''),114,y+14,10,'O',gold);text(m.symbol,114,y+40,25,'P')
   paragraph(m.theme+'. '+chapters[z].opening.text,y+61,y+94,12.5,'O',ink,114,284)
   if(z<3)rule(34,y+103,398,y+103)
  })

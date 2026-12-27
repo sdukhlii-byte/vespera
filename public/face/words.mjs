@@ -10,6 +10,12 @@ export const moments=[
 ]
 export const replies=['I move before I’m ready','I wait for a clear sign','I ask someone I trust']
 export const features=['Eyes','Nose','Lips','Jaw']
+// Each feature has a sign and each sign one part of life: the promise of the ads, the price
+// page and the book. Mian Xiang reads love at the eyes and money in the nose. Work and home
+// for the lips and the jaw are our own choice, so no text may call them ancient.
+export const spheres=['Love','Money','Work','Home']
+// What the chapter about each part opens, kept in step with its plot in face.mjs.
+export const promises=['How people learn what you need, and what you never tell them.','What you buy to feel ready, and what it really costs you.','What you’re known for, and what you’d rather be known for.','The seat you always take, and what happens when you don’t.']
 // The gap the whole reading is about: what people take from this face, and what is behind it.
 export const wrongs=['They think I’m cold','They think I’m fine','They think I’m sure of myself','They think I’ll say yes']
 export const headlines=[
@@ -79,14 +85,12 @@ const readings=[
  ['Whose words do you hear when you start to explain your choice?','The advice that ends a family discussion might leave your own question wide open.','If everyone promised to support either choice, whose opinion would you still want to hear?'],
  ['You wrote that in a few words. What did you leave out?','If a friend sent you that sentence, what would you ask first?','You didn’t pick from a list. You already had a name for this.']
 ]
-const teasers=['A text that turns “soon” into a plan','How to ask them to take the lead','A way back into the conversation','Words for a conversation about your role','The question to put first in your request','What to ask someone already doing the job','How to explain a change of plans','A sentence to make the first step smaller','How to keep the final choice yours','Words for the thing you named yourself']
 export function preview(values,moment,reply){
  const [gap,,tilt]=signature(values),insight=readings[moment][tilt]
  return {
   symbol:lineMap(values,0),
   observation:['Your outer eye corners dip slightly','Your eye corners sit nearly level','Your outer eye corners lift slightly'][tilt]+', and the space between your eyes is '+['narrower than','about','wider than'][gap]+' one eye width in this photo.',
   insight,
-  turn:insight.endsWith('?')?['Before you act, say out loud which answer you’re hoping for.','Pick one sign you could check today.','Answer in your own words before you ask a friend.','Answer it the way you’d actually say it.'][reply]:['Before you act, say out loud which answer you’re hoping for.','What would count as a clear enough answer to stop waiting?','What would you say to a friend in exactly your position?','What would make this week feel different from the last one?'][reply],
-  rows:['What they see before you speak','The choice you keep circling',teasers[moment],'The yes you’d like to take back']
+  turn:insight.endsWith('?')?['Before you act, say out loud which answer you’re hoping for.','Pick one sign you could check today.','Answer in your own words before you ask a friend.','Answer it the way you’d actually say it.'][reply]:['Before you act, say out loud which answer you’re hoping for.','What would count as a clear enough answer to stop waiting?','What would you say to a friend in exactly your position?','What would make this week feel different from the last one?'][reply]
  }
 }

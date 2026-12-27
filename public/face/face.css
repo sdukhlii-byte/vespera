@@ -250,10 +250,8 @@ body[data-s="start"] #consent-panel{position:relative;z-index:120}
 .asking .chapter,.asking .caption,.asking .filmFoot>.overline,.asking .controls,.asking .skip{display:none}
 .asking .shade{background:linear-gradient(#0b0615ab,transparent 20%,transparent 36%,#0c0815e8 58%,#0c0815)}
 .asking .timeline{pointer-events:none}
-.loud.sealed{justify-content:center;margin-top:14px}.loud.sealed p{filter:blur(8px);user-select:none;margin:2px 0 0}.loud.sealed svg.lock{color:#ffcf9e;width:26px}
 .more{margin:26px 0 0}
 @media(max-height:700px){#film .ask .choice{padding:9px 12px;margin-top:6px}.ask h2{font-size:26px;margin:2px 0 6px}}
-.loud.sealed{width:100%;padding:14px 18px;gap:18px}.loud.sealed>svg:first-child{width:26px}.loud.sealed .eyebrow,.loud.sealed p{white-space:nowrap}
 main[data-s="price"] h2+.loud{margin-top:16px}
 #stamp:empty{display:none}
 p,small{text-wrap:pretty}
@@ -326,7 +324,7 @@ main[data-s="price"] .method h2{font-size:33px;margin:4px 0 14px}main[data-s="pr
  .welcome :is(.read,.talk) p{font-size:18px;margin-bottom:0}
 }
 @media(max-width:340px),(max-height:620px){
- .tags span{display:none}
+ .tags b{display:none}
  .welcome :is(.read,.talk) p{font-size:16px}
  .welcome .read,.welcome .talk div{min-height:0;padding:7px 12px 8px}
  .welcome .talk div{min-height:62px}
@@ -334,3 +332,38 @@ main[data-s="price"] .method h2{font-size:33px;margin:4px 0 14px}main[data-s="pr
  .welcome p{font-size:14px;margin-bottom:10px}
 }
 @media(max-height:530px) and (orientation:landscape){.welcome :is(.read,.talk){display:none}}
+
+/* The four signs: at the end of the film and again on the email screen. */
+.four{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.four>*{display:flex;flex-direction:column;align-items:center;min-width:0;padding:10px 3px 11px;border:1px solid #ffcf9e8c;border-radius:16px;background:linear-gradient(150deg,#ffcca526,#34213699);text-align:center}
+.four svg{width:42px;color:#ffdcb4}
+.four b{font:bold 10px/1.4 ui-monospace,monospace;letter-spacing:1.4px;text-transform:uppercase;color:#ffcf9e;margin-top:6px}
+.four strong{font:400 21px/1.15 P,Georgia,serif;color:#fff4df;margin-top:1px}
+.signs{max-width:460px;margin:12px auto 4px;text-shadow:none}
+.signs .four>div{opacity:.22;transition:opacity .3s,background .2s,border-color .2s}
+.signs .four>div.on{opacity:1}
+.signs .four>div.now{border-color:#ffe6c0;background:#8a5360}
+.four button{width:auto;min-height:0;margin:0;color:inherit;transition:border-color .2s,background .2s}
+.four button b,.four button strong{display:block}
+.four button[aria-pressed=true]{border-color:#ffe6c0;background:#8a5360;box-shadow:0 0 18px #ffbf8640}
+#film.ending .chapter{font-size:clamp(30px,5.2vh,52px)}
+.sealed{width:100%}
+body[data-s="mail"] .sealed p{margin:0;padding:12px 0 14px;font-size:16px;line-height:1.4;color:#eadde1}
+#film.ending :is(.overline,.controls){display:none}
+#film.ending .filmFoot{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+@media(max-width:740px) and (max-height:700px){main[data-s="mail"] figure{display:none}}
+@media(max-width:740px){.sealed p{text-align:center;text-wrap:balance}}
+@media(max-width:340px){.four{gap:5px}.four svg{width:34px}.four strong{font-size:18px}body[data-s="mail"] .four svg{display:none}.four b{letter-spacing:.8px}}
+@media(max-height:600px){.signs{margin:6px auto 0}.four>*{padding:6px 3px}.signs svg{width:30px}}
+@media(max-height:480px){.signs .four svg{display:none}}
+
+/* The price: one sign for each part of life. */
+.spheres{margin:22px 0 0;padding-bottom:3px}
+main[data-s="price"] .spheres h2{font-size:33px;margin:0 0 12px}main[data-s="price"] .spheres h2 em{display:block}
+.spheres .row{align-items:flex-start;padding:14px 0}.spheres .row svg:first-child{margin-top:3px}.spheres .row svg.lock{margin-top:14px}
+.spheres strong{display:block;font:400 25px/1.1 P,Georgia,serif;color:#fff4df}
+.spheres i{display:block;font:normal 15px/1.42 O,system-ui,sans-serif;color:#e4d5da;margin-top:5px}
+.spheres .mine{border:1px solid #ffcf9e;border-radius:16px;background:#ffcf9e14;padding:14px 12px;margin:0 -8px;width:auto}
+.spheres .mine+.row{border-top:0}
+.loud small b{color:#ffcf9e}
+.inside:not(.spheres) .rest{border-top:0;padding-top:0}

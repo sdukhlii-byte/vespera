@@ -3,18 +3,16 @@
 // B: half photo, half scan. The border moves by itself or under a finger.
 import {mesh,measures,region} from './light.mjs'
 import {mask} from './mask.mjs'
-import {lineMap} from './portrait.mjs'
-import {features} from './words.mjs'
+import {features,spheres} from './words.mjs'
 
-const parts=['eyes give','nose gives','lips give','jaw gives']
-const reads=['You see the mood change before anyone says a word.','You decide fast. Then you pretend you’re still thinking.','You say “it’s fine” one second too late.','Your “no” is on your face before you say it.']
+const reads=['You see the mood change before anyone says a word.','You do the math twice, then buy it anyway.','You say “no problem” and count the hours.','You keep the peace, then replay it in the shower.']
 const pairs=[['I’m fine.','Ask me again.'],['No rush.','I decided yesterday.'],['I’m listening.','I left ten minutes ago.'],['It doesn’t matter.','It matters.']]
 const button='<button class="primary" data-act="selfie">Scan my face &nbsp; →</button>'
 const copy={
  a:`<div class="read"><b></b><p></p></div>
-<h1>One selfie. <em>Four signs.</em></h1><p>We scan your eyes, nose, lips and jaw and read each one back to you.</p>${button}`,
+<h1>One selfie. <em>Four signs.</em></h1><p>See what your face says about love, money, work and home.</p>${button}`,
  b:`<div class="talk"><div><b>You say</b><p></p></div><div><b>Your face says</b><p></p></div></div>
-<h1>Your face talks <em>behind your back.</em></h1><p>One selfie becomes a 3D scan. We tell you what everyone else already sees in it.</p>${button}`
+<h1>Your face talks <em>behind your back.</em></h1><p>One selfie, and you’ll hear what it says about love, money, work and home.</p>${button}`
 }
 export const firstHTML=side=>`<section id="film" class="welcome side-${side}" role="dialog" aria-modal="true" aria-label="Welcome to Vespera">
 <canvas id="haze"></canvas><canvas id="lens" role="img" aria-label="A face being scanned"></canvas><div class="shade"></div>
@@ -24,7 +22,7 @@ ${side==='a'?`<div class="tags" aria-hidden="true">${features.map(()=>'<div><b><
 
 const clamp=(t,a=0,b=1)=>Math.max(a,Math.min(b,t)),ease=t=>{t=clamp(t);return t*t*(3-2*t)},mix=(a,b,t)=>a+(b-a)*t
 export function openFirst(side,scan){
- const {face,points,geo}=scan,{source}=face,root=document.querySelector('#film'),q=s=>root.querySelector(s),screen=q('#lens'),ctx=screen.getContext('2d'),pause=q('#pause'),foot=q('.filmFoot')
+ const {face,points}=scan,{source}=face,root=document.querySelector('#film'),q=s=>root.querySelector(s),screen=q('#lens'),ctx=screen.getContext('2d'),pause=q('#pause'),foot=q('.filmFoot')
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  const [mx,my,bw,bh]=region(scan,-1)
  let w,h,top,bottom,k,X,Y,time=0,last=0,raf,paused=false,dead=false
@@ -52,12 +50,11 @@ export function openFirst(side,scan){
 
  // A. Two seconds of light, then each feature in turn. The labels stay around the face.
  const tags=[...root.querySelectorAll('.tags>div')],spots=tags.map(()=>null),sweepFor=2200,readFor=2900,loop=sweepFor+4*readFor
- const names=[0,1,2,3].map(z=>lineMap(geo.values,z).symbol)
  let shown=-1
  function place(){
   tags.forEach((tag,z)=>{
    const [cx,cy,zw]=region(scan,z),left=z%2===0,[ax,ay]=at([cx+(left?-1:1)*zw/2*(z===3?.74:1),cy+(z===3?bh*.3:0)])
-   tag.children[0].textContent=features[z];tag.children[1].textContent=names[z]
+   tag.children[0].textContent=features[z];tag.children[1].textContent=spheres[z]
    const edge=Math.max(10,w/2-bw*k/2-tag.offsetWidth*.86),x=left?edge:w-edge-tag.offsetWidth,y=ay-(left?34:z===3?20:-6)-tag.offsetHeight/2
    tag.style.transform=`translate(${Math.round(x)}px,${Math.round(y)}px)`
    spots[z]=[ax,ay,left?x+tag.offsetWidth:x,y+tag.offsetHeight/2]
@@ -66,7 +63,7 @@ export function openFirst(side,scan){
  function say(z){
   if(shown===z)return
   shown=z;root.dataset.zone=z
-  q('.read b').textContent='What the '+parts[z]+' away';q('.read p').textContent=reads[z]
+  q('.read b').textContent='Your '+features[z]+' on '+spheres[z];q('.read p').textContent=reads[z]
   if(!reduced)q('.read').animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:420,easing:'ease-out'})
  }
  function scanOne(){
