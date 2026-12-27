@@ -403,7 +403,7 @@ main[data-s="price"] :is(.origin,.peek) h2{font-size:31px;margin:6px 0 12px}
 .origin ul{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;list-style:none;margin:18px 0 0;padding:0}
 .origin li{border:1px solid #ffca9d40;border-radius:16px;padding:12px 8px;font:13px/1.35 O,sans-serif;color:#e4d5da;background:linear-gradient(130deg,#ffcca514,#d0a6fb0a)}
 .origin li b{display:block;margin:0 0 5px;font:400 30px/1 P,Georgia,serif;color:#ffcf9e}
-.strip{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -20px;padding:4px 20px 18px;scrollbar-width:none;min-height:min(calc(125vw + 22px),526px)}
+.strip{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -14px;padding:4px 14px 18px;scroll-padding:0 14px;scrollbar-width:none;min-height:min(calc(125vw + 22px),526px)}
 .strip .waiting{margin:auto}
 .fromPage{margin:4px 0 30px;font-size:16px;line-height:1.48;color:#e4d5da}.fromPage b{color:#ffcf9e;font-weight:600}
 .strip::-webkit-scrollbar{display:none}
