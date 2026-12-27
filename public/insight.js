@@ -244,10 +244,13 @@ function freeReading(box) {
       const pdf = await drawBook(null, (n) => (button.textContent = "Page " + n + "…"));
       const a = document.createElement("a");
       a.href = URL.createObjectURL(pdf);
-      a.download = "Vespera-Reading.pdf";
       a.className = "link pdfReady";
       a.textContent = "Download your PDF";
-      button.replaceWith(a);
+      const note = document.createElement("p");
+      note.className = "fine";
+      note.setAttribute("role", "status");
+      Reading.saver(a, pdf, "Vespera-Reading.pdf", note);
+      button.replaceWith(a, note);
     } catch {
       button.disabled = false;
       button.textContent = "The PDF didn’t come together. Try again";

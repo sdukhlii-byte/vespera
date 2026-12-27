@@ -128,12 +128,12 @@ export async function drawFaceBook({face,points,geo,facts,chapters,pages,notify=
  }else paragraph('Every shape here follows your own photo. The page stays on your device.',545,598,13)
  await finish()
 
- page(4);text('The moment you picked',32,108,36,'P')
+ page(4);const own=facts.moment===9;text(own?'What’s on your mind':'The moment you picked',32,108,36,'P')
  let y=paragraph('“'+momentText(facts)+'”',172,270,30,'P',gold)
  if(facts.wrong!==undefined){text('WHAT PEOPLE GET WRONG',34,y+14,10,'O',gold);y=paragraph(wrongText(facts)+'.',y+40,y+80,20,'P')-6}
  text('WHEN YOU’RE UNSURE',34,y+24,10,'O',gold);y=paragraph(replyText(facts)+'.',y+50,y+90,20,'P')
- y=paragraph('Everything in this book starts here. Write it down the way it happened, before the book gets a say.',y+28,y+80,14.5)
- ;['Who was there?','What did you want to happen?','What did you do instead?'].forEach((q,i)=>{const from=Math.max(y+26,390),at=from+Math.min(72,(560-from)/2)*i;text(q,34,at,15,'P');rule(34,at+34,398,at+34)})
+ y=paragraph(own?'Everything in this book starts here. Add a few words of your own, before the book gets a say.':'Everything in this book starts here. Write it down the way it happened, before the book gets a say.',y+28,y+80,14.5)
+ ;(own?['Who else is part of it?','What do you want to happen?','What have you done about it so far?']:['Who was there?','What did you want to happen?','What did you do instead?']).forEach((q,i)=>{const from=Math.max(y+26,390),at=from+Math.min(72,(560-from)/2)*i;text(q,34,at,15,'P');rule(34,at+34,398,at+34)})
  await finish()
 
  for(const [i,chapter] of chapters.entries()){
