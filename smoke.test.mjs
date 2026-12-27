@@ -760,6 +760,27 @@ test('Test visits leave the funnel once',async()=>{
  assert.equal(left('visits'),'direct:1,facebook:3,fb-palm-dark:2')
 })
 
+test('Face test visits leave the funnel once, palm stays',async()=>{
+ const {funnel}=await import('./funnel.mjs'),{DatabaseSync}=await import('node:sqlite')
+ const dir=mkdtempSync(join(tmpdir(),'vespera-')),file=join(dir,'funnel.sqlite')
+ const open=fn=>{const db=new DatabaseSync(file);try{return fn(db)}finally{db.close()}}
+ const put=(db,table,...row)=>db.prepare(`INSERT INTO ${table} VALUES (?,?,?,?)`).run('2026-12-27',...row)
+ const left=table=>open(db=>db.prepare(`SELECT source,screen,n FROM ${table} ORDER BY source,screen`).all().map(r=>Object.values(r).join(':')).join())
+ // The live database: the first cleaning is done, palm visits come from ads, face visits are ours.
+ open(db=>{
+  for(const table of ['visits','visits_tests'])db.exec(`CREATE TABLE ${table}(day TEXT,source TEXT,screen TEXT,n INTEGER NOT NULL,PRIMARY KEY(day,source,screen)) WITHOUT ROWID`)
+  db.exec('PRAGMA user_version=1')
+  put(db,'visits_tests','direct','f-start',2)
+  for(const row of [['fb','s1~a',5],['fb','form',2],['direct','f-start',3],['direct','f-start~a',1],['direct','f-price',2]])put(db,'visits',...row)
+ })
+ funnel({DATA_DIR:dir})
+ assert.equal(left('visits'),'fb:form:2,fb:s1~a:5')
+ assert.equal(left('visits_tests'),'direct:f-price:2,direct:f-start:5,direct:f-start~a:1')
+ open(db=>put(db,'visits','fb','f-start~b',1))
+ funnel({DATA_DIR:dir})
+ assert.equal(left('visits'),'fb:f-start~b:1,fb:form:2,fb:s1~a:5')
+})
+
 test('A paid book survives an empty OpenAI balance and a buyer who left',async t=>{
  const sha=v=>pixelHash('sha256').update(v).digest('hex'),realNow=Date.now,minute=60000
  let shift=0
