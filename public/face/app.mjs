@@ -1,5 +1,6 @@
 import {cinematic,filmHTML,fourSigns} from './cinema.mjs'
 import {firstHTML,openFirst} from './first.mjs'
+import {offerPage} from './offer.mjs'
 import {signature,lineMap,loudest,gauges,plain} from './portrait.mjs'
 import {measure,mouthRest} from './measure.mjs'
 import {bust,portrait} from './light.mjs'
@@ -256,21 +257,24 @@ async function offer(){
  const [seen,taken,tip]=wrong===null?[]:firstRead(wrong,mouth),lead=[loud.zone,...[0,1,2,3].filter(i=>i!==loud.zone)]
  const answer=guess===null?'Your secret sign':guess===loud.zone?'You guessed it: '+spheres[guess]:`You said ${spheres[guess].toLowerCase()}. It’s ${spheres[loud.zone].toLowerCase()}`
  spin();stamp.textContent=''
- const shell=body=>`${tag('The first page of your reading')}<h2>${headlines[wrong]||'Your face speaks first. <em>Here’s how to use it.</em>'}</h2>
- ${seen?`<div class="firstRead">${tag('Try this one today')}<p>${seen}</p><em>${taken}</em><strong>${tip}</strong></div>`:''}
- <section class="inside spheres"><h2>What your face says. <em>What to do about it.</em></h2>${lead.map(i=>{const m=lineMap(geo.values,i),mine=i===loud.zone;return `<div class="row${mine?' mine':''}">${seal(m.number)}<span>${mine?tag(answer):''}<small>${features[i]} · ${m.symbol}</small><strong>${spheres[i]}</strong><i>${plain(m)}</i><em>${lock}<span><b>You’ll get</b> ${promises[i]}</span></em></span></div>`}).join('')}</section>
- <section id="plans"><div class="planCard"><h3>Everything that opens <em>for ${price.first}</em></h3>
- <ul class="opens"><li><b>What to do in love, money, work and at home.</b> For each one: the sentence to say, what to do with your face, what to lean on and what to drop. All in your 40-page book, and the PDF is yours to keep.</li>
- <li><b>One page for the hard moments.</b> Your four sentences on a single page. Open it before a date, an interview or a talk you’ve been putting off.</li>
- <li><b>A plan for your next seven days.</b> One small step a day, starting with what you said is on your mind: “${safe(momentText(mine))}”.</li>
- <li class="big"><b>My Vespera, your own platform.</b> Every reading in one library, your daily practice, and a new one each Monday. Open it on any device.</li>
- <li><b>A new 40-page reading with every renewal.</b> Scan your face again, or your palm, and get a fresh book.</li></ul>
+ const page=offerPage(new URLSearchParams(location.search).get('offer')==='b'?'b':'a',{values:geo.values,age:+new URLSearchParams(location.search).get('age')||29,moment:safe(momentText(mine))})
+ const figure=$('figure');figure.classList.add('sold');figure.classList.toggle('pair',page.tags.length===2)
+ figure.insertAdjacentHTML('afterbegin',`<h2 class="offerTitle">${page.title}</h2>`)
+ figure.insertAdjacentHTML('beforeend',page.tags.map(([k,a,b])=>`<div class="tag tag-${k}"><b>${a}</b> ${b}</div>`).join(''))
+ if(page.tags.length===2){
+  // A face type, not a real person: the outline only, too soft to recognize.
+  const other=document.createElement('canvas');other.width=500;other.height=520;other.className='other';c.after(other)
+  bust(other.getContext('2d'),scene(),{x:60,y:30,w:380,h:460,angle:-.3,t:.35,still:true,orbits:false,fill:.9})
+ }
+ const shell=body=>`${page.intro}<section class="asks">${page.rows}</section>
+ <section id="plans"><div class="planCard"><h3>Open all of it <em>for ${price.first}</em></h3>
+ <ul class="opens"><li><b>Your 40-page reading.</b> Love, money, work, home and the years ahead, written for your face. The PDF is yours to keep.</li>
+ <li><b>What to say and do.</b> Exact words for a date, an interview and a hard talk.</li>
+ <li class="big"><b>My Vespera.</b> Your library on any device, a new practice every Monday and a fresh reading with each renewal.</li></ul>
  ${body}</div></section>
  <section class="method">${tag('How we read you')}<h2>Measured first. <em>Then read.</em></h2>
  <ul>${gauges(geo.values).map(g=>`<li><span>${g.label}</span><b>${g.value}</b><i><u style="left:${(g.at*100).toFixed(1)}%"></u></i></li>`).join('')}</ul>
  <p>These are your real numbers: ${points.length} points on your photo, 12 proportions between them. We read them with Mian Xiang, the Chinese art of face reading. It’s more than 2,000 years old, and it compares the space between the eyes with the width of one eye. So do we.</p></section>
- <div class="more">${html}<div class="runs">${tag('The sentence your book is built on')}<p>${faceThread(mine)}</p></div></div>
- <section class="inside">${tag('Also in your 40 pages')}<p class="rest">${[...points.length===68?[]:['Your face in 3D'],'The first minute','When nobody’s looking','The face you put on','Seen and not said','A turning point','One decision, two prices','A letter for you'].map(v=>`<span>${v}</span>`).join('')}</p></section>
  <section class="answers"><h2>Good questions</h2>
  <details><summary>Is this real?</summary>The first glance is. In a 2006 Princeton study, a tenth of a second was enough for people to judge a face. The reading comes from Mian Xiang, an old Chinese tradition that looks for love at the corners of the eyes and money in the nose. It won’t tell you who you are. It gives you things to try, and within a week you’ll know which ones work.</details>
  <details><summary>How do you find my secret sign?</summary>Each feature carries one of nine signs, and each sign speaks for one part of your life. Your secret sign belongs to the feature that stands out most, the one with the proportion furthest from the middle of our scale. It says nothing about looks.</details>
@@ -286,13 +290,13 @@ async function offer(){
  if(notice){$('#saleError')?.append(notice);notice=''}
  if(!live)return
  // Outside the article: a moving parent would carry a fixed bar along.
- document.body.insertAdjacentHTML('beforeend',`<div class="purchase" hidden>${btn('Show me what to do · '+price.first,'plans')}<small>${price.first} for 7 days, then ${price.then} every ${price.every} until you cancel.</small></div>`)
+ document.body.insertAdjacentHTML('beforeend',`<div class="purchase" hidden>${btn(page.button+' · '+price.first,'plans')}<small>${price.first} for 7 days, then ${price.then} every ${price.every} until you cancel.</small></div>`)
  const form=$('#plans'),bar=$('.purchase'),sync=()=>{const r=form.getBoundingClientRect();bar.hidden=r.bottom>0&&r.top<innerHeight*.8}
  addEventListener('scroll',sync,{passive:true})
  const stop=mountPayment({facts:mine,copy:quality=>({image:face.source.toDataURL('image/jpeg',quality),marks:face.marks,moment:n,reply,wrong,own:ownWords(),email}),
   started:()=>track('InitiateCheckout',{value:1,currency:'USD',content_ids:['vespera-face'],content_type:'product'}),
   paid:key=>{order=key;go('open')}})
- closePay=()=>{removeEventListener('scroll',sync);bar.remove();stop()}
+ closePay=()=>{removeEventListener('scroll',sync);bar.remove();stop();figure.classList.remove('sold','pair');figure.querySelectorAll('.offerTitle,.tag,.other').forEach(e=>e.remove())}
  sync()
 }
 let order=null,notice=''

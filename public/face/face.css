@@ -376,3 +376,25 @@ main[data-s="price"] .spheres h2{font-size:33px;margin:0 0 12px}main[data-s="pri
 main[data-s="price"] h2+.firstRead{margin-top:14px}
 main[data-s="price"] .spheres h2{font-size:29px;padding-top:4px}
 .firstRead strong{display:block;margin-top:12px;padding:13px 15px;border-left:2px solid #ffcf9e;border-radius:0 14px 14px 0;background:#ffcf9e14;font:500 16px/1.48 O,system-ui,sans-serif;color:#fff4df}
+/* The offer: a title over the face, answers pinned to it, questions below. */
+main[data-s="price"] figure.sold{width:min(78vw,38svh);position:relative;margin-top:92px;top:auto}
+.offerTitle{position:absolute;left:50%;top:-88px;transform:translateX(-50%);width:min(92vw,400px);text-align:center;font-size:35px!important;line-height:1.04;margin:0}
+.offerTitle em{display:block}
+.tag{position:absolute;z-index:2;padding:8px 13px;border-radius:14px;font:600 14.5px/1.2 O,system-ui,sans-serif;color:#2a1827;background:#ffe3c2;box-shadow:0 8px 22px #0007;white-space:nowrap}
+.tag b{font-weight:600}
+.tag-love{left:-7%;top:20%;transform:rotate(-5deg);background:#f7c3c0}.tag-turn{right:-9%;top:34%;transform:rotate(3deg);background:#d8cdf6}
+.tag-money{left:-9%;bottom:23%;transform:rotate(3deg);background:#ffe0a8}.tag-work{right:-6%;bottom:9%;transform:rotate(-4deg);background:#cfe6d6}
+.asks{text-align:left;margin:14px 0 26px}main[data-s="price"] .asks h2{font-size:31px;text-align:center;margin:0 0 14px}
+.ask1{border:1px solid #ffca9d40;border-radius:20px;background:linear-gradient(130deg,#ffcca514,#d0a6fb0a);padding:15px 16px 14px;margin:0 0 10px}
+.ask1 small{display:block;margin:0;color:#ffcf9e;font:600 11.5px/1 O,sans-serif;letter-spacing:.14em;text-transform:uppercase}
+.ask1 strong{display:block;font:400 26px/1.12 P,Georgia,serif;color:#fff4df;margin:8px 0 6px}
+.ask1 p{margin:0;font-size:15px;line-height:1.42;color:#e4d5da}
+.ask1 em{display:flex;gap:9px;margin-top:10px;padding-top:10px;border-top:1px solid #ffffff1a;font:500 15px/1.38 O,sans-serif;color:#ffdcb4}
+.ask1 em svg{width:16px;flex:none;margin-top:2px;color:#ffcf9e}
+.lead{font:22px/1.28 P,Georgia,serif!important;color:#fff4df;text-align:center;margin:4px 0 20px}
+main[data-s="price"] figure.pair{display:flex;gap:4%;width:min(92vw,400px);margin-top:104px}
+.pair canvas{width:48%!important;height:auto;border-radius:50%;border:1px solid #ffcf9e66}
+.pair .other{filter:blur(7px) saturate(1.2);transform:scaleX(-.92);background:radial-gradient(#4a2e45,#150d1d)}
+.pair .tag{bottom:-12px;top:auto;transform:none}.tag-you{left:13%;background:#ffe3c2}.tag-match{right:10%;background:#f7c3c0}
+.pair:after{content:'?';position:absolute;right:21%;top:28%;font:64px/1 P,Georgia,serif;color:#fff4df;text-shadow:0 2px 14px #000}
+.pair+article .lead{margin-top:26px}
