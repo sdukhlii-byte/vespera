@@ -20,11 +20,14 @@ let busy=false,epoch=0,frame,endFilm,closePay,replayTo='',choosing=false,enter=a
 const count=s=>window.countScreen?.('f-'+s)
 // Split test of the first screen: half of the visitors see A, half B, and a browser keeps its
 // side. ?first=a or ?first=b shows one of them. Members are not in the test.
+// Paused on 27 Dec 2026: everyone opens on A, and these visits carry no side, so the numbers
+// of the test stay as they were. A visit back from the bank keeps its side.
+const testRunning=false
 if(!again){
  const store='vespera.face.first.v1',is=v=>/^[ab]$/.test(v||'')
  let side=query.get('first')
- if(!is(side))try{side=localStorage.getItem(store)}catch{}
- if(!is(side)&&!backFromWhop)side=crypto.getRandomValues(new Uint8Array(1))[0]&1?'b':'a'
+ if(!is(side)&&(testRunning||backFromWhop))try{side=localStorage.getItem(store)}catch{}
+ if(!is(side)&&testRunning&&!backFromWhop)side=crypto.getRandomValues(new Uint8Array(1))[0]&1?'b':'a'
  if(is(side)){window.firstScreen=side;try{localStorage.setItem(store,side)}catch{}}
 }
 const once=new Set(),track=(name,params)=>{if(once.has(name))return;once.add(name);window.metaEvent?.(name,params)}
