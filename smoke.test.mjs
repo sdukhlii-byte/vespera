@@ -899,7 +899,7 @@ test('Face facts hold categories and answers, nothing else',async()=>{
  assert.equal(validFacts(faceFacts),true)
  // An order paid before the fourth question still opens.
  const {wrong,mouth,loud,...old}=faceFacts;assert.equal(validFacts({...old,wrong,mouth}),true);assert.equal(validFacts(old),true);assert.equal(validFacts({...old,wrong}),false)
- for(const bad of [{photo:'x'},{values:[1.1]},{moment:9},{reply:-1},{shape:shape.slice(1)},{shape:[...shape.slice(1),3]},{practice:false},{kind:'palm'},{shape:shape.map(String)},{wrong:4},{mouth:3},{mouth:undefined},{loud:4},{loud:undefined}])
+ for(const bad of [{photo:'x'},{values:[1.1]},{moment:9},{reply:-1},{shape:shape.slice(1)},{shape:[...shape.slice(1),3]},{practice:false},{kind:'palm'},{shape:shape.map(String)},{wrong:4},{mouth:3},{mouth:undefined},{loud:4},{loud:undefined},{age:17},{age:100},{age:'29'},{age:undefined}])
   assert.ok(!validFacts({...faceFacts,...bad}),JSON.stringify(bad))
 })
 test('A reader can answer in their own words, and only with clean text',async()=>{
@@ -923,19 +923,19 @@ test('Every moment has its own thread, headline and texts, and paid pages never 
    for(const tilt of [-5,0,5]){const p=w.preview([1,.3,tilt,1,.7,.3,1.5,.3,1,.8,.4,.4],moment,reply);free.push(p.insight);assert.ok(p.observation&&p.turn)}
   }
  }
- const reads=w.wrongs.flatMap((_,i)=>[0,1,2].map(m=>w.firstRead(i,m)[1]));assert.equal(w.headlines.length,w.wrongs.length+1);assert.equal(new Set(reads).size,12)
+ const reads=w.wrongs.flatMap((_,i)=>[0,1,2].map(m=>w.firstRead(i,m)[1]));assert.equal(new Set(reads).size,12)
  assert.equal(new Set(threads).size,40);assert.equal(new Set(scenes).size,40)
  assert.ok(!free.some(v=>scenes.includes(v)))
  const tips=w.wrongs.flatMap((_,i)=>[0,1,2].map(m=>w.firstRead(i,m)[2]))
  assert.equal(new Set(tips).size,12);assert.ok([0,1,2].every(m=>w.firstRead(4,m)[2]))
- assert.ok(w.headlines.every(h=>/Here’s (how|what) to/.test(h)));assert.equal(w.hard.length,4)
+ assert.equal(w.hard.length,4)
 })
 test('A face book is written from categories and answers, and hands its idea to the next reading',async()=>{
  const requests=[]
  const send=async(url,params)=>{
   const request=JSON.parse(params.body);requests.push(request)
   const body='This is a line of plain text that is long enough to pass the check. '.repeat(3)
-  const text=JSON.stringify(Object.fromEntries(request.text.format.schema.required.map(name=>[name,name==='week'?Array(7).fill({title:'One move',step:'Do it.'}):{hook:'About '+name,body:body+'\n\n'+body,turn:'It turns.',action:'Call someone.',question:'What stands out?',...(request.text.format.schema.properties[name].properties?.use?{use:{say:'“I need one evening.”',face:'Wait.',lean:'Ask early.',drop:'The hint.'}}:{})}])))
+  const text=JSON.stringify(Object.fromEntries(request.text.format.schema.required.map(name=>[name,name==='week'?Array(7).fill({title:'One move',step:'Do it.'}):{hook:'About '+name,body:body+'\n\n'+body,turn:'It turns.',action:'Call someone.',question:'What stands out?',...(request.text.format.schema.properties[name].properties?.more?{more:Object.fromEntries(request.text.format.schema.properties[name].properties.more.required.map(k=>[k,'Answer '+k+'.']))}:{}),...(request.text.format.schema.properties[name].properties?.use?{use:{say:'“I need one evening.”',face:'Wait.',lean:'Ask early.',drop:'The hint.'}}:{})}])))
   return Response.json({status:'completed',output:[{content:[{type:'output_text',text}]}]})
  }
  const chapters=await generate(faceFacts,'k',send)
@@ -947,6 +947,17 @@ test('A face book is written from categories and answers, and hands its idea to 
  // The four parts of life each come with something to do. The price page sells exactly these.
  assert.deepEqual(chapters.map((c,i)=>c.use&&i).filter(Boolean),[9,10,11,12]);assert.deepEqual(chapters[11].use,{say:'I need one evening.',face:'Wait.',lean:'Ask early.',drop:'The hint.'})
  assert.match(requests[0].instructions,/WHAT THEY PAID FOR/)
+ assert.ok(!chapters.some(c=>c.more));assert.doesNotMatch(requests[0].instructions,/THE MATCH|your_years/)
+ // With an age the book answers what the price page asks: match, years, money, work.
+ const from=requests.length,aged=await generate({...faceFacts,age:29},'k',send),said=requests[from].instructions
+ assert.deepEqual(aged.map((c,i)=>c.more&&i).filter(Boolean),[8,9,11,12])
+ assert.deepEqual(aged[8].more.map(m=>m.label),['YOUR YEARS NOW, 15 TO 30','WHAT CHANGES AT 31','FINISH BEFORE 31'])
+ assert.deepEqual(aged[9].more.map(m=>m.label),['YOUR BEST MATCH: EARTH','HOW TO SPOT THEM','WHERE IT CAN GO WRONG','THE TYPE THAT WEARS YOU OUT: FIRE'])
+ assert.equal(aged[12].more.length,3);assert.ok(aged[9].use&&aged[11].use&&!aged[8].use)
+ assert.match(said,/THE MATCH/);assert.match(said,/not a forecast/);assert.doesNotMatch(said,/undefined|nose_and_jaw/)
+ assert.equal(JSON.parse(requests[from].input).years.next.ages,'31 to 34')
+ const late=await generate({...faceFacts,age:70},'k',send)
+ assert.deepEqual([late[8].more.map(m=>m.label)[1],late[12].more.length],['FROM HERE ON',2])
  const input=JSON.parse(requests[0].input)
  assert.equal(input.moment,'I keep rereading a message')
  // One sign for each part of life: the promise of the ads, the price page and the book.
@@ -1001,4 +1012,16 @@ test('Each quiz has its own way back from Whop, label for Meta and set of screen
  const app=['app','pay'].map(f=>readFileSync(new URL('./public/face/'+f+'.mjs',import.meta.url),'utf8')).join(''),stats=readFileSync(new URL('./public/funnel.js',import.meta.url),'utf8')
  for(const [,name] of app.matchAll(/count\('([a-z0-9]+)'\)/g))assert.ok(screens.includes('f-'+name),name)
  for(const name of screens.filter(s=>s.startsWith('f-')))assert.ok(stats.includes("'"+name+"'"),name)
+})
+
+test('The price page asks five questions, or six when the secret sign is home, and never leaves a gap',async()=>{
+ const {offer}=await import('./public/face/offer.mjs'),{faceType,feeds,drains,natures,years,stages}=await import('./public/face/fate.mjs')
+ const values=[1,.3,0,1,.7,.3,1.5,.3,1,.8,.4,.4]
+ for(let age=18;age<100;age++)for(let loud=0;loud<4;loud++)for(const guess of [null,0,3]){
+  const page=offer({values,age,moment:'“Me” & you',loud,guess})
+  assert.doesNotMatch(page.rows+page.tags.join(),/undefined|NaN|<b>/);assert.equal(page.rows.match(/class="answer/g).length,loud===3?6:5)
+  assert.equal(page.rows.match(/Your secret sign|your secret sign/g).length,1);assert.equal(page.tags.length,4)
+ }
+ for(const type of Object.keys(natures)){assert.ok(natures[feeds[type]]&&natures[drains[type]]);assert.notEqual(feeds[type],drains[type])}
+ assert.ok(natures[faceType(values)]);assert.ok(stages.slice(1).every((s,i)=>s.from===stages[i].to+1));assert.equal(years(99).next,undefined);assert.equal(years(30).next.from,31)
 })

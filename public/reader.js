@@ -22,7 +22,9 @@ function pdfImages(pages,w,h){
 const Reading=(()=>{
  const titles=['Heart line','Head line','Life line','Fate line','Sun','Moon','Rising sign','Heart and head','Life and fate','Relationships','Home','Career','Money habits','Turning point','A dilemma','Your practice','A letter for you']
  const faceTitles=['Eyes','Nose','Lips','Jaw','The first minute','When nobody’s looking','The face you put on','Seen and not said','Choosing and holding on','Relationships','Home','Work','Money habits','Turning point','One decision, two prices','Your practice','A letter for you']
- const names=facts=>facts?.kind==='face'?faceTitles:titles
+ // Books with an age have their match and their years in place of two older chapters.
+ const fateTitles=faceTitles.map((t,i)=>({8:'Your years',9:'Your match',11:'Work that fits',12:'Your money'})[i]||t)
+ const names=facts=>facts?.kind==='face'?facts.age?fateTitles:faceTitles:titles
  function store(id,record){
   return new Promise((resolve,reject)=>{
    const request=indexedDB.open('vespera-pages',1)
@@ -122,6 +124,7 @@ const Reading=(()=>{
    return Array.from(new Uint32Array(bytes,start,count),n=>{const page=new Uint8Array(bytes,pos,n);pos+=n;return page})
   }catch{return null}
  }
+ // more: short answers under their own labels, see outline in face.mjs.
  // What to do in one situation: words, face, strength, habit. Only four face chapters have it.
  const useful=c=>c.use?[['SAY THIS','“'+c.use.say+'”'],['WITH YOUR FACE',c.use.face],['LEAN ON',c.use.lean],['DROP',c.use.drop]].map(([label,text])=>({label,text})):[]
  // A chapter as labelled passages. Books written before the 40-page edition have only a text and a question.
@@ -131,7 +134,7 @@ const Reading=(()=>{
   const body=c.body.split('\n').filter(Boolean)
   return [
    [line?{hook:line[0]}:c.hook&&{hook:c.hook},line&&{text:line[1]},...body.map(text=>({text}))],
-   [line&&{hook:c.hook},c.turn&&{label:i===13?'THE MOMENT IT TURNS':i===16?'ONE MORE THING':'WHERE IT TURNS',text:c.turn},...useful(c),c.action&&{label:'TRY THIS WEEK',text:c.action},{label:'ASK YOURSELF',text:c.question}]
+   [line&&{hook:c.hook},c.turn&&{label:i===13?'THE MOMENT IT TURNS':i===16?'ONE MORE THING':'WHERE IT TURNS',text:c.turn},...(c.more||[]),...useful(c),c.action&&{label:'TRY THIS WEEK',text:c.action},{label:'ASK YOURSELF',text:c.question}]
   ].map(half=>half.filter(Boolean))
  }
  function write(box,list){

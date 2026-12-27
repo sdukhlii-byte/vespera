@@ -1,12 +1,13 @@
 import {cinematic,filmHTML,fourSigns} from './cinema.mjs'
 import {firstHTML,openFirst} from './first.mjs'
-import {signature,lineMap,loudest,gauges,plain} from './portrait.mjs'
+import {offer as offerPage} from './offer.mjs'
+import {validAge} from './fate.mjs'
+import {signature,loudest,gauges} from './portrait.mjs'
 import {measure,mouthRest} from './measure.mjs'
 import {bust,portrait} from './light.mjs'
-import {seal} from './symbols.mjs'
 import {sampleMarks} from './sample.mjs'
 import {find,joints,prepare} from './engine.mjs'
-import {topics,behind,moments,replies,features,spheres,promises,wrongs,momentText,cleanOwn,heavy,safe,faceThread,headlines,firstRead,preview} from './words.mjs'
+import {topics,behind,moments,replies,wrongs,momentText,cleanOwn,heavy,safe,preview} from './words.mjs'
 import {price,planHTML,mountPayment,findOrder,claimPurchase,readClaim,writeClaim,readOrders,readCopy,dropCopy,forgetAll} from './pay.mjs'
 import {drawFaceBook,facePicture} from './book.mjs'
 
@@ -14,7 +15,7 @@ const {accessFromLink,query,backFromWhop}=window.faceEntry
 const $=q=>document.querySelector(q),main=$('main'),view=$('article'),c=$('figure canvas'),x=c.getContext('2d'),stamp=$('#stamp'),file=$('#file')
 const again=query.has('again')||!!accessFromLink // A member here for the next reading. No price.
 const still=matchMedia('(prefers-reduced-motion: reduce)')
-let screen='',face,points=[],geo,sample=true,topic=0,moment=null,reply=null,wrong=null,own={},mouth=1,guess=null,email='',mailed=false
+let screen='',face,points=[],geo,sample=true,topic=0,moment=null,reply=null,wrong=null,age=null,own={},mouth=1,guess=null,email='',mailed=false
 let busy=false,epoch=0,frame,endFilm,closePay,replayTo='',choosing=false,enter=accessFromLink||''
 const count=s=>window.countScreen?.('f-'+s)
 // Split test of the first screen: half of the visitors see A, half B, and a browser keeps its
@@ -35,7 +36,7 @@ const ownWords=()=>({...situation()===9&&{moment:own.moment},...reply===3&&{repl
 // topic and moment are the taps on screen (0 to 2 each). Books and texts use one number, 0 to 8.
 const situation=()=>topic*3+moment
 // A reading bought before the question about what people get wrong has no wrong and no mouth.
-const facts=()=>({kind:'face',moment:situation(),reply,shape:signature(geo.values),loud:loudest(geo.values).zone,practice:true,...wrong!==null&&{wrong,mouth},...Object.keys(ownWords()).length&&{own:ownWords()}})
+const facts=()=>({kind:'face',moment:situation(),reply,shape:signature(geo.values),loud:loudest(geo.values).zone,practice:true,...wrong!==null&&{wrong,mouth},...age!==null&&{age},...Object.keys(ownWords()).length&&{own:ownWords()}})
 const policies='<div class="policies"><a href="/">Home</a><a href="#cookie-settings" data-cookies>Cookies</a><a href="/member.html">My Vespera</a><a href="/privacy.html" target="_blank" rel="noopener">Privacy</a><a href="/terms.html" target="_blank" rel="noopener">Terms & refunds</a></div>'
 
 const available=fetch('/api/config',{signal:AbortSignal.timeout(12000)}).then(r=>r.json()).then(d=>d.available===true,()=>false)
@@ -135,13 +136,14 @@ function film(done,replaying){
 // The questions wait at the end of a scene of the film, only those still without an answer.
 // at counts scenes: 2 is after the turning mask, then after the eyes, the nose and the lips.
 function questions(){
- const sheet=(n,title,list)=>`<div class="overline">Question ${n} of 4</div><h2>${title}</h2><div class="options">`+list.map((v,i)=>`<button class="choice" data-pick="${i}"><b>${'ABCD'[i]}</b>${v}<span>→</span></button>`).join('')+'<button class="choice" data-own><b>✎</b>Something else<span>→</span></button></div>'
+ const sheet=(n,title,list)=>`<div class="overline">Question ${n} of 5</div><h2>${title}</h2><div class="options">`+list.map((v,i)=>`<button class="choice" data-pick="${i}"><b>${'ABCD'[i]}</b>${v}<span>→</span></button>`).join('')+'<button class="choice" data-own><b>✎</b>Something else<span>→</span></button></div>'
  const words=key=>(box,done)=>ownField(box.querySelector('.options'),key,done)
  return [
   wrong===null&&{at:2,shown:()=>count('wrong'),html:()=>sheet(1,'What do people <em>get wrong about you?</em>',wrongs),own:words('wrong'),pick:setWrong},
   moment===null&&{at:3,shown:()=>count('q1'),html:()=>sheet(2,'What’s behind that face <em>right now?</em>',behind),own:words('moment'),pick:setTopic},
   moment===null&&{at:4,skip:()=>moment!==null,shown:()=>count('q2'),html:()=>sheet(3,'Which one <em>is you this week?</em>',moments[topic]),own:words('moment'),pick:setMoment},
-  reply===null&&{at:5,shown:()=>count('q3'),html:()=>sheet(4,'You don’t know what to do. <em>What happens first?</em>',replies),own:words('reply'),pick:setReply}
+  reply===null&&{at:5,shown:()=>count('q3'),html:()=>sheet(4,'You don’t know what to do. <em>What happens first?</em>',replies),own:words('reply'),pick:setReply},
+  age===null&&{at:6,shown:()=>count('age'),html:()=>`<div class="overline">Question 5 of 5</div>${ageHTML}`,ready:ageForm,pick:setAge}
  ].filter(Boolean)
 }
 // An answer is the number of a choice, or the reader's own words.
@@ -149,6 +151,20 @@ const setWrong=v=>{if(typeof v==='string'){own.wrong=v;wrong=4}else wrong=v}
 const setMoment=v=>{if(typeof v==='string'){own.moment=v;topic=3;moment=0}else moment=v}
 const setTopic=v=>{if(typeof v==='string')setMoment(v);else{topic=v;moment=null}}
 const setReply=v=>{if(typeof v==='string'){own.reply=v;reply=3}else reply=v}
+const setAge=v=>{age=v}
+// Face readers go by age, so it is the last thing to know before the result.
+const ageHTML='<h2>How old <em>are you?</em></h2><p class="why">In face reading, every age has its own place on the face.</p><form class="ownForm ageForm" novalidate><input inputmode="numeric" pattern="[0-9]*" maxlength="2" placeholder="Your age" aria-label="Your age" autocomplete="off" enterkeyhint="done"><button class="primary">Show me my reading</button><p class="fine" role="status"></p></form>'
+function ageForm(box,done){
+ const form=box.querySelector('.ageForm'),field=form.querySelector('input')
+ field.oninput=()=>{field.value=field.value.replace(/\D/g,'')}
+ form.onsubmit=e=>{
+  e.preventDefault()
+  const v=+field.value
+  if(validAge(v))return done(v)
+  form.querySelector('.fine').textContent=v>0&&v<18?'Vespera is for adults, 18 and up.':'Type your age, like 34.'
+  field.focus()
+ }
+}
 const hints={wrong:'They think I’m…',moment:'What’s on your mind, in a few words',reply:'What you do first'}
 function ownField(box,key,done){
  box.innerHTML=`<form class="ownForm"><input maxlength="80" placeholder="${hints[key]}" aria-label="${hints[key]}" autocomplete="off" enterkeyhint="done"><button class="primary">That’s it</button></form>`
@@ -167,13 +183,14 @@ function onward(){
  if(wrong===null)return 'wrong'
  if(moment===null)return 'q1'
  if(reply===null)return 'q3'
+ if(age===null)return 'age'
  if(sample)return 'price'
  if(again)return 'open'
  return mailed?'price':'mail'
 }
-const orderOf=['start','selfie','film','wrong','q1','q2','q3','mail','price','open']
+const orderOf=['start','selfie','film','wrong','q1','q2','q3','age','mail','price','open']
 const picks=(list,act)=>'<div class="options">'+list.map((v,i)=>btn(`<b>${'ABCD'[i]}</b>${v}<span>→</span>`,act+i,'choice')).join('')+btn('<b>✎</b>Something else<span>→</span>','own'+act,'choice')+'</div>'
-const bar=(n,label='')=>`<div class="track" role="img" aria-label="Step ${n} of 4"><i style="width:${n*25}%"></i></div>`+(label?tag(label):'')
+const bar=(n,label='')=>`<div class="track" role="img" aria-label="Step ${n} of 5"><i style="width:${n*20}%"></i></div>`+(label?tag(label):'')
 const screens={
  // The picture from the ads, a face under the scan, in one of the two versions of the test.
  start(){
@@ -198,7 +215,8 @@ const screens={
  film(){film(()=>go(replayTo||onward(),true),!!replayTo)},
  q1(){view.innerHTML=bar(2,'Behind the face')+'<h2>What’s behind that face <em>right now?</em></h2>'+picks(behind,'t')+btn('← Back','wrong','link')},
  q2(){view.innerHTML=bar(3,topics[topic])+'<h2>Which one <em>is you this week?</em></h2>'+picks(moments[topic],'m')+btn('← Back','q1','link')},
- q3(){view.innerHTML=bar(4,'Last one, then you’ll see it')+'<h2>You don’t know what to do. <em>What happens first?</em></h2>'+picks(replies,'r')+btn('← Back','q2','link')},
+ q3(){view.innerHTML=bar(4,'Almost there')+'<h2>You don’t know what to do. <em>What happens first?</em></h2>'+picks(replies,'r')+btn('← Back','q2','link')},
+ age(){view.innerHTML=bar(5,'Last one, then you’ll see it')+ageHTML+btn('← Back','q3','link');ageForm(view,v=>{setAge(v);go(onward())})},
  mail(){
   view.innerHTML=`<h2>Which one gives <em>you away?</em></h2>
   <div class="sealed"><p>Tap your guess, then check it.</p>${fourSigns(geo.values,true)}</div>
@@ -252,28 +270,27 @@ function samplePrice(){
  count('sample')
 }
 async function offer(){
- const {html}=firstPage(),mine=facts(),n=mine.moment,loud=loudest(geo.values)
- const [seen,taken,tip]=wrong===null?[]:firstRead(wrong,mouth),lead=[loud.zone,...[0,1,2,3].filter(i=>i!==loud.zone)]
- const answer=guess===null?'Your secret sign':guess===loud.zone?'You guessed it: '+spheres[guess]:`You said ${spheres[guess].toLowerCase()}. It’s ${spheres[loud.zone].toLowerCase()}`
+ const mine=facts(),n=mine.moment,page=offerPage({values:geo.values,age,moment:momentText(mine),loud:mine.loud,guess}),figure=$('figure')
  spin();stamp.textContent=''
- const shell=body=>`${tag('The first page of your reading')}<h2>${headlines[wrong]||'Your face speaks first. <em>Here’s how to use it.</em>'}</h2>
- ${seen?`<div class="firstRead">${tag('Try this one today')}<p>${seen}</p><em>${taken}</em><strong>${tip}</strong></div>`:''}
- <section class="inside spheres"><h2>What your face says. <em>What to do about it.</em></h2>${lead.map(i=>{const m=lineMap(geo.values,i),mine=i===loud.zone;return `<div class="row${mine?' mine':''}">${seal(m.number)}<span>${mine?tag(answer):''}<small>${features[i]} · ${m.symbol}</small><strong>${spheres[i]}</strong><i>${plain(m)}</i><em>${lock}<span><b>You’ll get</b> ${promises[i]}</span></em></span></div>`}).join('')}</section>
- <section id="plans"><div class="planCard"><h3>Everything that opens <em>for ${price.first}</em></h3>
- <ul class="opens"><li><b>What to do in love, money, work and at home.</b> For each one: the sentence to say, what to do with your face, what to lean on and what to drop. All in your 40-page book, and the PDF is yours to keep.</li>
- <li><b>One page for the hard moments.</b> Your four sentences on a single page. Open it before a date, an interview or a talk you’ve been putting off.</li>
- <li><b>A plan for your next seven days.</b> One small step a day, starting with what you said is on your mind: “${safe(momentText(mine))}”.</li>
- <li class="big"><b>My Vespera, your own platform.</b> Every reading in one library, your daily practice, and a new one each Monday. Open it on any device.</li>
- <li><b>A new 40-page reading with every renewal.</b> Scan your face again, or your palm, and get a fresh book.</li></ul>
+ figure.classList.add('sold')
+ figure.insertAdjacentHTML('afterbegin',`<h2 class="offerTitle">${page.title}</h2>`)
+ figure.insertAdjacentHTML('beforeend',page.tags.map(([name,icon,text])=>`<div class="pin pin-${name}"><b>${icon}</b> ${text}</div>`).join(''))
+ // Leaving the page takes the title and the pins off the face, paid or not.
+ const clear=()=>{figure.classList.remove('sold');figure.querySelectorAll('.offerTitle,.pin').forEach(e=>e.remove())}
+ closePay=clear
+ const shell=body=>`<section class="answersFor">${page.rows}</section>
+ <section id="plans"><div class="planCard"><h3>Open all of it <em>for ${price.first}</em></h3>
+ <ul class="opens"><li><b>Your 40-page reading.</b> Love, money, work, home and the years ahead, written for your face. The PDF is yours to keep.</li>
+ <li><b>What to say and do.</b> Exact words for a date, an interview and a hard talk.</li>
+ <li class="big"><b>My Vespera.</b> Your library on any device, a new practice every Monday and a fresh reading with each renewal.</li></ul>
  ${body}</div></section>
  <section class="method">${tag('How we read you')}<h2>Measured first. <em>Then read.</em></h2>
  <ul>${gauges(geo.values).map(g=>`<li><span>${g.label}</span><b>${g.value}</b><i><u style="left:${(g.at*100).toFixed(1)}%"></u></i></li>`).join('')}</ul>
  <p>These are your real numbers: ${points.length} points on your photo, 12 proportions between them. We read them with Mian Xiang, the Chinese art of face reading. It’s more than 2,000 years old, and it compares the space between the eyes with the width of one eye. So do we.</p></section>
- <div class="more">${html}<div class="runs">${tag('The sentence your book is built on')}<p>${faceThread(mine)}</p></div></div>
- <section class="inside">${tag('Also in your 40 pages')}<p class="rest">${[...points.length===68?[]:['Your face in 3D'],'The first minute','When nobody’s looking','The face you put on','Seen and not said','A turning point','One decision, two prices','A letter for you'].map(v=>`<span>${v}</span>`).join('')}</p></section>
  <section class="answers"><h2>Good questions</h2>
  <details><summary>Is this real?</summary>The first glance is. In a 2006 Princeton study, a tenth of a second was enough for people to judge a face. The reading comes from Mian Xiang, an old Chinese tradition that looks for love at the corners of the eyes and money in the nose. It won’t tell you who you are. It gives you things to try, and within a week you’ll know which ones work.</details>
  <details><summary>How do you find my secret sign?</summary>Each feature carries one of nine signs, and each sign speaks for one part of your life. Your secret sign belongs to the feature that stands out most, the one with the proportion furthest from the middle of our scale. It says nothing about looks.</details>
+ <details><summary>How do you know my match and my years?</summary>Your face type comes from how your outline narrows and how long the lower half runs. Chinese face reading sorts faces into five types, and each has one that feeds it and one that wears it out. The ages come from the same tradition: every stretch of life has its place on the face. It shows you what to look at and when, and the rest is up to you.</details>
  <details><summary>How do I open my 40 pages?</summary>They open right after you pay. You also get a key for your other devices. Pages with your portrait stay in this browser, so download the PDF to keep them.</details>
  <details><summary>What do I get after the first week?</summary>My Vespera stays open, with a new practice every Monday. Each renewal adds another 40-page reading. Scan your face again, or your palm, which we read together with your birth chart.</details>
  <details><summary>How do I cancel?</summary>In Whop Orders, before the next renewal. You keep access until the end of the period you paid for, and your PDFs for good. If your wallet says “free trial”, that’s how it labels the first week. Its price is ${price.first}.</details>
@@ -286,13 +303,13 @@ async function offer(){
  if(notice){$('#saleError')?.append(notice);notice=''}
  if(!live)return
  // Outside the article: a moving parent would carry a fixed bar along.
- document.body.insertAdjacentHTML('beforeend',`<div class="purchase" hidden>${btn('Show me what to do · '+price.first,'plans')}<small>${price.first} for 7 days, then ${price.then} every ${price.every} until you cancel.</small></div>`)
+ document.body.insertAdjacentHTML('beforeend',`<div class="purchase" hidden>${btn('Get my answers · '+price.first,'plans')}<small>${price.first} for 7 days, then ${price.then} every ${price.every} until you cancel.</small></div>`)
  const form=$('#plans'),bar=$('.purchase'),sync=()=>{const r=form.getBoundingClientRect();bar.hidden=r.bottom>0&&r.top<innerHeight*.8}
  addEventListener('scroll',sync,{passive:true})
- const stop=mountPayment({facts:mine,copy:quality=>({image:face.source.toDataURL('image/jpeg',quality),marks:face.marks,moment:n,reply,wrong,own:ownWords(),email}),
+ const stop=mountPayment({facts:mine,copy:quality=>({image:face.source.toDataURL('image/jpeg',quality),marks:face.marks,moment:n,reply,wrong,age,own:ownWords(),email}),
   started:()=>track('InitiateCheckout',{value:1,currency:'USD',content_ids:['vespera-face'],content_type:'product'}),
   paid:key=>{order=key;go('open')}})
- closePay=()=>{removeEventListener('scroll',sync);bar.remove();stop()}
+ closePay=()=>{removeEventListener('scroll',sync);bar.remove();stop();clear()}
  sync()
 }
 let order=null,notice=''
@@ -357,16 +374,17 @@ function go(to,replace=false,pop=false){
  closePay?.();closePay=null
  cancelAnimationFrame(frame)
  if(to!=='film')replayTo=''
+ if(to==='price'&&age===null)to='age' // A copy from before this question.
  screen=to
  document.body.dataset.s=main.dataset.s=to
  if(!pop)history[replace?'replaceState':'pushState']({s:to,n:(history.state?.n||0)+(replace?0:1)},'')
- if(['start','selfie','wrong','q1','q2','q3','mail','price'].includes(to)&&!(to==='price'&&sample))count(to)
+ if(['start','selfie','wrong','q1','q2','q3','age','mail','price'].includes(to)&&!(to==='price'&&sample))count(to)
  // Three answers and the visitor's own face. Someone who began with the sample gets here later.
  if(['mail','price'].includes(to)&&!sample&&!backFromWhop)track('QuizComplete')
  stamp.textContent=sample?'Example':''
  // Each question lights another feature.
  if(face&&/^q/.test(to))lit(to[1]-1)
- if(to==='mail')spin()
+ if(to==='mail'||to==='age')spin()
  screens[to]()
  scrollTo(0,0)
  if(!still.matches&&!['start','film'].includes(to)&&!pop)view.animate([{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{duration:300})
@@ -441,7 +459,7 @@ async function restore(id){
  source.getContext('2d').drawImage(img,0,0)
  epoch++
  place(source,copy.marks,await joints(copy.marks.length),false)
- topic=Math.floor(copy.moment/3);moment=copy.moment%3;reply=copy.reply;wrong=copy.wrong??null;own=copy.own||{};email=copy.email||'';mailed=true
+ topic=Math.floor(copy.moment/3);moment=copy.moment%3;reply=copy.reply;wrong=copy.wrong??null;age=copy.age??null;own=copy.own||{};email=copy.email||'';mailed=true
 }
 // Paid, but this browser has no photo: My Vespera opens the reading from the saved answers.
 async function inLibrary(key){
@@ -456,7 +474,7 @@ async function start(){
  if(again)window.skipScreens?.([...orderOf,'photo','badphoto','try','sample','email','book'].map(s=>'f-'+s))
  if(claim?.from&&(backFromWhop||claim.payment))window.visitSource=claim.from
  if(backFromWhop){
-  window.skipScreens?.(['start','selfie','photo','wrong','q1','q2','q3','mail','email','price','plan','form'].map(s=>'f-'+s))
+  window.skipScreens?.(['start','selfie','photo','wrong','q1','q2','q3','age','mail','email','price','plan','form'].map(s=>'f-'+s))
   const id=query.get('vespera_return')||'',outcome=query.get('status'),payment=query.get('payment')||query.get('payment_id')||''
   if(['failed','canceled'].includes(outcome)){
    if(claim?.id===id)writeClaim(null)

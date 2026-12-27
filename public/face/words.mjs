@@ -14,21 +14,10 @@ export const features=['Eyes','Nose','Lips','Jaw']
 // page and the book. Mian Xiang reads love at the eyes and money in the nose. Work and home
 // for the lips and the jaw are our own choice, so no text may call them ancient.
 export const spheres=['Love','Money','Work','Home']
-// What the paid pages add to each part: what to do. Kept in step with `use` in face.mjs.
 // When the sentence of each part is for: page 40 and the four chapters in face.mjs.
 export const hard=['When you need something','At the checkout','In an interview or a meeting','When they ask one more thing']
-export const promises=['one sentence to ask for what you need, and the hint to stop dropping.','a rule for the thing you buy just to feel ready.','what to say in an interview or a meeting, and what to do with your face while you say it.','a short no you don’t have to explain, and the habit to drop first.']
 // The gap the whole reading is about: what people take from this face, and what is behind it.
 export const wrongs=['They think I’m cold','They think I’m fine','They think I’m sure of myself','They think I’ll say yes']
-// The price page answers that gap with what the reader gets. The book keeps this promise in
-// first_minute, so a new headline needs a chapter that delivers it.
-export const headlines=[
- 'They think you’re cold. <em>Here’s how to change that.</em>',
- 'They think you’re fine. <em>Here’s how to say you’re not.</em>',
- 'They think you’re sure. <em>Here’s how to ask anyway.</em>',
- 'They think you’ll say yes. <em>Here’s how to say no.</em>',
- 'They get you wrong. <em>Here’s what to do about it.</em>'
-]
 // What a stranger takes from the mouth in this photo (corners up, level, down), and how that
 // meets the way the reader says they are misread. By wrongs, then by mouth.
 export const mouths=['Your mouth corners lift a little, even without a smile.','Your mouth sits level when you’re not using it.','Your mouth corners dip a little in this photo.']
@@ -39,7 +28,7 @@ const reads=[
  ['That tends to read as a yes. You get asked first and thanked later.','A level mouth doesn’t say no. For someone with a favor to ask, that’s enough.','Your mouth is closer to a no than you are. They’ve learned to wait for your voice.'],
  ['That tends to read as open. So people stop looking and go with their first guess.','A level mouth gives people very little to go on. They fill in the rest.','That tends to read as a mood. They answer the mood and miss the person.']
 ]
-// One thing to do about it today, free on the price page and again on page 3 of the book.
+// One thing to do about it today, on page 3 of the book.
 // It is about timing and habit. It never says that something is wrong with the face.
 const tips=[
  ['Next time you say hello, hold their eyes one second longer. The lift is already there. Let them see it.','Next time you say hello, let the corners lift on their name. Two seconds is enough. Then go back to your own face.','Next time you say hello, raise your eyebrows a little on the first word. It warms the whole face without a fake smile.'],
