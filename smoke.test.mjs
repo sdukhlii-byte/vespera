@@ -521,6 +521,11 @@ test('Screen counts are anonymous totals behind the owner key',async t=>{
  // Every screen the site reports is known to the server and named on the funnel page.
  const read=f=>readFileSync(new URL('./public/'+f,import.meta.url),'utf8'),page=read('funnel.js')
  for(const id of screens)assert.ok(page.includes("['"+id+"'"),id)
+ // The face quiz tests two first screens the same way, and the funnel page compares them.
+ const words=read('face/app.mjs'),first=read('face/first.mjs')
+ assert.match(words,/if\(!again\)\{[\s\S]*vespera\.face\.first\.v1[\s\S]*window\.firstScreen=side/)
+ for(const id of [...page.matchAll(/'(f-[a-z0-9]+)'/g)].map(m=>m[1]))assert.ok(screens.includes(id),id)
+ assert.equal([...first.matchAll(/<h1>[^<]+<em>/g)].length,2);assert.equal([...first.matchAll(/data-act="selfie"/g)].length,1)
  for(const f of ['quiz.js','palm.js','book.js','index.html'])for(const [,id] of read(f).matchAll(/countScreen\(["'](\w+)["']\)/g))assert.ok(screens.includes(id),id)
 })
 

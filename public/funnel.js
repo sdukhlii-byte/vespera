@@ -6,7 +6,11 @@ const face={
  steps:[['f-start','Первый экран'],['f-selfie','Просим селфи'],['f-wrong','Увидели себя в 3D, вопрос 1'],['f-q1','Вопрос 2'],['f-q2','Вопрос 3'],['f-q3','Вопрос 4'],['f-mail','Досмотрели скан, почта'],['f-price','Пейвол'],['f-plan','Увидели цену и форму оплаты'],['f-form','Поставили галочку тарифа'],['f-paid','Оплата'],['f-book','Открыт платный разбор']],
  extra:[['f-try','Нажали «попробовать на примере»'],['f-sample','Прошли весь квиз на примере'],['f-photo','Своё селфи распознано'],['f-badphoto','Фото не подошло'],['f-tap','Нажали оплатить без галочки'],['f-wallet','С галочкой, есть Apple Pay или Google Pay'],['f-nowallet','С галочкой, есть только карта'],['f-card','Открыли форму карты'],['f-payerr','Оплата не загрузилась'],['f-email','Оставили почту']]
 }
-const palm={steps,extra}
+// The two sides of each first-screen test, and the lines to compare: name, screen on A, screen on B.
+const palm={steps,extra,sides:['A, планета','B, ладонь'],note:'На паузе с 26 декабря: все новые видят A. Здесь только визиты до паузы. ',
+ test:[['Начали квиз','s1'],['Прошли первый экран','s2','s11'],['Сняли ладонь','photo'],['Дошли до пейвола','s16'],['Увидели цену','plan'],['Поставили галочку','form'],['Оплатили','paid']]}
+Object.assign(face,{sides:['A, четыре знака','B, половина лица'],note:'',
+ test:[['Открыли первый экран','f-start'],['Нажали «Scan my face»','f-selfie'],['Своё селфи распознано','f-photo'],['Дошли до почты','f-mail'],['Дошли до пейвола','f-price'],['Поставили галочку','f-form'],['Оплатили','f-paid']]})
 const num=n=>n.toLocaleString('ru-RU'),share=(a,b)=>{if(!b)return '–';const v=a/b*100;return (v&&v<10?v.toFixed(1).replace('.',','):Math.round(v))+'%'}
 let data
 const read=()=>{try{return localStorage.getItem(store)||''}catch{return ''}}
@@ -31,7 +35,7 @@ async function load(key){
  show()
 }
 function show(){
- const isFace=$('#quiz').value==='face',{steps,extra}=isFace?face:palm,first=steps[0][0],price=isFace?'f-price':'s16',paid=isFace?'f-paid':'paid'
+ const isFace=$('#quiz').value==='face',quiz=isFace?face:palm,{steps,extra}=quiz,first=steps[0][0],price=isFace?'f-price':'s16',paid=isFace?'f-paid':'paid'
  const days=+$('#period').value,start=days?new Date(Date.parse(data.today)-(days-1)*86400000).toISOString().slice(0,10):''
  const period=data.rows.filter(r=>r.day>=start),chosen=$('#source').value||'*'
  const sources={}
@@ -40,15 +44,15 @@ function show(){
  if(chosen!=='*')sources[chosen]??=0
  $('#source').replaceChildren(new Option('Все источники','*'),...Object.entries(sources).sort((a,b)=>b[1]-a[1]).map(([k,n])=>new Option(k+' · '+num(n),k)))
  $('#source').value=chosen
- $('#first').hidden=isFace
- const side=isFace?'':$('#first').value,mine=period.filter(r=>chosen==='*'||r.source===chosen)
+ for(const i of [0,1])$('#first').options[i+1].textContent=quiz.sides[i]
+ const side=$('#first').value,mine=period.filter(r=>chosen==='*'||r.source===chosen)
  const total=first=>{const c={};for(const r of mine)if(!first||r.first===first)c[r.screen]=(c[r.screen]||0)+r.n;return c}
  const count=total(side)
- compare(isFace?{}:total('a'),isFace?{}:total('b'))
+ compare(quiz,total('a'),total('b'),first,price)
  // B scans the palm right after the first screen, so its screens go in another order.
  // Both sides together have no single order, so nobody can be said to leave at a screen.
  const mixed=!isFace&&!side&&mine.some(r=>r.first)
- const path=side==='b'?[steps[0],...['s11','photo','s12'].map(id=>steps.find(x=>x[0]===id)),...steps.slice(1).filter(x=>!['s11','photo','s12'].includes(x[0]))]:steps
+ const path=side==='b'&&!isFace?[steps[0],...['s11','photo','s12'].map(id=>steps.find(x=>x[0]===id)),...steps.slice(1).filter(x=>!['s11','photo','s12'].includes(x[0]))]:steps
  const rows=path.map(([id,name],i)=>{
   const n=count[id]||0,next=path[i+1]
   return {name,n,lost:next&&!mixed?Math.max(0,n-(count[next[0]]||0)):null}
@@ -63,13 +67,14 @@ function show(){
 }
 $('#login').onsubmit=e=>{e.preventDefault();const key=$('#login input').value.trim();if(key)load(key)}
 // Reaching the price is the first common point where both sides asked the same questions.
-function compare(a,b){
- $('#test').hidden=!(a.s1||b.s1)
- const line=(name,x,y)=>`<tr><td>${name}</td>${[[a,x],[b,y||x]].map(([c,id])=>`<td>${num(c[id]||0)}${id==='s1'?'':' · '+share(c[id]||0,c.s1||0)}</td>`).join('')}</tr>`
- $('#test tbody').innerHTML=line('Начали квиз','s1')+line('Прошли первый экран','s2','s11')+line('Сняли ладонь','photo')+line('Дошли до пейвола','s16')+line('Увидели цену','plan')+line('Поставили галочку','form')+line('Оплатили','paid')
- const need=400,na=a.s1||0,nb=b.s1||0,pa=(a.s16||0)/na,pb=(b.s16||0)/nb,p=((a.s16||0)+(b.s16||0))/(na+nb),z=(pb-pa)/Math.sqrt(p*(1-p)*(1/na+1/nb))
- $('#verdict').textContent='На паузе с 26 декабря: все новые видят A. Здесь только визиты до паузы. '+(Math.min(na,nb)<need?`Победителя выбирать рано: нужно хотя бы по ${need} стартов на вариант.`:
-  Math.abs(z)>=1.96?`До пейвола чаще доводит ${z>0?'B, ладонь':'A, планета'}: ${share(z>0?b.s16:a.s16,z>0?nb:na)} против ${share(z>0?a.s16:b.s16,z>0?na:nb)}. Это не случайность. Перед решением сравни и оплаты.`:
+function compare({sides,note,test},a,b,first,price){
+ $('#test').hidden=!(a[first]||b[first])
+ ;[...document.querySelectorAll('#test th')].slice(1).forEach((th,i)=>th.textContent=sides[i])
+ const line=(name,x,y)=>`<tr><td>${name}</td>${[[a,x],[b,y||x]].map(([c,id])=>`<td>${num(c[id]||0)}${id===first?'':' · '+share(c[id]||0,c[first]||0)}</td>`).join('')}</tr>`
+ $('#test tbody').innerHTML=test.map(t=>line(...t)).join('')
+ const need=400,na=a[first]||0,nb=b[first]||0,qa=a[price]||0,qb=b[price]||0,pa=qa/na,pb=qb/nb,p=(qa+qb)/(na+nb),z=(pb-pa)/Math.sqrt(p*(1-p)*(1/na+1/nb))
+ $('#verdict').textContent=note+(Math.min(na,nb)<need?`Победителя выбирать рано: нужно хотя бы по ${need} стартов на вариант.`:
+  Math.abs(z)>=1.96?`До пейвола чаще доводит ${sides[z>0?1:0]}: ${share(z>0?qb:qa,z>0?nb:na)} против ${share(z>0?qa:qb,z>0?na:nb)}. Это не случайность. Перед решением сравни и оплаты.`:
   'Разницы между вариантами пока не видно.')
 }
 $('#period').onchange=$('#quiz').onchange=$('#source').onchange=$('#first').onchange=show

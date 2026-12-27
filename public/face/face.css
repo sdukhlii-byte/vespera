@@ -299,3 +299,38 @@ main[data-s="price"] .method h2{font-size:33px;margin:4px 0 14px}main[data-s="pr
 #film .ask .choice{padding:11px 14px;margin-top:8px}
 @media(max-height:700px){#film .ask .choice{padding:8px 12px;margin-top:6px}.ask h2{font-size:24px}}
 .asking .shade{transition:none}
+
+/* The two first screens. */
+.welcome .shade{background:linear-gradient(#0b0615ab,transparent 20%,transparent 50%,#0d0716b0 64%,#0c0815fa 84%)}
+.side-b .shade{background:linear-gradient(#0b0615ab,transparent 18%,transparent 50%,#0d0716e0 63%,#0c0815 74%)}
+.welcome [hidden]{display:none}
+.welcome .read,.welcome .talk{max-width:430px;margin:0 auto 16px;text-shadow:none}
+.welcome .read{min-height:92px;padding:11px 16px 13px;border:1px solid #ffdcb04d;border-radius:18px;background:#1b1022cc}
+.welcome :is(.read,.talk) b{display:block;font:bold 10.5px/1.5 ui-monospace,monospace;letter-spacing:1.5px;text-transform:uppercase;color:#ffcf9e}
+.welcome :is(.read,.talk) p{font:20px/1.2 P,Georgia,serif;color:#fff4df;margin:4px 0 0;max-width:none}
+.welcome .talk{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.welcome .talk div{min-height:84px;padding:11px 12px 12px;border:1px solid #fff4df3d;border-radius:18px 18px 18px 4px;background:#1b1022cc}
+.welcome .talk div+div{border-color:#ffcf9e99;border-radius:18px 18px 4px 18px;background:#4a2c3dd9}
+.welcome .talk div+div p{color:#ffd9a8;font-style:italic}
+.tags>div{position:absolute;left:0;top:0;padding:7px 12px 8px;border:1px solid #ffe3bd55;border-radius:12px;background:#170d1ecc;text-align:left;opacity:0;transition:opacity .35s,background .35s,border-color .35s;pointer-events:none;white-space:nowrap}
+.tags>div.on{opacity:.82}
+.tags>div.now{opacity:1;background:#5a3646f2;border-color:#ffd9a8}
+.tags b{display:block;font:bold 10px/1.4 ui-monospace,monospace;letter-spacing:1.4px;text-transform:uppercase;color:#ffcf9e}
+.tags span{font:16px/1.15 P,Georgia,serif;color:#fff4df}
+.grip{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;transition:opacity .25s}
+.grip i{position:absolute;left:-23px;top:-23px;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font:600 19px/1 O,system-ui,sans-serif;letter-spacing:1px;color:#2a1725;background:linear-gradient(120deg,#ffe0b4,#eeb296);box-shadow:0 3px 20px #0008}
+@media(max-width:740px){
+ .welcome :is(.read,.talk){margin-bottom:12px}
+ .welcome .read{min-height:88px}
+ .welcome .talk div{min-height:84px}
+ .welcome :is(.read,.talk) p{font-size:18px;margin-bottom:0}
+}
+@media(max-width:340px),(max-height:620px){
+ .tags span{display:none}
+ .welcome :is(.read,.talk) p{font-size:16px}
+ .welcome .read,.welcome .talk div{min-height:0;padding:7px 12px 8px}
+ .welcome .talk div{min-height:62px}
+ .welcome h1{font-size:32px;margin:5px auto 7px}
+ .welcome p{font-size:14px;margin-bottom:10px}
+}
+@media(max-height:530px) and (orientation:landscape){.welcome :is(.read,.talk){display:none}}

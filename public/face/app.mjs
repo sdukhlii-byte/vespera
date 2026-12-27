@@ -1,4 +1,5 @@
-import {cinematic,filmStart,filmHTML} from './cinema.mjs'
+import {cinematic,filmHTML} from './cinema.mjs'
+import {firstHTML,openFirst} from './first.mjs'
 import {signature,lineMap,loudest,gauges} from './portrait.mjs'
 import {measure,mouthRest} from './measure.mjs'
 import {bust,portrait} from './light.mjs'
@@ -16,6 +17,15 @@ const still=matchMedia('(prefers-reduced-motion: reduce)')
 let screen='',face,points=[],geo,sample=true,topic=0,moment=null,reply=null,wrong=null,own={},mouth=1,email='',mailed=false
 let busy=false,epoch=0,frame,endFilm,closePay,replayTo='',choosing=false,enter=accessFromLink||''
 const count=s=>window.countScreen?.('f-'+s)
+// Split test of the first screen: half of the visitors see A, half B, and a browser keeps its
+// side. ?first=a or ?first=b shows one of them. Members are not in the test.
+if(!again){
+ const store='vespera.face.first.v1',is=v=>/^[ab]$/.test(v||'')
+ let side=query.get('first')
+ if(!is(side))try{side=localStorage.getItem(store)}catch{}
+ if(!is(side)&&!backFromWhop)side=crypto.getRandomValues(new Uint8Array(1))[0]&1?'b':'a'
+ if(is(side)){window.firstScreen=side;try{localStorage.setItem(store,side)}catch{}}
+}
 const once=new Set(),track=(name,params)=>{if(once.has(name))return;once.add(name);window.metaEvent?.(name,params)}
 const btn=(text,act,cl='primary')=>`<button class="${cl}" data-act="${act}">${text}</button>`
 const tag=text=>`<div class="eyebrow">${text}</div>`
@@ -165,11 +175,11 @@ const orderOf=['start','selfie','film','wrong','q1','q2','q3','mail','price','op
 const picks=(list,act)=>'<div class="options">'+list.map((v,i)=>btn(`<b>${'ABCD'[i]}</b>${v}<span>→</span>`,act+i,'choice')).join('')+btn('<b>✎</b>Something else<span>→</span>','own'+act,'choice')+'</div>'
 const bar=(n,label='')=>`<div class="track" role="img" aria-label="Step ${n} of 4"><i style="width:${n*25}%"></i></div>`+(label?tag(label):'')
 const screens={
- // The same picture as in the ads: a face, the map on it, one promise, one button.
+ // The picture from the ads, a face under the scan, in one of the two versions of the test.
  start(){
-  view.innerHTML=filmStart(true)+`<div class="overline">3D face reading · Free scan</div><h1>You’re the last to know <em>what your face says.</em></h1><p>One selfie. 478 points. One of 36 secret signs is yours.</p>${btn('Scan my face &nbsp; →','selfie')}</div></section>`
-  $('#film .brand').insertAdjacentHTML('afterend','<a class="link" href="/member.html">My Vespera</a>')
-  useSample().then(()=>{if(screen==='start')endFilm=cinematic({face,points,geo,sample,intro:true})}).catch(()=>{})
+  const side=window.firstScreen||'a'
+  view.innerHTML=firstHTML(side)
+  useSample().then(()=>{if(screen==='start')endFilm=openFirst(side,scene())}).catch(()=>{})
  },
  wrong(){
   view.innerHTML=bar(1,'Found it')+'<h2>What do people <em>get wrong about you?</em></h2>'+picks(wrongs,'w')+btn('Change photo','selfie','link')
